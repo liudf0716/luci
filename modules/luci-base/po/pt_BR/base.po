@@ -992,17 +992,17 @@ msgstr "Concessões DHCPv6 ativas"
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routes.js:255
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routesj.js:307
 msgid "Active IPv4 Routes"
-msgstr "Rotas IPv4 ativas"
+msgstr "Rotas IPv4 Ativas"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routes.js:258
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routesj.js:310
 msgid "Active IPv4 Rules"
-msgstr "Regras IPv4 ativas"
+msgstr "Regras IPv4 Ativas"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routes.js:265
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routesj.js:317
 msgid "Active IPv6 Routes"
-msgstr "Rotas IPv6 ativas"
+msgstr "Rotas IPv6 Ativas"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routes.js:268
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routesj.js:320
@@ -1646,7 +1646,7 @@ msgstr ""
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:2687
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/60_wifi.js:397
 msgid "Associated Stations"
-msgstr "Estações associadas"
+msgstr "Estações Associadas"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/60_wifi.js:157
 msgid "Associations"
@@ -1879,7 +1879,7 @@ msgstr "Banda"
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/bandwidth.js:311
 #: modules/luci-mod-status/root/usr/share/luci/menu.d/luci-mod-status.json:160
 msgid "Bandwidth"
-msgstr "Largura de banda"
+msgstr "Largura de Banda"
 
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:179
 msgctxt "footstrap"
@@ -2002,7 +2002,7 @@ msgstr "Vincule o túnel a esta interface (opcional)."
 
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/dropbear.js:20
 msgid "Bind to Interface"
-msgstr "Vincular à interface"
+msgstr "Vincular à Interface"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:137
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:198
@@ -2347,7 +2347,7 @@ msgstr "Análise de canais"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/channel_analysis.js:461
 msgid "Channel Width"
-msgstr "Largura do canal"
+msgstr "Largura do Canal"
 
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/mounts.js:153
 msgid "Check filesystems before mount"
@@ -3480,7 +3480,7 @@ msgstr "Desabilitar esta rede"
 #: protocols/luci-proto-ppp/htdocs/luci-static/resources/protocol/pptp.js:70
 #: protocols/luci-proto-wireguard/htdocs/luci-static/resources/protocol/wireguard.js:485
 msgid "Disabled"
-msgstr "Desativado"
+msgstr "Desabilitado"
 
 #: protocols/luci-proto-wireguard/htdocs/luci-static/resources/protocol/wireguard.js:514
 msgctxt "Label indicating that WireGuard peer is disabled"
@@ -4072,7 +4072,7 @@ msgstr "Ative a aprendizagem de endereço MAC"
 
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/system.js:265
 msgid "Enable NTP client"
-msgstr "Ativar cliente NTP"
+msgstr "Habilitar cliente NTP"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1720
 msgid "Enable Private PSK (PPSK)"
@@ -4228,11 +4228,11 @@ msgstr "Ative a inundação unicast"
 #: protocols/luci-proto-mbim/htdocs/luci-static/resources/protocol/mbim.js:109
 #: protocols/luci-proto-mbim/htdocs/luci-static/resources/protocol/mbim.js:118
 msgid "Enabled"
-msgstr "Ativado"
+msgstr "Habilitado"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1797
 msgid "Enabled (all CPUs)"
-msgstr "Ativado (todas as CPUs)"
+msgstr "Habilitado (todas as CPUs)"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:2171
 msgid "Enabled (workaround mode)"
@@ -5128,7 +5128,7 @@ msgstr "Geral"
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/mounts.js:219
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/system.js:117
 msgid "General Settings"
-msgstr "Configurações gerais"
+msgstr "Configurações Gerais"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:672
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1901
@@ -9158,7 +9158,7 @@ msgstr "Substituir a tabela usada para rotas internas"
 
 #: modules/luci-mod-status/root/usr/share/luci/menu.d/luci-mod-status.json:3
 msgid "Overview"
-msgstr "Visão geral"
+msgstr "Visão Geral"
 
 #: modules/luci-base/htdocs/luci-static/resources/ui.js:3342
 msgid "Overwrite existing file \"%s\" ?"
@@ -9400,7 +9400,7 @@ msgid ""
 "upload a software repository public key…"
 msgstr ""
 "Cole o conteúdo de um arquivo, ou uma URL para um arquivo de chave, ou "
-"arraste e solte aqui para enviar uma chave pública de repositório de "
+"arraste e solte aqui para carregar uma chave pública de repositório de "
 "software…"
 
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/sshkeys.js:266
@@ -9574,7 +9574,7 @@ msgstr "A configuração PersistentKeepAlive está inválida"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/wireless.js:290
 msgid "Phy Rate:"
-msgstr "Taxa física:"
+msgstr "Taxa Física:"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:497
 msgid "Physical Settings"
@@ -13212,7 +13212,7 @@ msgstr "Formato de hora"
 
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/system.js:119
 msgid "Time Synchronization"
-msgstr "Sincronização de horário"
+msgstr "Sincronização de Horário"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1986
 msgid "Time advertisement"
@@ -14610,7 +14610,7 @@ msgstr "automático (desativado)"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/tools/network.js:188
 msgid "automatic (enabled)"
-msgstr "automático (ativado)"
+msgstr "automático (habilitado)"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1950
 msgid "automatically derived from Mobility Domain and PSK"
@@ -14749,7 +14749,7 @@ msgstr "por exemplo: despejo"
 #: modules/luci-mod-network/htdocs/luci-static/resources/tools/network.js:147
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:750
 msgid "enabled"
-msgstr "ativado"
+msgstr "habilitado"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:695
 msgid "enabled (default)"

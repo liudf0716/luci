@@ -188,7 +188,7 @@ msgstr "連線數"
 
 #: applications/luci-app-nlbwmon/htdocs/luci-static/resources/view/nlbw/display.js:839
 msgid "Connections / Host"
-msgstr "連線數 / 主機"
+msgstr "連線數/主機"
 
 #: applications/luci-app-nlbwmon/htdocs/luci-static/resources/view/nlbw/config.js:170
 msgid "Database directory"
@@ -547,7 +547,7 @@ msgstr "上傳量/協定"
 
 #: applications/luci-app-nlbwmon/htdocs/luci-static/resources/view/nlbw/display.js:617
 msgid "Vendor: <big id=\"bubble-vendor\">Example Corp.</big>"
-msgstr "供應商: <big id=\"bubble-vendor\">Example Corp.</big>"
+msgstr "廠商: <big id=\"bubble-vendor\">Example Corp.</big>"
 
 #: applications/luci-app-nlbwmon/htdocs/luci-static/resources/view/nlbw/config.js:75
 msgid "Warning"

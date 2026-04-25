@@ -587,7 +587,7 @@ msgstr "USB 產品 ID"
 
 #: applications/luci-app-nut/htdocs/luci-static/resources/view/nut/nut_server.js:257
 msgid "USB Vendor Id"
-msgstr "USB 供應商 ID"
+msgstr "USB 廠商 ID"
 
 #: applications/luci-app-nut/htdocs/luci-static/resources/view/nut/nut_monitor.js:26
 #: applications/luci-app-nut/htdocs/luci-static/resources/view/nut/nut_server.js:13
@@ -607,7 +607,7 @@ msgstr "使用者名稱"
 
 #: applications/luci-app-nut/htdocs/luci-static/resources/view/nut/nut_server.js:254
 msgid "Vendor (regex)"
-msgstr "供應商 (正規表示式)"
+msgstr "廠商 (正規表示式)"
 
 #: applications/luci-app-nut/htdocs/luci-static/resources/view/nut/nut_monitor.js:136
 msgid "Verify all connection with SSL"

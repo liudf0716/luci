@@ -519,7 +519,7 @@ msgstr ""
 
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/overview.js:418
 msgid "Enabled"
-msgstr "Ativado"
+msgstr "Habilitado"
 
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/overview.js:719
 msgid ""
@@ -705,7 +705,7 @@ msgstr ""
 
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/overview.js:402
 msgid "General Settings"
-msgstr "Configurações gerais"
+msgstr "Configurações Gerais"
 
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/overview.js:856
 msgid "GeoIP Map"
@@ -948,7 +948,7 @@ msgstr ""
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/dnsreport.js:556
 #: applications/luci-app-adblock/root/usr/share/luci/menu.d/luci-app-adblock.json:19
 msgid "Overview"
-msgstr "Visão geral"
+msgstr "Visão Geral"
 
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/overview.js:798
 msgid "Overwrite the default target directory for the generated blocklist."

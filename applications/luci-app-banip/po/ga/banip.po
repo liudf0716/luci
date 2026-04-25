@@ -280,7 +280,7 @@ msgstr ""
 
 #: applications/luci-app-banip/htdocs/luci-static/resources/view/banip/feeds.js:324
 msgid "Clear"
-msgstr "Glan"
+msgstr "Soiléir"
 
 #: applications/luci-app-banip/htdocs/luci-static/resources/view/banip/overview.js:1001
 msgid "Collection of IP addresses based on Autonomous System Numbers."

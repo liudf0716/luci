@@ -249,7 +249,7 @@ msgstr "點選以新增標籤至此映像檔"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/images.js:531
 msgid "Click to remove this tag"
-msgstr "點選以移除此標籤"
+msgstr "點選以刪除此標籤"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/networks.js:213
 msgid "Click to view this network"
@@ -1596,7 +1596,7 @@ msgstr "移除容器？"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/images.js:535
 msgid "Remove tag"
-msgstr "移除標籤"
+msgstr "刪除標籤"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/images.js:625
 msgid "Repository"

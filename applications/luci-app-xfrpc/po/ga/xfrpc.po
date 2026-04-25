@@ -90,7 +90,7 @@ msgstr "Faisnéis"
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:124
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:135
 msgid "Local IP"
-msgstr "IP áitiúil"
+msgstr "IP Áitiúil"
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:125
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:140
@@ -206,7 +206,7 @@ msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:101
 msgid "Warning"
-msgstr "Aire"
+msgstr "Rabhadh"
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:30
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:32

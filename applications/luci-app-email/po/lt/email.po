@@ -134,7 +134,7 @@ msgstr "Įgalinti prievadus užkardoje."
 
 #: applications/luci-app-email/htdocs/luci-static/resources/view/email/emailrelay.js:27
 msgid "Enabled"
-msgstr "Įjungtas/Įgalintas"
+msgstr "Įjungta/Įgalinta (-s/-i)"
 
 #: applications/luci-app-email/htdocs/luci-static/resources/view/email/emailrelay.js:281
 msgid "Extra command line options"

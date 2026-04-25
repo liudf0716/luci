@@ -172,7 +172,7 @@ msgstr "Nome do dispositivo"
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:629
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:1158
 msgid "Disabled"
-msgstr "Desativado"
+msgstr "Desabilitado"
 
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:98
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:190
@@ -275,7 +275,7 @@ msgstr "Ative/Desative esta rede"
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:613
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:467
 msgid "Enabled"
-msgstr "Ativado"
+msgstr "Habilitado"
 
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:494
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:1093
@@ -303,7 +303,7 @@ msgstr ""
 
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:606
 msgid "General Settings"
-msgstr "Configurações gerais"
+msgstr "Configurações Gerais"
 
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:670
 msgid "Generate a random unicast MAC address for each uplink connection."
@@ -531,7 +531,7 @@ msgstr "Estouro de tempo global em segundos."
 
 #: applications/luci-app-travelmate/root/usr/share/luci/menu.d/luci-app-travelmate.json:19
 msgid "Overview"
-msgstr "Visão geral"
+msgstr "Visão Geral"
 
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:412
 msgid ""

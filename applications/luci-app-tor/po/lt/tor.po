@@ -49,7 +49,7 @@ msgstr "Paskirties/Kelionės tikslo adresas"
 
 #: applications/luci-app-tor/htdocs/luci-static/resources/view/tor/tor-hs.js:50
 msgid "Enabled"
-msgstr "Įjungtas/Įgalintas"
+msgstr "Įjungta/Įgalinta (-s/-i)"
 
 #: applications/luci-app-tor/htdocs/luci-static/resources/view/tor/tor-hs.js:34
 #: applications/luci-app-tor/htdocs/luci-static/resources/view/tor/tor.js:12

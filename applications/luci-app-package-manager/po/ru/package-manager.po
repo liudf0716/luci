@@ -82,7 +82,7 @@ msgstr "Отмена"
 
 #: applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js:1217
 msgid "Clear"
-msgstr "Очистить"
+msgstr "Сбросить"
 
 #: applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js:1234
 msgid "Configure %s"

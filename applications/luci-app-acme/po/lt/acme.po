@@ -167,7 +167,7 @@ msgstr "Įjungti/Įgalinti derinimo/trukdžių šalinimo žurnalinimą"
 
 #: applications/luci-app-acme/htdocs/luci-static/resources/view/acme/acme.js:86
 msgid "Enabled"
-msgstr "Įjungtas/Įgalintas"
+msgstr "Įjungta/Įgalinta (-s/-i)"
 
 #: applications/luci-app-acme/htdocs/luci-static/resources/view/acme/acme.js:68
 msgid "Found DDNS domains"

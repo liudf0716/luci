@@ -146,7 +146,7 @@ msgstr "Desativar"
 #: applications/luci-app-pbr/htdocs/luci-static/resources/view/pbr/overview.js:135
 #: applications/luci-app-pbr/htdocs/luci-static/resources/view/pbr/overview.js:258
 msgid "Disabled"
-msgstr "Desativado"
+msgstr "Desabilitado"
 
 #: applications/luci-app-pbr/htdocs/luci-static/resources/pbr/status.js:655
 msgid "Disabling %s service"
@@ -190,7 +190,7 @@ msgstr "Ativar"
 #: applications/luci-app-pbr/htdocs/luci-static/resources/view/pbr/overview.js:368
 #: applications/luci-app-pbr/htdocs/luci-static/resources/view/pbr/overview.js:435
 msgid "Enabled"
-msgstr "Ativado"
+msgstr "Habilitado"
 
 #: applications/luci-app-pbr/htdocs/luci-static/resources/pbr/status.js:636
 msgid "Enabling %s service"

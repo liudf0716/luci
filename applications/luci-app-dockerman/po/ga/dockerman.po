@@ -255,7 +255,7 @@ msgstr "Glanadh an taisce tógála"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:1189
 msgid "Clear"
-msgstr "Glan"
+msgstr "Soiléir"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/images.js:617
 msgid "Click to add a new tag to this image"

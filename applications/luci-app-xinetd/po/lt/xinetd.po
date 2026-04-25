@@ -68,7 +68,7 @@ msgstr "Įjungti/Išjungti šią tarnybą"
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:65
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:88
 msgid "Enabled"
-msgstr "Įjungtas/Įgalintas"
+msgstr "Įjungta/Įgalinta (-s/-i)"
 
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:252
 msgid "Expected '[Number] [Number]'"

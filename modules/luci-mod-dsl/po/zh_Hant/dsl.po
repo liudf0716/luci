@@ -308,4 +308,4 @@ msgstr "xDSL"
 
 #: modules/luci-mod-dsl/htdocs/luci-static/resources/view/status/dsl/stats.js:106
 msgid "xTU-C Vendor ID"
-msgstr "xTU-C 供應商 ID"
+msgstr "xTU-C 廠商 ID"

@@ -30,7 +30,7 @@ msgstr "Revisão do BMX7"
 
 #: applications/luci-app-bmx7/ucode/template/bmx7/bmxtunnels.ut:41
 msgid "Bandwidth"
-msgstr "Largura de banda"
+msgstr "Largura de Banda"
 
 #: applications/luci-app-bmx7/ucode/template/bmx7/bmxstatus.ut:45
 msgid "CPU usage"

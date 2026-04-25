@@ -349,7 +349,7 @@ msgstr "成功建立韌體映像檔"
 
 #: applications/luci-app-attendedsysupgrade/htdocs/luci-static/resources/view/attendedsysupgrade/overview.js:188
 msgid "Target"
-msgstr "目標"
+msgstr "目的"
 
 #: applications/luci-app-attendedsysupgrade/htdocs/luci-static/resources/view/attendedsysupgrade/overview.js:732
 msgid ""

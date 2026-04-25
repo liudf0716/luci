@@ -163,7 +163,7 @@ msgstr "Ativar o registro de depuração"
 
 #: applications/luci-app-acme/htdocs/luci-static/resources/view/acme/acme.js:86
 msgid "Enabled"
-msgstr "Ativado"
+msgstr "Habilitado"
 
 #: applications/luci-app-acme/htdocs/luci-static/resources/view/acme/acme.js:68
 msgid "Found DDNS domains"
@@ -171,7 +171,7 @@ msgstr "Domínios DDNS encontrados"
 
 #: applications/luci-app-acme/htdocs/luci-static/resources/view/acme/acme.js:81
 msgid "General Settings"
-msgstr "Configurações gerais"
+msgstr "Configurações Gerais"
 
 #: applications/luci-app-acme/htdocs/luci-static/resources/view/acme/acme.js:292
 msgid ""

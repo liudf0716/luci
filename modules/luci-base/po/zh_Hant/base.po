@@ -11717,7 +11717,7 @@ msgstr "標籤"
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routesj.js:218
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routesj.js:255
 msgid "Target"
-msgstr "目標"
+msgstr "目的"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/10_system.js:69
 msgid "Target Platform"
@@ -13473,11 +13473,11 @@ msgstr "使用系統內建 CA 驗證伺服器憑證，<br />需要「ca-bundle�
 
 #: protocols/luci-proto-vpnc/htdocs/luci-static/resources/protocol/vpnc.js:73
 msgid "Vendor"
-msgstr "供應商"
+msgstr "廠商"
 
 #: modules/luci-base/htdocs/luci-static/resources/protocol/dhcp.js:53
 msgid "Vendor Class to send when requesting DHCP"
-msgstr "請求 DHCP 時發送的供應商類別"
+msgstr "請求 DHCP 時發送的廠商類別"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/nftables.js:313
 msgid "Verdict map: <var>%h</var> is"

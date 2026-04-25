@@ -254,7 +254,7 @@ msgstr "Кэш сборки очищен"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:1189
 msgid "Clear"
-msgstr "Очистить"
+msgstr "Сбросить"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/images.js:617
 msgid "Click to add a new tag to this image"
