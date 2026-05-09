@@ -109,7 +109,7 @@ msgstr ""
 
 #: applications/luci-app-banip/htdocs/luci-static/resources/view/banip/overview.js:435
 msgid "Advanced Settings"
-msgstr "Configurações avançadas"
+msgstr "Configurações Avançadas"
 
 #: applications/luci-app-banip/htdocs/luci-static/resources/view/banip/overview.js:627
 msgid "Allow Protocol/Ports"
@@ -480,7 +480,7 @@ msgstr ""
 
 #: applications/luci-app-banip/htdocs/luci-static/resources/view/banip/overview.js:450
 msgid "Enabled"
-msgstr "Habilitado"
+msgstr "Ativado"
 
 #: applications/luci-app-banip/htdocs/luci-static/resources/view/banip/overview.js:459
 msgid "Enables IPv4 support."

@@ -12,7 +12,7 @@ msgstr ""
 
 #: applications/luci-app-squid/htdocs/luci-static/resources/view/squid.js:50
 msgid "Advanced Settings"
-msgstr "Configurações avançadas"
+msgstr "Configurações Avançadas"
 
 #: applications/luci-app-squid/htdocs/luci-static/resources/view/squid.js:100
 msgid "Advanced settings grants you direct access to the configuration files."

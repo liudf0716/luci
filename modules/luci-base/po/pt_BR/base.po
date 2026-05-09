@@ -1249,7 +1249,7 @@ msgstr "Administração"
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1075
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/mounts.js:220
 msgid "Advanced Settings"
-msgstr "Configurações avançadas"
+msgstr "Configurações Avançadas"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/tools/network.js:437
 msgid "Advanced device options"
@@ -3480,7 +3480,7 @@ msgstr "Desabilitar esta rede"
 #: protocols/luci-proto-ppp/htdocs/luci-static/resources/protocol/pptp.js:70
 #: protocols/luci-proto-wireguard/htdocs/luci-static/resources/protocol/wireguard.js:485
 msgid "Disabled"
-msgstr "Desabilitado"
+msgstr "Desativado"
 
 #: protocols/luci-proto-wireguard/htdocs/luci-static/resources/protocol/wireguard.js:514
 msgctxt "Label indicating that WireGuard peer is disabled"
@@ -4072,7 +4072,7 @@ msgstr "Ative a aprendizagem de endereço MAC"
 
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/system.js:265
 msgid "Enable NTP client"
-msgstr "Habilitar cliente NTP"
+msgstr "Ativar cliente NTP"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1720
 msgid "Enable Private PSK (PPSK)"
@@ -4228,11 +4228,11 @@ msgstr "Ative a inundação unicast"
 #: protocols/luci-proto-mbim/htdocs/luci-static/resources/protocol/mbim.js:109
 #: protocols/luci-proto-mbim/htdocs/luci-static/resources/protocol/mbim.js:118
 msgid "Enabled"
-msgstr "Habilitado"
+msgstr "Ativado"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1797
 msgid "Enabled (all CPUs)"
-msgstr "Habilitado (todas as CPUs)"
+msgstr "Ativado (todas as CPUs)"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:2171
 msgid "Enabled (workaround mode)"
@@ -6964,7 +6964,7 @@ msgstr "Estado da linha"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/50_dsl.js:26
 msgid "Line Uptime"
-msgstr "Tempo de atividade da linha"
+msgstr "Tempo de Atividade da Linha"
 
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/led-trigger/netdev.js:26
 msgid "Link 100M On"
@@ -9400,7 +9400,7 @@ msgid ""
 "upload a software repository public key…"
 msgstr ""
 "Cole o conteúdo de um arquivo, ou uma URL para um arquivo de chave, ou "
-"arraste e solte aqui para carregar uma chave pública de repositório de "
+"arraste e solte aqui para enviar uma chave pública de repositório de "
 "software…"
 
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/sshkeys.js:266
@@ -14610,7 +14610,7 @@ msgstr "automático (desativado)"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/tools/network.js:188
 msgid "automatic (enabled)"
-msgstr "automático (habilitado)"
+msgstr "automático (ativado)"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1950
 msgid "automatically derived from Mobility Domain and PSK"
@@ -14749,7 +14749,7 @@ msgstr "por exemplo: despejo"
 #: modules/luci-mod-network/htdocs/luci-static/resources/tools/network.js:147
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:750
 msgid "enabled"
-msgstr "habilitado"
+msgstr "ativado"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:695
 msgid "enabled (default)"

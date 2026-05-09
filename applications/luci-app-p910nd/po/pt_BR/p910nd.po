@@ -40,7 +40,7 @@ msgstr "Dispositivo"
 
 #: applications/luci-app-p910nd/htdocs/luci-static/resources/view/p910nd.js:108
 msgid "Enabled"
-msgstr "Habilitado"
+msgstr "Ativado"
 
 #: applications/luci-app-p910nd/htdocs/luci-static/resources/view/p910nd.js:50
 msgid "Error calling \"package-manager-call list-installed\":"

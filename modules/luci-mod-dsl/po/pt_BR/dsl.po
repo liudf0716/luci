@@ -140,7 +140,7 @@ msgstr "Estado da linha"
 
 #: modules/luci-mod-dsl/htdocs/luci-static/resources/view/status/dsl/stats.js:95
 msgid "Line Uptime"
-msgstr "Tempo de atividade da linha"
+msgstr "Tempo de Atividade da Linha"
 
 #: modules/luci-mod-dsl/htdocs/luci-static/resources/view/status/dsl/stats.js:148
 msgid "Loss of Signal Seconds (LOSS)"

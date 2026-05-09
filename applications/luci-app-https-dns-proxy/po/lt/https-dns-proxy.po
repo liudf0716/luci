@@ -245,11 +245,11 @@ msgstr "„Digitale Gesellschaft (CH)“"
 msgid "Direct"
 msgstr "Tiesioginis"
 
-#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:407
+#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:401
 msgid "Disable"
 msgstr "Išjungti/Išgalinti"
 
-#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:401
+#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:395
 msgid "Disabling %s service"
 msgstr "Išjungiama/Išgalinama – „%s“ tarnyba"
 
@@ -269,11 +269,11 @@ msgstr "„DoH DNS (SB)“"
 msgid "ECS Optimized"
 msgstr "„ECS“ optimizuotas"
 
-#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:388
+#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:382
 msgid "Enable"
 msgstr "Įjungti/Įgalinti"
 
-#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:382
+#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:376
 msgid "Enabling %s service"
 msgstr "Įjungiama/Įgalinama – „%s“ tarnyba"
 
@@ -607,11 +607,11 @@ msgstr "„Quad 101 (TW)“"
 msgid "Quad 9"
 msgstr "„Quad 9“"
 
-#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:350
+#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:344
 msgid "Restart"
 msgstr "Paleisti iš naujo"
 
-#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:344
+#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:338
 msgid "Restarting %s service"
 msgstr "Iš naujo pasileidžiama – „%s“ tarnyba"
 
@@ -662,7 +662,7 @@ msgstr "Apsaugos filtras"
 msgid "Select the DNSMASQ Configs to update"
 msgstr "Pasirinkite – „DNSMASQ“ konfigūracijas, norint atnaujinti"
 
-#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:433
+#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:427
 msgid "Service Control"
 msgstr "Tarnybos valdymas"
 
@@ -708,11 +708,11 @@ msgstr "Ispanija"
 msgid "Standard"
 msgstr "Standartas"
 
-#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:331
+#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:325
 msgid "Start"
 msgstr "Paleisti"
 
-#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:325
+#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:319
 msgid "Starting %s service"
 msgstr "Pradedama/Paleidžiama – „%s“ tarnyba"
 
@@ -721,11 +721,11 @@ msgstr "Pradedama/Paleidžiama – „%s“ tarnyba"
 msgid "Statistic Interval"
 msgstr "Statistikos intervalas"
 
-#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:369
+#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:363
 msgid "Stop"
 msgstr "Stabdyti"
 
-#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:363
+#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:357
 msgid "Stopping %s service"
 msgstr "Stabdoma – „%s“ tarnyba"
 

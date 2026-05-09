@@ -229,7 +229,7 @@ msgstr "Habilitar esta zona de direcionamento"
 
 #: applications/luci-app-unbound/htdocs/luci-static/resources/view/unbound/zone-details.js:42
 msgid "Enabled"
-msgstr "Habilitado"
+msgstr "Ativado"
 
 #: applications/luci-app-unbound/htdocs/luci-static/resources/view/unbound/configure.js:120
 msgid "Exclude IPv6 GA"

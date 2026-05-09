@@ -47,7 +47,7 @@ msgstr "Endereço de destino"
 
 #: applications/luci-app-tor/htdocs/luci-static/resources/view/tor/tor-hs.js:50
 msgid "Enabled"
-msgstr "Habilitado"
+msgstr "Ativado"
 
 #: applications/luci-app-tor/htdocs/luci-static/resources/view/tor/tor-hs.js:34
 #: applications/luci-app-tor/htdocs/luci-static/resources/view/tor/tor.js:12
