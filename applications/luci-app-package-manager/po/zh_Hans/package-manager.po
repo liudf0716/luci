@@ -104,7 +104,7 @@ msgstr "磁盘空间"
 
 #: applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js:1097
 msgid "Dismiss"
-msgstr "关闭"
+msgstr "忽略"
 
 #: applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js:1239
 msgid "Display LuCI translation packages"

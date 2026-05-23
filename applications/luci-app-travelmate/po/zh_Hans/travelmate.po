@@ -178,7 +178,7 @@ msgstr "已禁用"
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:908
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:1199
 msgid "Dismiss"
-msgstr "关闭"
+msgstr "忽略"
 
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:443
 msgid "Drag to reorder"
@@ -522,7 +522,7 @@ msgstr "总体重试超时（秒）。"
 
 #: applications/luci-app-travelmate/root/usr/share/luci/menu.d/luci-app-travelmate.json:19
 msgid "Overview"
-msgstr "概览"
+msgstr "概况"
 
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:412
 msgid ""

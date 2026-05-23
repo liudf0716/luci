@@ -3395,7 +3395,7 @@ msgstr "磁盘空间"
 #: protocols/luci-proto-wireguard/htdocs/luci-static/resources/view/wireguard/status.js:54
 #: protocols/luci-proto-wireguard/htdocs/luci-static/resources/view/wireguard/status.js:75
 msgid "Dismiss"
-msgstr "关闭"
+msgstr "忽略"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1039
 msgid "Distance Optimization"
@@ -8830,7 +8830,7 @@ msgstr "重设内部路由表"
 
 #: modules/luci-mod-status/root/usr/share/luci/menu.d/luci-mod-status.json:3
 msgid "Overview"
-msgstr "概览"
+msgstr "概况"
 
 #: modules/luci-base/htdocs/luci-static/resources/ui.js:3342
 msgid "Overwrite existing file \"%s\" ?"

@@ -46,7 +46,7 @@ msgstr "Тривога"
 
 #: applications/luci-app-radicale3/htdocs/luci-static/resources/view/radicale3.js:463
 msgid "Alert"
-msgstr ""
+msgstr "Тривога"
 
 #: applications/luci-app-radicale3/htdocs/luci-static/resources/view/radicale3.js:117
 msgid "Allowed Ciphers"

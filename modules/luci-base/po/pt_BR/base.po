@@ -992,17 +992,17 @@ msgstr "Concessões DHCPv6 ativas"
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routes.js:255
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routesj.js:307
 msgid "Active IPv4 Routes"
-msgstr "Rotas IPv4 Ativas"
+msgstr "Rotas IPv4 ativas"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routes.js:258
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routesj.js:310
 msgid "Active IPv4 Rules"
-msgstr "Regras IPv4 Ativas"
+msgstr "Regras IPv4 ativas"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routes.js:265
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routesj.js:317
 msgid "Active IPv6 Routes"
-msgstr "Rotas IPv6 Ativas"
+msgstr "Rotas IPv6 ativas"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routes.js:268
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/routesj.js:320
@@ -1646,7 +1646,7 @@ msgstr ""
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:2687
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/60_wifi.js:397
 msgid "Associated Stations"
-msgstr "Estações Associadas"
+msgstr "Estações associadas"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/60_wifi.js:157
 msgid "Associations"
@@ -1879,7 +1879,7 @@ msgstr "Banda"
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/bandwidth.js:311
 #: modules/luci-mod-status/root/usr/share/luci/menu.d/luci-mod-status.json:160
 msgid "Bandwidth"
-msgstr "Largura de Banda"
+msgstr "Largura de banda"
 
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:179
 msgctxt "footstrap"
@@ -2347,7 +2347,7 @@ msgstr "Análise de canais"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/channel_analysis.js:461
 msgid "Channel Width"
-msgstr "Largura do Canal"
+msgstr "Largura do canal"
 
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/mounts.js:153
 msgid "Check filesystems before mount"
@@ -6964,7 +6964,7 @@ msgstr "Estado da linha"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/50_dsl.js:26
 msgid "Line Uptime"
-msgstr "Tempo de Atividade da Linha"
+msgstr "Tempo de atividade da linha"
 
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/led-trigger/netdev.js:26
 msgid "Link 100M On"
@@ -9158,7 +9158,7 @@ msgstr "Substituir a tabela usada para rotas internas"
 
 #: modules/luci-mod-status/root/usr/share/luci/menu.d/luci-mod-status.json:3
 msgid "Overview"
-msgstr "Visão Geral"
+msgstr "Visão geral"
 
 #: modules/luci-base/htdocs/luci-static/resources/ui.js:3342
 msgid "Overwrite existing file \"%s\" ?"
@@ -9574,7 +9574,7 @@ msgstr "A configuração PersistentKeepAlive está inválida"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/wireless.js:290
 msgid "Phy Rate:"
-msgstr "Taxa Física:"
+msgstr "Taxa física:"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:497
 msgid "Physical Settings"
@@ -11184,6 +11184,10 @@ msgstr ""
 #: protocols/luci-proto-batman-adv/htdocs/luci-static/resources/protocol/batadv_vlan.js:52
 msgid "Select Batman VLAN device…"
 msgstr "Selecionar dispositivo VLAN Batman…"
+
+#: protocols/luci-proto-batman-adv/htdocs/luci-static/resources/protocol/batadv_vlan.js:52
+msgid "Select Batman VLAN device…"
+msgstr ""
 
 #: modules/luci-base/htdocs/luci-static/resources/ui.js:3158
 #: modules/luci-base/htdocs/luci-static/resources/ui.js:3389
@@ -13212,7 +13216,7 @@ msgstr "Formato de hora"
 
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/system.js:119
 msgid "Time Synchronization"
-msgstr "Sincronização de Horário"
+msgstr "Sincronização de horário"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1986
 msgid "Time advertisement"

@@ -486,6 +486,10 @@ msgstr "பிழை நீக்கு"
 msgid "Default (daemon)"
 msgstr ""
 
+#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:753
+msgid "Default (daemon)"
+msgstr ""
+
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/configuration.js:57
 msgid "Default bridge"
 msgstr "இயல்புநிலை பாலம்"

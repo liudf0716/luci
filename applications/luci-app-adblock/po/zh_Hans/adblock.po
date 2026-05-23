@@ -894,7 +894,7 @@ msgstr ""
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/dnsreport.js:556
 #: applications/luci-app-adblock/root/usr/share/luci/menu.d/luci-app-adblock.json:19
 msgid "Overview"
-msgstr "概览"
+msgstr "概况"
 
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/overview.js:798
 msgid "Overwrite the default target directory for the generated blocklist."

@@ -84,7 +84,7 @@ msgstr "Моніторинг інтерфейсів"
 
 #: applications/luci-app-vnstat2/htdocs/luci-static/resources/view/vnstat2/graphs.js:116
 msgid "Monthly"
-msgstr "Щомісячно"
+msgstr "Щомісяця"
 
 #: applications/luci-app-vnstat2/htdocs/luci-static/resources/view/vnstat2/graphs.js:118
 msgid ""

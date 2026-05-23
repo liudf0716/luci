@@ -53,6 +53,7 @@ msgid "Device"
 msgstr "Dispositivo"
 
 #: applications/luci-app-bmx7/htdocs/luci-static/resources/view/bmx7/config.js:23
+#, fuzzy
 msgid "Devices"
 msgstr "Dispositivos"
 
