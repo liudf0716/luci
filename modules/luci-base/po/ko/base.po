@@ -940,7 +940,7 @@ msgstr "액세스 집중화기"
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1080
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1197
 msgid "Access Point"
-msgstr "접속 포인트(AP)"
+msgstr "액세스 포인트(AP)"
 
 #: protocols/luci-proto-batman-adv/htdocs/luci-static/resources/protocol/batadv.js:60
 msgid "Access Point Isolation"

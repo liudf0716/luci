@@ -1248,7 +1248,7 @@ msgstr "Tinklo pseudonimai"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:282
 msgid "Network Aliases"
-msgstr ""
+msgstr "Tinklo pseudonimai"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/network.js:100
 msgid "Network Configurations"
@@ -1422,7 +1422,7 @@ msgstr "Atidaryti naršyklėje"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/containers.js:351
 msgid "Open in browser"
-msgstr ""
+msgstr "Atidaryti naršyklėje"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:899
 msgid "Operation failed"

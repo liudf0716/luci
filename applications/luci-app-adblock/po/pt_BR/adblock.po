@@ -705,7 +705,7 @@ msgstr ""
 
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/overview.js:402
 msgid "General Settings"
-msgstr "Configurações Gerais"
+msgstr "Configurações gerais"
 
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/overview.js:856
 msgid "GeoIP Map"
