@@ -189,7 +189,7 @@ msgstr "Отключено"
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:908
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:1199
 msgid "Dismiss"
-msgstr "Закрыть"
+msgstr "Отклонить"
 
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:443
 msgid "Drag to reorder"

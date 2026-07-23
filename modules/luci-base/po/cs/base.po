@@ -2658,7 +2658,7 @@ msgstr "Spojení ztraceno"
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/connections.js:421
 #: modules/luci-mod-status/root/usr/share/luci/menu.d/luci-mod-status.json:181
 msgid "Connections"
-msgstr "Připojení"
+msgstr "Spojení"
 
 #: modules/luci-base/htdocs/luci-static/resources/ui.js:5475
 msgid "Connectivity change"

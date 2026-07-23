@@ -108,7 +108,7 @@ msgstr "Дисковое пространство"
 
 #: applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js:1097
 msgid "Dismiss"
-msgstr "Закрыть"
+msgstr "Отклонить"
 
 #: applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js:1239
 msgid "Display LuCI translation packages"

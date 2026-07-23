@@ -377,7 +377,7 @@ msgstr "Maximale Laufzeit des CHILD_SA vor dem Schließen"
 
 #: applications/luci-app-strongswan-swanctl/htdocs/luci-static/resources/view/strongswan-swanctl/status.js:17
 msgid "Minute"
-msgstr ""
+msgstr "Minute"
 
 #: applications/luci-app-strongswan-swanctl/htdocs/luci-static/resources/view/strongswan-swanctl/status.js:17
 msgid "Minutes"
@@ -607,7 +607,7 @@ msgstr "Werte größer als 32 werden nur vom Netlink-Backend unterstützt"
 
 #: applications/luci-app-strongswan-swanctl/htdocs/luci-static/resources/view/strongswan-swanctl/status.js:101
 msgid "Version"
-msgstr "Version"
+msgstr ""
 
 #: applications/luci-app-strongswan-swanctl/htdocs/luci-static/resources/view/strongswan-swanctl/swanctl.js:244
 msgid "Version of IKE for negotiation"

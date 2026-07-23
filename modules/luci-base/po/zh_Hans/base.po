@@ -3395,7 +3395,7 @@ msgstr "磁盘空间"
 #: protocols/luci-proto-wireguard/htdocs/luci-static/resources/view/wireguard/status.js:54
 #: protocols/luci-proto-wireguard/htdocs/luci-static/resources/view/wireguard/status.js:75
 msgid "Dismiss"
-msgstr "忽略"
+msgstr "关闭"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1039
 msgid "Distance Optimization"

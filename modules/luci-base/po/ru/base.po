@@ -3597,7 +3597,7 @@ msgstr "Дисковое пространство"
 #: protocols/luci-proto-wireguard/htdocs/luci-static/resources/view/wireguard/status.js:54
 #: protocols/luci-proto-wireguard/htdocs/luci-static/resources/view/wireguard/status.js:75
 msgid "Dismiss"
-msgstr "Закрыть"
+msgstr "Отклонить"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1039
 msgid "Distance Optimization"

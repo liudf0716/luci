@@ -13473,11 +13473,11 @@ msgstr "使用系統內建 CA 驗證伺服器憑證，<br />需要「ca-bundle�
 
 #: protocols/luci-proto-vpnc/htdocs/luci-static/resources/protocol/vpnc.js:73
 msgid "Vendor"
-msgstr "廠商"
+msgstr "供應商"
 
 #: modules/luci-base/htdocs/luci-static/resources/protocol/dhcp.js:53
 msgid "Vendor Class to send when requesting DHCP"
-msgstr "請求 DHCP 時發送的廠商類別"
+msgstr "請求 DHCP 時發送的供應商類別"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/nftables.js:313
 msgid "Verdict map: <var>%h</var> is"

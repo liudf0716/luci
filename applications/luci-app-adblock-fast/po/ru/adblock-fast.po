@@ -824,7 +824,7 @@ msgstr "Частичная запись"
 
 #: applications/luci-app-adblock-fast/htdocs/luci-static/resources/adblock-fast/status.js:648
 msgid "Start"
-msgstr "Запустить"
+msgstr "Начало"
 
 #: applications/luci-app-adblock-fast/htdocs/luci-static/resources/adblock-fast/status.js:80
 msgid "Starting"

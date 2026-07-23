@@ -149,7 +149,7 @@ msgstr "Выберите другой URL контейнера."
 
 #: applications/luci-app-lxc/htdocs/luci-static/resources/view/lxc/overview.js:77
 msgid "Start"
-msgstr "Запустить"
+msgstr "Начало"
 
 #: applications/luci-app-lxc/htdocs/luci-static/resources/view/lxc/overview.js:467
 #: applications/luci-app-lxc/htdocs/luci-static/resources/view/lxc/overview.js:486
