@@ -29,7 +29,7 @@ msgstr "En resurssnål enkeltrådad HTTP(S)-server"
 
 #: applications/luci-app-uhttpd/htdocs/luci-static/resources/view/uhttpd/uhttpd.js:27
 msgid "Advanced Settings"
-msgstr "Avancerade inställningar"
+msgstr "avancerade inställningar"
 
 #: applications/luci-app-uhttpd/htdocs/luci-static/resources/view/uhttpd/uhttpd.js:156
 msgid "Aliases"

@@ -150,7 +150,7 @@ msgstr "Åsidosätt URL i Terminal-fliken. För användning med omvänd proxy."
 
 #: applications/luci-app-ttyd/htdocs/luci-static/resources/view/ttyd/config.js:22
 msgid "Port"
-msgstr "Port"
+msgstr "port"
 
 #: applications/luci-app-ttyd/htdocs/luci-static/resources/view/ttyd/config.js:22
 msgid "Port to listen (default: 7681, use `0` for random port)"

@@ -82,7 +82,7 @@ msgstr "Отмена"
 
 #: applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js:1217
 msgid "Clear"
-msgstr "Сбросить"
+msgstr "Очистить"
 
 #: applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js:1234
 msgid "Configure %s"
@@ -108,7 +108,7 @@ msgstr "Дисковое пространство"
 
 #: applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js:1097
 msgid "Dismiss"
-msgstr "Отклонить"
+msgstr "Закрыть"
 
 #: applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js:1239
 msgid "Display LuCI translation packages"

@@ -189,7 +189,7 @@ msgstr "Отключено"
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:908
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:1199
 msgid "Dismiss"
-msgstr "Отклонить"
+msgstr "Закрыть"
 
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:443
 msgid "Drag to reorder"
@@ -1110,3 +1110,11 @@ msgstr "остановлено"
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:1017
 msgid "unknown"
 msgstr "неизвестно"
+
+#: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:541
+msgid "uplink"
+msgstr ""
+
+#: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:542
+msgid "vpn"
+msgstr ""

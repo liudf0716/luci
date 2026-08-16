@@ -207,7 +207,7 @@ msgstr "Lösenord"
 #: applications/luci-app-ocserv/htdocs/luci-static/resources/view/ocserv/main.js:61
 #: applications/luci-app-ocserv/htdocs/luci-static/resources/view/ocserv/user-config.js:63
 msgid "Port"
-msgstr "Port"
+msgstr "port"
 
 #: applications/luci-app-ocserv/htdocs/luci-static/resources/view/ocserv/main.js:78
 #: applications/luci-app-ocserv/htdocs/luci-static/resources/view/ocserv/user-config.js:80

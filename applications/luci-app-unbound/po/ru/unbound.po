@@ -639,7 +639,7 @@ msgstr "Статистика"
 
 #: applications/luci-app-unbound/root/usr/share/luci/menu.d/luci-app-unbound.json:44
 msgid "Status"
-msgstr "Статус"
+msgstr "Состояние"
 
 #: applications/luci-app-unbound/htdocs/luci-static/resources/view/unbound/configure.js:258
 msgid "Strict Minimize"

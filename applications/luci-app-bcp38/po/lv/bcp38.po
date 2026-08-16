@@ -63,7 +63,6 @@ msgid "Interface name"
 msgstr "Saskarnes nosaukums"
 
 #: applications/luci-app-bcp38/htdocs/luci-static/resources/view/bcp38/form.js:31
-#, fuzzy
 msgid ""
 "Interface to apply the blocking to (should be the upstream WAN interface)."
 msgstr "Saskarne, kurai piemērot liegšanu (jābūt augšupplūsmas WAN saskarnei)."

@@ -14,7 +14,7 @@ msgstr ""
 
 #: applications/luci-app-minidlna/htdocs/luci-static/resources/view/minidlna.js:51
 msgid "Advanced Settings"
-msgstr "Avancerade inställningar"
+msgstr "avancerade inställningar"
 
 #: applications/luci-app-minidlna/htdocs/luci-static/resources/view/minidlna.js:80
 msgid "Album art names"
@@ -114,7 +114,7 @@ msgstr "Bilder"
 
 #: applications/luci-app-minidlna/htdocs/luci-static/resources/view/minidlna.js:55
 msgid "Port"
-msgstr "Port"
+msgstr "port"
 
 #: applications/luci-app-minidlna/htdocs/luci-static/resources/view/minidlna.js:56
 msgid "Port for HTTP (descriptions, SOAP, media transfer) traffic."

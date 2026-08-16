@@ -463,7 +463,7 @@ msgstr "Ihärdig"
 
 #: applications/luci-app-ustreamer/htdocs/luci-static/resources/view/ustreamer/ustreamer.js:290
 msgid "Port"
-msgstr "Port"
+msgstr "port"
 
 #: applications/luci-app-ustreamer/htdocs/luci-static/resources/view/ustreamer/ustreamer.js:74
 msgid "Preview"

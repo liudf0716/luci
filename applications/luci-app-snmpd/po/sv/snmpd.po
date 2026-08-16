@@ -34,7 +34,7 @@ msgstr "Åtgärder"
 
 #: applications/luci-app-snmpd/htdocs/luci-static/resources/view/snmpd/snmpd.js:634
 msgid "Advanced Settings"
-msgstr "Avancerade inställningar"
+msgstr "avancerade inställningar"
 
 #: applications/luci-app-snmpd/htdocs/luci-static/resources/view/snmpd/snmpd.js:150
 msgid "AgentX socket path"
@@ -281,7 +281,7 @@ msgstr "Sökväg till loggfil"
 #: applications/luci-app-snmpd/htdocs/luci-static/resources/view/snmpd/snmpd.js:95
 #: applications/luci-app-snmpd/htdocs/luci-static/resources/view/snmpd/snmpd.js:534
 msgid "Port"
-msgstr "Port"
+msgstr "port"
 
 #: applications/luci-app-snmpd/htdocs/luci-static/resources/view/snmpd/snmpd.js:318
 #: applications/luci-app-snmpd/htdocs/luci-static/resources/view/snmpd/snmpd.js:321

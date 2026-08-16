@@ -11003,7 +11003,7 @@ msgstr "Sábháil"
 #: modules/luci-base/htdocs/luci-static/resources/ui.js:5216
 #: modules/luci-compat/luasrc/view/cbi/footer.htm:22
 msgid "Save & Apply"
-msgstr "Sábháil agus Cuir i bhFeidhm"
+msgstr "Sábháil & Cuir i bhFeidhm"
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

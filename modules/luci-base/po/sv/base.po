@@ -1237,7 +1237,7 @@ msgstr "Administration"
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1075
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/mounts.js:220
 msgid "Advanced Settings"
-msgstr "Avancerade inställningar"
+msgstr "avancerade inställningar"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/tools/network.js:437
 msgid "Advanced device options"
@@ -3984,6 +3984,13 @@ msgid ""
 "sure to enable additional wireless client isolation options ('isolate' and "
 "'bridge_isolate') for all associated wireless interfaces on all APs."
 msgstr ""
+"Aktivera AP-isolering för att isolera trådlösa klienter som är anslutna till "
+"detta Batman-VLAN på den här AP:n från trådlösa klienter som är anslutna "
+"till samma Batman-VLAN på andra AP:er. För att isolera alla trådlösa "
+"klienter i detta Batman-VLAN på samtliga AP:er från varandra måste "
+"alternativet aktiveras på alla AP:er, liksom de ytterligare "
+"klientisoleringsalternativen ”isolate” och ”bridge_isolate” för alla berörda "
+"trådlösa gränssnitt på alla AP:er."
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/connections.js:279
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/connections.js:495
@@ -9583,7 +9590,7 @@ msgstr "Policy: <strong>%h</strong> (%h)"
 #: protocols/luci-proto-vxlan/htdocs/luci-static/resources/protocol/vxlan6.js:223
 #: protocols/luci-proto-yggdrasil/htdocs/luci-static/resources/protocol/yggdrasil.js:297
 msgid "Port"
-msgstr "Port"
+msgstr "port"
 
 #: protocols/luci-proto-wireguard/htdocs/luci-static/resources/view/wireguard/status.js:152
 msgctxt "WireGuard listen port"
@@ -11095,7 +11102,7 @@ msgstr "Välj Batman-VLAN-enhet…"
 
 #: protocols/luci-proto-batman-adv/htdocs/luci-static/resources/protocol/batadv_vlan.js:52
 msgid "Select Batman VLAN device…"
-msgstr ""
+msgstr "Välj Batman-VLAN-enhet…"
 
 #: modules/luci-base/htdocs/luci-static/resources/ui.js:3158
 #: modules/luci-base/htdocs/luci-static/resources/ui.js:3389

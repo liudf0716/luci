@@ -132,7 +132,7 @@ msgstr "名称"
 
 #: applications/luci-app-lxc/root/usr/share/luci/menu.d/luci-app-lxc.json:15
 msgid "Overview"
-msgstr "概况"
+msgstr "概览"
 
 #: applications/luci-app-lxc/htdocs/luci-static/resources/view/lxc/overview.js:300
 msgid "Please select another containers URL."

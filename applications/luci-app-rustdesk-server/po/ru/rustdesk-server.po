@@ -420,7 +420,7 @@ msgstr "Ограничение скорости для одного соедин
 
 #: applications/luci-app-rustdesk-server/htdocs/luci-static/resources/view/rustdesk-server/general.js:327
 msgid "Start"
-msgstr "Начало"
+msgstr "Запустить"
 
 #: applications/luci-app-rustdesk-server/htdocs/luci-static/resources/view/rustdesk-server/general.js:264
 msgid "Start at Boot"

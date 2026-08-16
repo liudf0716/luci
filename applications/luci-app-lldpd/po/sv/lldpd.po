@@ -26,7 +26,7 @@ msgstr "Administrativ status"
 
 #: applications/luci-app-lldpd/htdocs/luci-static/resources/view/lldpd/config.js:1005
 msgid "Advanced Settings"
-msgstr "Avancerade inställningar"
+msgstr "avancerade inställningar"
 
 #: applications/luci-app-lldpd/htdocs/luci-static/resources/view/lldpd/status.js:191
 #: applications/luci-app-lldpd/htdocs/luci-static/resources/view/lldpd/status.js:202

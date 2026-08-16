@@ -136,6 +136,10 @@ msgstr "Configuración avanzada de informes"
 msgid "Allowed"
 msgstr "Permitido"
 
+#: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/dnsreport.js:551
+msgid "Allowed"
+msgstr ""
+
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/allowlist.js:59
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/dnsreport.js:110
 msgid ""

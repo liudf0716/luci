@@ -99,7 +99,7 @@ msgstr "Samlar in data …"
 
 #: applications/luci-app-frpc/htdocs/luci-static/resources/view/frpc.js:198
 msgid "Common Settings"
-msgstr "Vanliga inställningar"
+msgstr "Gemensamma inställningar"
 
 #: applications/luci-app-frpc/htdocs/luci-static/resources/view/frpc.js:47
 msgid "Compression"
@@ -116,7 +116,7 @@ msgstr "Anpassade domäner"
 
 #: applications/luci-app-frpc/htdocs/luci-static/resources/view/frpc.js:26
 msgid "Disable log color"
-msgstr "Inaktivera logg-färg"
+msgstr "Inaktivera loggfärger"
 
 #: applications/luci-app-frpc/htdocs/luci-static/resources/view/frpc.js:26
 msgid ""
@@ -144,7 +144,7 @@ msgstr "Allmänna inställningar"
 
 #: applications/luci-app-frpc/root/usr/share/rpcd/acl.d/luci-app-frpc.json:3
 msgid "Grant access to LuCI app frpc"
-msgstr "Godkänn åtkomst till LuCi-appen frpc"
+msgstr "Ge LuCI-appen frpc åtkomst"
 
 #: applications/luci-app-frpc/htdocs/luci-static/resources/view/frpc.js:219
 msgid "HTTP Settings"
@@ -385,11 +385,11 @@ msgstr "Serveradress"
 
 #: applications/luci-app-frpc/htdocs/luci-static/resources/view/frpc.js:71
 msgid "Server name"
-msgstr "Namn på servern"
+msgstr "Servernamn"
 
 #: applications/luci-app-frpc/htdocs/luci-static/resources/view/frpc.js:21
 msgid "Server port"
-msgstr "Port för server"
+msgstr "Serverport"
 
 #: applications/luci-app-frpc/htdocs/luci-static/resources/view/frpc.js:20
 msgid ""

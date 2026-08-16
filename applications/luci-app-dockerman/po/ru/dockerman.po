@@ -254,7 +254,7 @@ msgstr "Кэш сборки очищен"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:1189
 msgid "Clear"
-msgstr "Сбросить"
+msgstr "Очистить"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/images.js:617
 msgid "Click to add a new tag to this image"
@@ -1755,7 +1755,7 @@ msgstr ""
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:354
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:1801
 msgid "Start"
-msgstr "Начало"
+msgstr "Запустить"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/containers.js:208
 msgid "Start this container"
@@ -1774,7 +1774,7 @@ msgstr "Статистика"
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:721
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:840
 msgid "Status"
-msgstr "Статус"
+msgstr "Состояние"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:1109
 msgid "Stderr"

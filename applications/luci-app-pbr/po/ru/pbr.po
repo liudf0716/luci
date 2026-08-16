@@ -637,7 +637,7 @@ msgstr "Пропуск политики IPv6 '%s', поскольку подде
 
 #: applications/luci-app-pbr/htdocs/luci-static/resources/pbr/status.js:585
 msgid "Start"
-msgstr "Начало"
+msgstr "Запустить"
 
 #: applications/luci-app-pbr/htdocs/luci-static/resources/pbr/status.js:579
 msgid "Starting %s service"
@@ -665,7 +665,7 @@ msgstr ""
 
 #: applications/luci-app-pbr/htdocs/luci-static/resources/view/status/include/72_pbr.js:50
 msgid "Status"
-msgstr "Статус"
+msgstr "Состояние"
 
 #: applications/luci-app-pbr/htdocs/luci-static/resources/pbr/status.js:623
 msgid "Stop"

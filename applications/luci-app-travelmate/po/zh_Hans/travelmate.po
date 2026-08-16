@@ -522,7 +522,7 @@ msgstr "总体重试超时（秒）。"
 
 #: applications/luci-app-travelmate/root/usr/share/luci/menu.d/luci-app-travelmate.json:19
 msgid "Overview"
-msgstr "概况"
+msgstr "概览"
 
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:412
 msgid ""
@@ -1057,3 +1057,11 @@ msgstr "已停止"
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:1017
 msgid "unknown"
 msgstr "未知"
+
+#: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:541
+msgid "uplink"
+msgstr ""
+
+#: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:542
+msgid "vpn"
+msgstr ""

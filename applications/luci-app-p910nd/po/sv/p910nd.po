@@ -119,7 +119,7 @@ msgstr "Stöd för skrivarenheter på parallellport"
 
 #: applications/luci-app-p910nd/htdocs/luci-static/resources/view/p910nd.js:122
 msgid "Port"
-msgstr "Port"
+msgstr "port"
 
 #: applications/luci-app-p910nd/htdocs/luci-static/resources/view/p910nd.js:15
 msgid "Port 910n print daemon"

@@ -658,7 +658,7 @@ msgstr ""
 
 #: applications/luci-app-lldpd/root/usr/share/luci/menu.d/luci-app-lldpd.json:16
 msgid "Status"
-msgstr "Статус"
+msgstr "Состояние"
 
 #: applications/luci-app-lldpd/htdocs/luci-static/resources/view/lldpd/config.js:346
 msgid "Street"

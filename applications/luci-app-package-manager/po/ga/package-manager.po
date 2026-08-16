@@ -77,7 +77,7 @@ msgstr "Cealaigh"
 
 #: applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js:1217
 msgid "Clear"
-msgstr "Soiléir"
+msgstr "Glan"
 
 #: applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js:1234
 msgid "Configure %s"

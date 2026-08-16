@@ -287,7 +287,7 @@ msgstr "Sökväg till beständighetsfil (med avslutande /)"
 
 #: applications/luci-app-mosquitto/htdocs/luci-static/resources/view/mosquitto/mosquitto.js:102
 msgid "Port"
-msgstr "Port"
+msgstr "port"
 
 #: applications/luci-app-mosquitto/htdocs/luci-static/resources/view/mosquitto/mosquitto.js:105
 msgid "Protocol to use when listening"

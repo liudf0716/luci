@@ -83,7 +83,7 @@ msgstr "Trevlig ökning"
 
 #: applications/luci-app-udpxy/htdocs/luci-static/resources/view/udpxy.js:179
 msgid "Port"
-msgstr "Port"
+msgstr "port"
 
 #: applications/luci-app-udpxy/htdocs/luci-static/resources/view/udpxy.js:217
 msgid "Renew multicast subscription periodicity"

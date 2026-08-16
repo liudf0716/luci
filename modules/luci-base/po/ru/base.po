@@ -3597,7 +3597,7 @@ msgstr "Дисковое пространство"
 #: protocols/luci-proto-wireguard/htdocs/luci-static/resources/view/wireguard/status.js:54
 #: protocols/luci-proto-wireguard/htdocs/luci-static/resources/view/wireguard/status.js:75
 msgid "Dismiss"
-msgstr "Отклонить"
+msgstr "Закрыть"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1039
 msgid "Distance Optimization"
@@ -12192,7 +12192,7 @@ msgstr "Максимально допустимое время бездейст�
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1009
 #: modules/luci-mod-status/ucode/template/admin_status/index.ut:9
 msgid "Status"
-msgstr "Статус"
+msgstr "Состояние"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1803
 msgid "Steering flows (<abbr title=\"Receive Packet Steering\">RPS</abbr>)"
