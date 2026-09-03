@@ -3040,6 +3040,16 @@ msgctxt "footstrap"
 msgid "Dark"
 msgstr "Mörk"
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:259
+msgctxt "footstrap"
+msgid "Danger"
+msgstr ""
+
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:176
+msgctxt "footstrap"
+msgid "Dark"
+msgstr ""
+
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/50_dsl.js:29
 msgid "Data Rate"
 msgstr "Datahastighet"
@@ -3093,6 +3103,11 @@ msgstr "Standard-router"
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/led-trigger/none.js:12
 msgid "Default state"
 msgstr "Standardläge"
+
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
+msgctxt "footstrap"
+msgid "Defaults"
+msgstr ""
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
@@ -3266,7 +3281,7 @@ msgstr "Destinationens zon"
 #: protocols/luci-proto-batman-adv/htdocs/luci-static/resources/protocol/batadv_vlan.js:48
 #: protocols/luci-proto-external/htdocs/luci-static/resources/protocol/external.js:29
 msgid "Device"
-msgstr "Enhet"
+msgstr "Enheté"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:999
 msgid "Device Configuration"
@@ -10572,6 +10587,12 @@ msgstr ""
 "Återställ till routerns inställningar. Kassera ändringarna i den här "
 "webbläsaren och använd routerns inställningar."
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:481
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:558
+msgctxt "footstrap"
+msgid "Reset to saved"
+msgstr ""
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:204
 msgid "Resolv &amp; Hosts Files"
 msgstr "Resolv- och hosts-filer"
@@ -10786,6 +10807,11 @@ msgstr "Router-lösenord"
 msgid "Router Priority"
 msgstr "Routerprioritet"
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
+msgctxt "footstrap"
+msgid "Router default"
+msgstr ""
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
 "Routes go in routing tables and define the specific path to reach "
@@ -10965,6 +10991,13 @@ msgstr "Spara"
 #: modules/luci-compat/luasrc/view/cbi/footer.htm:22
 msgid "Save & Apply"
 msgstr "Spara och tillämpa"
+
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
+msgctxt "footstrap"
+msgid "Save as default"
+msgstr ""
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

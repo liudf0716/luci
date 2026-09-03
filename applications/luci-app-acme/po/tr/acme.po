@@ -200,6 +200,7 @@ msgstr ""
 "DNS modunda, alan adının yönlendirici IP'sine çözülmesi zorunlu değildir."
 
 #: applications/luci-app-acme/htdocs/luci-static/resources/view/acme/acme.js:107
+#, fuzzy
 msgid "Install package %s"
 msgstr "%s paketini yükle"
 

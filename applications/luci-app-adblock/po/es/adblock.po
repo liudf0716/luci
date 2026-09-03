@@ -138,7 +138,7 @@ msgstr "Permitido"
 
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/dnsreport.js:551
 msgid "Allowed"
-msgstr ""
+msgstr "Permitido"
 
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/allowlist.js:59
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/dnsreport.js:110

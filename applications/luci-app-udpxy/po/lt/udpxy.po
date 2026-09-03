@@ -54,7 +54,7 @@ msgstr "Numatyta/-s/-ai"
 
 #: applications/luci-app-udpxy/htdocs/luci-static/resources/view/udpxy.js:161
 msgid "Enabled"
-msgstr "Įjungta/Įgalinta (-s/-i)"
+msgstr "Įjungtas/Įgalintas"
 
 #: applications/luci-app-udpxy/root/usr/share/rpcd/acl.d/luci-app-udpxy.json:3
 msgid "Grant UCI access for luci-app-udpxy"

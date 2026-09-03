@@ -445,6 +445,7 @@ msgstr "Örnek alma sıklığı(s)"
 #: applications/luci-app-nut/htdocs/luci-static/resources/view/nut/nut_monitor.js:182
 #: applications/luci-app-nut/htdocs/luci-static/resources/view/nut/nut_server.js:73
 #: applications/luci-app-nut/htdocs/luci-static/resources/view/nut/nut_server.js:218
+#, fuzzy
 msgid "Port"
 msgstr "Bağlantı noktası"
 

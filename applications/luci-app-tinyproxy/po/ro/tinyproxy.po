@@ -159,6 +159,7 @@ msgid "Listen address"
 msgstr "Adresa de ascultare"
 
 #: applications/luci-app-tinyproxy/htdocs/luci-static/resources/view/tinyproxy/tinyproxy.js:103
+#, fuzzy
 msgid "Listen port"
 msgstr "Portul de ascultare"
 

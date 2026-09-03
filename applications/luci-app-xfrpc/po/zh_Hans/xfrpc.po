@@ -157,7 +157,7 @@ msgid "For security, you can specify the service type to proxy to."
 msgstr "出于安全考虑，您可以指定要代理的具体服务。"
 
 msgid "General Settings"
-msgstr "常规设置"
+msgstr "通用设置"
 
 msgid "HTTP Basic Auth Password"
 msgstr "HTTP 基本身份验证密码"

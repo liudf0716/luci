@@ -2228,7 +2228,7 @@ msgstr "„json-file“"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:755
 msgid "json-file"
-msgstr ""
+msgstr "„json-file“"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:336
 msgid "kill"
@@ -2244,7 +2244,7 @@ msgstr "vietinis"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:754
 msgid "local"
-msgstr ""
+msgstr "vietinis"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:383
 msgid "mount"
@@ -2264,7 +2264,7 @@ msgstr "joks (-ia/-ie/-ios)"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:757
 msgid "none"
-msgstr ""
+msgstr "joks (-ia/-ie/-ios)"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:337
 msgid "oom"
@@ -2337,7 +2337,7 @@ msgstr "„syslog“"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:756
 msgid "syslog"
-msgstr ""
+msgstr "„syslog“"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:364
 msgid "tag"

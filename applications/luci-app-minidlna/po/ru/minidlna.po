@@ -204,7 +204,7 @@ msgstr "Стандартный контейнер"
 
 #: applications/luci-app-minidlna/htdocs/luci-static/resources/view/minidlna.js:39
 msgid "Status"
-msgstr "Состояние"
+msgstr "Статус"
 
 #: applications/luci-app-minidlna/htdocs/luci-static/resources/view/minidlna.js:96
 msgid "Strict to DLNA standard"

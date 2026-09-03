@@ -34,7 +34,7 @@ msgstr "Anslutna %s-enheter visas i den här listan."
 
 #: applications/luci-app-p910nd/htdocs/luci-static/resources/view/p910nd.js:111
 msgid "Device"
-msgstr "Enhet"
+msgstr "Enheté"
 
 #: applications/luci-app-p910nd/htdocs/luci-static/resources/view/p910nd.js:108
 msgid "Enabled"

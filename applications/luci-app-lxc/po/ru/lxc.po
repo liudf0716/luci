@@ -154,7 +154,7 @@ msgstr "Запустить"
 #: applications/luci-app-lxc/htdocs/luci-static/resources/view/lxc/overview.js:467
 #: applications/luci-app-lxc/htdocs/luci-static/resources/view/lxc/overview.js:486
 msgid "Status"
-msgstr "Состояние"
+msgstr "Статус"
 
 #: applications/luci-app-lxc/htdocs/luci-static/resources/view/lxc/overview.js:78
 msgid "Stop"

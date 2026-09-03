@@ -3120,6 +3120,11 @@ msgstr "Réamhshocraithe ródaire"
 msgid "Default state"
 msgstr "Stáit réamhshocraithe"
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
+msgctxt "footstrap"
+msgid "Defaults"
+msgstr "Réamhshocruithe"
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
 msgstr "Réamhshocraithe go IPv4+6."
@@ -10611,6 +10616,12 @@ msgstr ""
 "Athshocraigh go dtí an ródaire — tréig na hathruithe sa bhrabhsálaí seo agus "
 "lean an ródaire."
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:481
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:558
+msgctxt "footstrap"
+msgid "Reset to saved"
+msgstr "Athshocraigh go sábháilte"
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:204
 msgid "Resolv &amp; Hosts Files"
 msgstr "Comhaid Resolv &amp; Óstacha"
@@ -10825,6 +10836,11 @@ msgstr "Pasfhocal Ródaire"
 msgid "Router Priority"
 msgstr "Tosaíocht Ródaire"
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
+msgctxt "footstrap"
+msgid "Router default"
+msgstr "Réamhshocrú ródaire"
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
 "Routes go in routing tables and define the specific path to reach "
@@ -11004,6 +11020,13 @@ msgstr "Sábháil"
 #: modules/luci-compat/luasrc/view/cbi/footer.htm:22
 msgid "Save & Apply"
 msgstr "Sábháil & Cuir i bhFeidhm"
+
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
+msgctxt "footstrap"
+msgid "Save as default"
+msgstr "Sábháil mar réamhshocrú"
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

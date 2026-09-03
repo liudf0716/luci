@@ -649,7 +649,7 @@ msgstr "Тайм-аут блокировки станции"
 
 #: applications/luci-app-usteer/htdocs/luci-static/resources/view/usteer/usteer.js:480
 msgid "Status"
-msgstr "Состояние"
+msgstr "Статус"
 
 #: applications/luci-app-usteer/htdocs/luci-static/resources/view/usteer/usteer.js:594
 msgid "Steer reject timeout"

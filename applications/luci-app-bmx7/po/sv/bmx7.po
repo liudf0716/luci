@@ -51,7 +51,7 @@ msgstr "Dev"
 
 #: applications/luci-app-bmx7/ucode/template/bmx7/bmxstatus.ut:80
 msgid "Device"
-msgstr "Enhet"
+msgstr "Enheté"
 
 #: applications/luci-app-bmx7/htdocs/luci-static/resources/view/bmx7/config.js:23
 msgid "Devices"

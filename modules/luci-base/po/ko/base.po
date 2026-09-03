@@ -3068,6 +3068,11 @@ msgstr "기본 라우터"
 msgid "Default state"
 msgstr "기본 상태 유지"
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
+msgctxt "footstrap"
+msgid "Defaults"
+msgstr "기본값"
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
 msgstr "기본값은 IPv4+6입니다."
@@ -4322,6 +4327,10 @@ msgid "Expand hosts"
 msgstr "Hosts 이름 확장"
 
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-chrome.js:470
+msgid "Expand menu"
+msgstr "메뉴 펼치기"
+
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-chrome.js:494
 msgid "Expand menu"
 msgstr "메뉴 펼치기"
 
@@ -10609,6 +10618,11 @@ msgstr "라우터 암호"
 msgid "Router Priority"
 msgstr "라우터 우선순위"
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
+msgctxt "footstrap"
+msgid "Router default"
+msgstr "라우터 기본값"
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
 "Routes go in routing tables and define the specific path to reach "
@@ -10788,6 +10802,13 @@ msgstr "저장"
 #: modules/luci-compat/luasrc/view/cbi/footer.htm:22
 msgid "Save & Apply"
 msgstr "저장 및 적용"
+
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
+msgctxt "footstrap"
+msgid "Save as default"
+msgstr "기본값으로 저장"
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

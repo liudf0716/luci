@@ -156,6 +156,7 @@ msgstr ""
 
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:47
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:141
+#, fuzzy
 msgid "Port"
 msgstr "Bağlantı noktası"
 

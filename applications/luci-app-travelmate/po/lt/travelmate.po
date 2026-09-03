@@ -287,7 +287,7 @@ msgstr "Įjungti/Išjungti šį tinklą"
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:613
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:467
 msgid "Enabled"
-msgstr "Įjungta/Įgalinta (-s/-i)"
+msgstr "Įjungtas/Įgalintas"
 
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:494
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:1093

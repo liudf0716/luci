@@ -3109,6 +3109,11 @@ msgstr "Router domyślny"
 msgid "Default state"
 msgstr "Stan domyślny"
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
+msgctxt "footstrap"
+msgid "Defaults"
+msgstr "Domyślne"
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
 msgstr "Domyślnie IPv4+6."
@@ -10833,6 +10838,11 @@ msgstr "Hasło routera"
 msgid "Router Priority"
 msgstr "Priorytet routera"
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
+msgctxt "footstrap"
+msgid "Router default"
+msgstr "Domyślny routera"
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
 "Routes go in routing tables and define the specific path to reach "
@@ -11012,6 +11022,13 @@ msgstr "Zapisz"
 #: modules/luci-compat/luasrc/view/cbi/footer.htm:22
 msgid "Save & Apply"
 msgstr "Zapisz i zastosuj"
+
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
+msgctxt "footstrap"
+msgid "Save as default"
+msgstr "Zapisz jako domyślny"
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

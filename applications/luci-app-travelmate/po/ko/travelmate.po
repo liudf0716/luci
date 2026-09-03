@@ -1037,10 +1037,10 @@ msgstr "중지됨"
 msgid "unknown"
 msgstr "알 수 없음"
 
-#: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:541
+#: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:581
 msgid "uplink"
 msgstr ""
 
-#: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:542
+#: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:582
 msgid "vpn"
-msgstr ""
+msgstr "VPN"

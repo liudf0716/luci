@@ -181,7 +181,7 @@ msgstr "Önskad bildfrekvens. Standard: högsta möjliga"
 
 #: applications/luci-app-ustreamer/htdocs/luci-static/resources/view/ustreamer/ustreamer.js:183
 msgid "Device"
-msgstr "Enhet"
+msgstr "Enheté"
 
 #: applications/luci-app-ustreamer/htdocs/luci-static/resources/view/ustreamer/ustreamer.js:402
 msgid "Device error delay"

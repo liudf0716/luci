@@ -631,6 +631,7 @@ msgstr ""
 #: applications/luci-app-keepalived/htdocs/luci-static/resources/view/keepalived/servers.js:44
 #: applications/luci-app-keepalived/htdocs/luci-static/resources/view/keepalived/servers.js:146
 #: applications/luci-app-keepalived/htdocs/luci-static/resources/view/keepalived/servers.js:170
+#, fuzzy
 msgid "Port"
 msgstr "Bağlantı noktası"
 

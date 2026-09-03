@@ -189,6 +189,7 @@ msgid "Netmask (or IPv6-prefix)"
 msgstr "Ağ maskesi (veya IPv6 öneki)"
 
 #: applications/luci-app-ocserv/htdocs/luci-static/resources/view/ocserv/main.js:49
+#, fuzzy
 msgid "Not available"
 msgstr "Kullanılabilir değil"
 
@@ -205,6 +206,7 @@ msgstr "Parola"
 
 #: applications/luci-app-ocserv/htdocs/luci-static/resources/view/ocserv/main.js:61
 #: applications/luci-app-ocserv/htdocs/luci-static/resources/view/ocserv/user-config.js:63
+#, fuzzy
 msgid "Port"
 msgstr "Bağlantı noktası"
 

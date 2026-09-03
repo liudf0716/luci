@@ -77,7 +77,7 @@ msgstr "Tid för detektering av död jämlike (sekunder)"
 #: applications/luci-app-ocserv/htdocs/luci-static/resources/view/ocserv/users.js:170
 #: applications/luci-app-ocserv/htdocs/luci-static/resources/view/status/include/80_ocserv.js:93
 msgid "Device"
-msgstr "Enhet"
+msgstr "Enheté"
 
 #: applications/luci-app-ocserv/htdocs/luci-static/resources/view/ocserv/users.js:180
 #: applications/luci-app-ocserv/htdocs/luci-static/resources/view/status/include/80_ocserv.js:128

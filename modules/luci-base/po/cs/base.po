@@ -3101,6 +3101,11 @@ msgstr "Výchozí směrovač"
 msgid "Default state"
 msgstr "Výchozí stav"
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
+msgctxt "footstrap"
+msgid "Defaults"
+msgstr "Výchozí"
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
 msgstr "Výchozí je IPv4+6."
@@ -10598,6 +10603,12 @@ msgstr ""
 "Resetovat na to, co ve směrovači – zahodit změny tohoto prohlížeče a řídit "
 "se směrovačem."
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:481
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:558
+msgctxt "footstrap"
+msgid "Reset to saved"
+msgstr "Vrátit na uložené"
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:204
 msgid "Resolv &amp; Hosts Files"
 msgstr "Soubory resolv a hosts"
@@ -10810,6 +10821,11 @@ msgstr "Heslo do směrovače"
 msgid "Router Priority"
 msgstr "Priorita směrovače"
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
+msgctxt "footstrap"
+msgid "Router default"
+msgstr "Výchozí směrovače"
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
 "Routes go in routing tables and define the specific path to reach "
@@ -10991,6 +11007,13 @@ msgstr "Uložit"
 #: modules/luci-compat/luasrc/view/cbi/footer.htm:22
 msgid "Save & Apply"
 msgstr "Uložit a použít"
+
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
+msgctxt "footstrap"
+msgid "Save as default"
+msgstr "Uložit jako výchozí"
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

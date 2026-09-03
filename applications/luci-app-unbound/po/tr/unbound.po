@@ -631,8 +631,9 @@ msgid "Static (local only)"
 msgstr "Statik (yalnızca yerel)"
 
 #: applications/luci-app-unbound/htdocs/luci-static/resources/view/unbound/status.js:90
+#, fuzzy
 msgid "Statistics"
-msgstr "İstatistikler"
+msgstr "İstatistik"
 
 #: applications/luci-app-unbound/root/usr/share/luci/menu.d/luci-app-unbound.json:44
 msgid "Status"
@@ -739,6 +740,7 @@ msgid "Unbound Control App"
 msgstr "Unbound Control Uygulaması"
 
 #: applications/luci-app-unbound/root/usr/share/luci/menu.d/luci-app-unbound.json:3
+#, fuzzy
 msgid "Unbound DNS"
 msgstr "Unbound DNS"
 

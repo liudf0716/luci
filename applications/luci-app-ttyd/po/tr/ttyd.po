@@ -149,6 +149,7 @@ msgstr ""
 "Terminal sekmesinde URL'yi geçersiz kılın. Ters proxy ile kullanım için."
 
 #: applications/luci-app-ttyd/htdocs/luci-static/resources/view/ttyd/config.js:22
+#, fuzzy
 msgid "Port"
 msgstr "Bağlantı noktası"
 

@@ -3001,6 +3001,11 @@ msgstr "默认路由器"
 msgid "Default state"
 msgstr "默认状态"
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
+msgctxt "footstrap"
+msgid "Defaults"
+msgstr "默认"
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
 msgstr "默认为 IPv4+6。"
@@ -10266,6 +10271,12 @@ msgctxt "footstrap"
 msgid "Reset to router — drop this browser's changes and follow the router."
 msgstr "重置为路由器 — 放弃浏览器更改，遵照路由器。"
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:481
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:558
+msgctxt "footstrap"
+msgid "Reset to saved"
+msgstr "重置为已保存"
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:204
 msgid "Resolv &amp; Hosts Files"
 msgstr "Resolv 和 Hosts 文件"
@@ -10475,6 +10486,11 @@ msgstr "路由器密码"
 msgid "Router Priority"
 msgstr "路由器优先级"
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
+msgctxt "footstrap"
+msgid "Router default"
+msgstr "路由器默认"
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
 "Routes go in routing tables and define the specific path to reach "
@@ -10646,6 +10662,13 @@ msgstr "保存"
 #: modules/luci-compat/luasrc/view/cbi/footer.htm:22
 msgid "Save & Apply"
 msgstr "保存并应用"
+
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
+msgctxt "footstrap"
+msgid "Save as default"
+msgstr "保存为默认"
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

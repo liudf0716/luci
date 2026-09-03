@@ -3011,6 +3011,11 @@ msgstr "デフォルト ルーター"
 msgid "Default state"
 msgstr "デフォルト状態"
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
+msgctxt "footstrap"
+msgid "Defaults"
+msgstr ""
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
 msgstr ""
@@ -10242,6 +10247,12 @@ msgctxt "footstrap"
 msgid "Reset to built-in — go back to the look the theme ships with."
 msgstr "初期設定に戻す — テーマ標準の外観に戻します。"
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:486
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:559
+msgctxt "footstrap"
+msgid "Reset to default"
+msgstr ""
+
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/flash.js:402
 msgid "Reset to defaults"
 msgstr "初期化"
@@ -10461,6 +10472,11 @@ msgstr "ルーター パスワード"
 msgid "Router Priority"
 msgstr ""
 
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
+msgctxt "footstrap"
+msgid "Router default"
+msgstr ""
+
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
 "Routes go in routing tables and define the specific path to reach "
@@ -10634,6 +10650,13 @@ msgstr "保存"
 #: modules/luci-compat/luasrc/view/cbi/footer.htm:22
 msgid "Save & Apply"
 msgstr "保存して適用"
+
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506
+#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
+msgctxt "footstrap"
+msgid "Save as default"
+msgstr ""
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

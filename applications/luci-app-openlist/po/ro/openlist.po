@@ -63,6 +63,7 @@ msgid "Listen address"
 msgstr ""
 
 #: applications/luci-app-openlist/htdocs/luci-static/resources/view/openlist/config.js:104
+#, fuzzy
 msgid "Listen port"
 msgstr "Portul de ascultare"
 

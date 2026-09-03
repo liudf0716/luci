@@ -280,6 +280,7 @@ msgstr ""
 
 #: applications/luci-app-snmpd/htdocs/luci-static/resources/view/snmpd/snmpd.js:95
 #: applications/luci-app-snmpd/htdocs/luci-static/resources/view/snmpd/snmpd.js:534
+#, fuzzy
 msgid "Port"
 msgstr "Bağlantı noktası"
 

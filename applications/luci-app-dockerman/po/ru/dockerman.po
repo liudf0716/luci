@@ -1774,7 +1774,7 @@ msgstr "Статистика"
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:721
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:840
 msgid "Status"
-msgstr "Состояние"
+msgstr "Статус"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:1109
 msgid "Stderr"
