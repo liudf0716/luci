@@ -38,7 +38,7 @@ msgstr "Som standard är värdet 7000."
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:58
 msgid "Collecting data ..."
-msgstr "Samlar in data ..."
+msgstr "Samlar in data …"
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:66
 msgid "Common Settings"

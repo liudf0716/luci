@@ -11429,7 +11429,7 @@ msgstr ""
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:215
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/60_wifi.js:35
 msgid "Short GI"
-msgstr "Intervalo de guarda corto"
+msgstr "IG corto"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1264
 msgid "Short Preamble"

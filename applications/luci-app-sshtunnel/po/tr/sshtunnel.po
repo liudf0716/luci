@@ -122,7 +122,6 @@ msgstr "luci-app-sshtunnel için UCI erişim izni verin"
 
 #: applications/luci-app-sshtunnel/htdocs/luci-static/resources/view/sshtunnel/ssh_hosts.js:39
 #: applications/luci-app-sshtunnel/htdocs/luci-static/resources/view/sshtunnel/ssh_servers.js:37
-#, fuzzy
 msgid "Hostname"
 msgstr "Ana bilgisayar adı"
 
@@ -192,7 +191,6 @@ msgid "No SSH keys found, <a %s>generate a new one</a>"
 msgstr "SSH anahtarı bulunamadı, <a %s>yeni bir tane oluştur</a>"
 
 #: applications/luci-app-sshtunnel/htdocs/luci-static/resources/view/sshtunnel/ssh_servers.js:42
-#, fuzzy
 msgid "Port"
 msgstr "Bağlantı noktası"
 

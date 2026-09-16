@@ -206,7 +206,6 @@ msgstr "Parola"
 
 #: applications/luci-app-ocserv/htdocs/luci-static/resources/view/ocserv/main.js:61
 #: applications/luci-app-ocserv/htdocs/luci-static/resources/view/ocserv/user-config.js:63
-#, fuzzy
 msgid "Port"
 msgstr "Bağlantı noktası"
 

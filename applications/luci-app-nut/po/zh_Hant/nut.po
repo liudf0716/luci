@@ -467,7 +467,7 @@ msgstr "替換電池訊息"
 
 #: applications/luci-app-nut/htdocs/luci-static/resources/view/nut/nut_monitor.js:136
 msgid "Require SSL and make sure server CN matches hostname"
-msgstr "需要 SSL 並確保伺服器 CN 與主機名稱匹配"
+msgstr "需要 SSL 並確保伺服器 CN 與主機名匹配"
 
 #: applications/luci-app-nut/htdocs/luci-static/resources/view/nut/nut_server.js:117
 msgid "Retry Delay"

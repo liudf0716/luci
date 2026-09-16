@@ -10841,7 +10841,7 @@ msgstr "Priorytet routera"
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
 msgctxt "footstrap"
 msgid "Router default"
-msgstr "Domyślny routera"
+msgstr "Domyślne ustawienia motywu"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
@@ -11028,7 +11028,7 @@ msgstr "Zapisz i zastosuj"
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
 msgctxt "footstrap"
 msgid "Save as default"
-msgstr "Zapisz jako domyślny"
+msgstr "Zapisz zmiany"
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

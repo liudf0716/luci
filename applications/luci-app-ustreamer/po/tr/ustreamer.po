@@ -446,7 +446,6 @@ msgid "Persistent"
 msgstr ""
 
 #: applications/luci-app-ustreamer/htdocs/luci-static/resources/view/ustreamer/ustreamer.js:290
-#, fuzzy
 msgid "Port"
 msgstr "Bağlantı noktası"
 

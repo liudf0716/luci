@@ -1153,6 +1153,10 @@ msgstr "頂級網域壓縮會從最終的 DNS 封鎖清單中移除數千個不�
 msgid "The uploaded file is no valid custom feed file."
 msgstr ""
 
+#: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/feeds.js:88
+msgid "The uploaded file is no valid custom feed file."
+msgstr ""
+
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/allowlist.js:38
 msgid ""
 "This is the local adblock allowlist to always-allow certain domains.<br /> "

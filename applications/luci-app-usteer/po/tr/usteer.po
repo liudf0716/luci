@@ -173,7 +173,6 @@ msgid "Host"
 msgstr "Ana bilgisayar"
 
 #: applications/luci-app-usteer/htdocs/luci-static/resources/view/usteer/usteer.js:278
-#, fuzzy
 msgid "Hostname"
 msgstr "Ana bilgisayar adı"
 

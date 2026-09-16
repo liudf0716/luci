@@ -282,7 +282,6 @@ msgid "Persistent file path (with trailing/)"
 msgstr "Kalıcı dosya yolu (sondaki/ ile)"
 
 #: applications/luci-app-mosquitto/htdocs/luci-static/resources/view/mosquitto/mosquitto.js:102
-#, fuzzy
 msgid "Port"
 msgstr "Bağlantı noktası"
 

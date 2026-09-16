@@ -44,11 +44,11 @@ msgstr "Antal byte att läsa från interrupt-pipe"
 
 #: applications/luci-app-nut/htdocs/luci-static/resources/view/nut/nut_monitor.js:132
 msgid "CA Certificate path"
-msgstr "Sökväg till CA-certifikat"
+msgstr "Genväg för CA-certifikat"
 
 #: applications/luci-app-nut/htdocs/luci-static/resources/view/nut/nut_server.js:93
 msgid "Certificate file (SSL)"
-msgstr "Certifikatfil (SSL)"
+msgstr "Certifikat-fil (SSL)"
 
 #: applications/luci-app-nut/htdocs/luci-static/resources/view/nut/nut_monitor.js:83
 msgid "Communications lost message"

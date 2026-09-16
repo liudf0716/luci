@@ -286,7 +286,6 @@ msgid "Handle as empty doc returns ok"
 msgstr ""
 
 #: applications/luci-app-privoxy/htdocs/luci-static/resources/view/privoxy/privoxy.js:35
-#, fuzzy
 msgid "Hostname"
 msgstr "Ana bilgisayar adı"
 

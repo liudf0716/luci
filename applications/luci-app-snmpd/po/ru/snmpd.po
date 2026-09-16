@@ -236,7 +236,7 @@ msgstr "Без аутентификации"
 #: applications/luci-app-snmpd/htdocs/luci-static/resources/view/snmpd/snmpd.js:338
 #: applications/luci-app-snmpd/htdocs/luci-static/resources/view/snmpd/snmpd.js:347
 msgid "None"
-msgstr "Нет"
+msgstr "Отсутствует"
 
 #: applications/luci-app-snmpd/htdocs/luci-static/resources/view/snmpd/snmpd.js:344
 msgid "Notify"

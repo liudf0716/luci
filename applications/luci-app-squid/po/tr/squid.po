@@ -57,7 +57,6 @@ msgid "Mime table"
 msgstr ""
 
 #: applications/luci-app-squid/htdocs/luci-static/resources/view/squid.js:66
-#, fuzzy
 msgid "Port"
 msgstr "Bağlantı noktası"
 

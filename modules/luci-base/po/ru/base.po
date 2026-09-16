@@ -8700,7 +8700,7 @@ msgstr "Без wildcard"
 #: protocols/luci-proto-modemmanager/htdocs/luci-static/resources/protocol/modemmanager.js:114
 #: protocols/luci-proto-modemmanager/htdocs/luci-static/resources/protocol/modemmanager.js:186
 msgid "None"
-msgstr "Нет"
+msgstr "Отсутствует"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1035
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/system.js:199
@@ -11106,7 +11106,7 @@ msgstr "Приоритет маршрутизатора"
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
 msgctxt "footstrap"
 msgid "Router default"
-msgstr "По умолчанию для маршрутизатора"
+msgstr "Для маршрутизатора"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
@@ -11297,7 +11297,7 @@ msgstr "Сохранить и применить"
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
 msgctxt "footstrap"
 msgid "Save as default"
-msgstr "Сохранить как по умолчанию"
+msgstr "Сохранить как значения по умолчанию"
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

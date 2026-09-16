@@ -3043,12 +3043,12 @@ msgstr "Mörk"
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:259
 msgctxt "footstrap"
 msgid "Danger"
-msgstr ""
+msgstr "Fara"
 
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:176
 msgctxt "footstrap"
 msgid "Dark"
-msgstr ""
+msgstr "Mörk"
 
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/50_dsl.js:29
 msgid "Data Rate"
@@ -3107,7 +3107,7 @@ msgstr "Standardläge"
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
 msgctxt "footstrap"
 msgid "Defaults"
-msgstr ""
+msgstr "Standardinställningar"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
@@ -10591,7 +10591,7 @@ msgstr ""
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:558
 msgctxt "footstrap"
 msgid "Reset to saved"
-msgstr ""
+msgstr "Återställ till sparad"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:204
 msgid "Resolv &amp; Hosts Files"
@@ -10810,7 +10810,7 @@ msgstr "Routerprioritet"
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
 msgctxt "footstrap"
 msgid "Router default"
-msgstr ""
+msgstr "Routerns standard"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
@@ -10997,7 +10997,7 @@ msgstr "Spara och tillämpa"
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
 msgctxt "footstrap"
 msgid "Save as default"
-msgstr ""
+msgstr "Spara som standard"
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"
