@@ -11019,7 +11019,7 @@ msgstr "Sábháil"
 #: modules/luci-base/htdocs/luci-static/resources/ui.js:5216
 #: modules/luci-compat/luasrc/view/cbi/footer.htm:22
 msgid "Save & Apply"
-msgstr "Sábháil & Cuir i bhFeidhm"
+msgstr "Sábháil agus Cuir i bhFeidhm"
 
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506

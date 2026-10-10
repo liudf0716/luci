@@ -54,7 +54,7 @@ msgstr ""
 
 #: applications/luci-app-acme/htdocs/luci-static/resources/view/acme/acme.js:84
 msgid "Advanced Settings"
-msgstr "Configurações Avançadas"
+msgstr "Configurações avançadas"
 
 #: applications/luci-app-acme/htdocs/luci-static/resources/view/acme/acme.js:191
 msgid "Alternative DNS API options"
