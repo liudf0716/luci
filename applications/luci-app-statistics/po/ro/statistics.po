@@ -687,7 +687,6 @@ msgid "Listen host"
 msgstr "Ascultați gazda"
 
 #: applications/luci-app-statistics/htdocs/luci-static/resources/view/statistics/plugins/network.js:44
-#, fuzzy
 msgid "Listen port"
 msgstr "Portul de ascultare"
 

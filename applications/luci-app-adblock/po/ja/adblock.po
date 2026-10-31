@@ -296,7 +296,7 @@ msgstr "カスタム フィード"
 
 #: applications/luci-app-adblock/htdocs/luci-static/resources/view/adblock/feeds.js:221
 msgid "Custom Feed"
-msgstr ""
+msgstr "カスタム フィード"
 
 #: applications/luci-app-adblock/root/usr/share/luci/menu.d/luci-app-adblock.json:43
 msgid "Custom Feed Editor"

@@ -105,7 +105,6 @@ msgid "Compare connected station counts when considering kicking"
 msgstr ""
 
 #: applications/luci-app-dawn/htdocs/luci-static/resources/view/status/dawn/hearing_map.js:69
-#, fuzzy
 msgid "Connected to Network"
 msgstr "已連線至網路"
 

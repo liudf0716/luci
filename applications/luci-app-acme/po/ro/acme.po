@@ -235,7 +235,6 @@ msgid "LUCI only supports one challenge domain per certificate."
 msgstr ""
 
 #: applications/luci-app-acme/htdocs/luci-static/resources/view/acme/acme.js:115
-#, fuzzy
 msgid "Listen port"
 msgstr "Portul de ascultare"
 

@@ -1057,11 +1057,3 @@ msgstr "已停止"
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:1017
 msgid "unknown"
 msgstr "未知"
-
-#: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:581
-msgid "uplink"
-msgstr "上行链路"
-
-#: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:582
-msgid "vpn"
-msgstr "vpn"

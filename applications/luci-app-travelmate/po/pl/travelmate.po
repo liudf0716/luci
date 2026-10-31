@@ -1100,11 +1100,3 @@ msgstr "zatrzymany"
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:1017
 msgid "unknown"
 msgstr "nieznana"
-
-#: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:581
-msgid "uplink"
-msgstr "łącze uplink"
-
-#: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:582
-msgid "vpn"
-msgstr "vpn"

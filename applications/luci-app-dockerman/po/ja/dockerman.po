@@ -74,11 +74,11 @@ msgstr "エイリアス (任意):"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:590
 msgid "Aliases"
-msgstr ""
+msgstr "エイリアス"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:1923
 msgid "Aliases (optional):"
-msgstr ""
+msgstr "エイリアス (任意):"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/events.js:342
 msgid "All Subtypes"
@@ -1236,7 +1236,7 @@ msgstr "ネットワークエイリアス"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:282
 msgid "Network Aliases"
-msgstr ""
+msgstr "ネットワークエイリアス"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/network.js:100
 msgid "Network Configurations"
@@ -1409,7 +1409,7 @@ msgstr "ブラウザで開く"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/containers.js:351
 msgid "Open in browser"
-msgstr ""
+msgstr "ブラウザで開く"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:899
 msgid "Operation failed"
@@ -2211,7 +2211,7 @@ msgstr "json-file"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:755
 msgid "json-file"
-msgstr ""
+msgstr "json-file"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:336
 msgid "kill"
@@ -2227,7 +2227,7 @@ msgstr "local"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:754
 msgid "local"
-msgstr ""
+msgstr "local"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:383
 msgid "mount"
@@ -2247,7 +2247,7 @@ msgstr "none"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:757
 msgid "none"
-msgstr ""
+msgstr "none"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:337
 msgid "oom"
@@ -2320,7 +2320,7 @@ msgstr "syslog"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:756
 msgid "syslog"
-msgstr ""
+msgstr "syslog"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:364
 msgid "tag"

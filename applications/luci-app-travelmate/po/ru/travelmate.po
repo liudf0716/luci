@@ -1110,11 +1110,3 @@ msgstr "остановлено"
 #: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/stations.js:1017
 msgid "unknown"
 msgstr "неизвестно"
-
-#: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:581
-msgid "uplink"
-msgstr "точка доступа"
-
-#: applications/luci-app-travelmate/htdocs/luci-static/resources/view/travelmate/overview.js:582
-msgid "vpn"
-msgstr "VPN"
