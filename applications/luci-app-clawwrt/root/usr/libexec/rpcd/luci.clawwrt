@@ -7743,6 +7743,30 @@ end
 local target = arg and arg[1]
 if target == "" then target = nil end
 
+-- Query aw-bpf eBPF sliding-window rate estimator if running
+local bpf_rates = {}
+local bpf_f = io.popen("/usr/bin/aw-bpfctl iface json 2>/dev/null")
+if bpf_f then
+    local bpf_out = bpf_f:read("*a")
+    bpf_f:close()
+    if bpf_out and #bpf_out > 0 then
+        local bpf_data = json.parse(bpf_out)
+        if bpf_data and bpf_data.data and type(bpf_data.data) == "table" then
+            for _, entry in ipairs(bpf_data.data) do
+                local ifname = entry.ifname
+                if ifname then
+                    local rx_bps = (entry.incoming and tonumber(entry.incoming.rate)) or 0
+                    local tx_bps = (entry.outgoing and tonumber(entry.outgoing.rate)) or 0
+                    bpf_rates[ifname] = {
+                        rx_rate = math.floor(rx_bps / 8),
+                        tx_rate = math.floor(tx_bps / 8)
+                    }
+                end
+            end
+        end
+    end
+end
+
 local list = {}
 local total_rx_rate = 0
 local total_tx_rate = 0
@@ -7757,7 +7781,10 @@ for dev, stats in pairs(curr) do
         local p = prev[dev]
         local rx_rate = 0
         local tx_rate = 0
-        if dt > 0 and p then
+        if bpf_rates[dev] then
+            rx_rate = bpf_rates[dev].rx_rate
+            tx_rate = bpf_rates[dev].tx_rate
+        elseif dt > 0 and p then
             local drx = stats.rx_bytes - (tonumber(p.rx_bytes) or 0)
             local dtx = stats.tx_bytes - (tonumber(p.tx_bytes) or 0)
             if drx > 0 then rx_rate = drx / dt end
