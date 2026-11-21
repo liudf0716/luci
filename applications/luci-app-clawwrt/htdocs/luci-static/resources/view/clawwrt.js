@@ -296,6 +296,13 @@ const callApplySecurityHardening = rpc.declare({
     expect: { result: {} }
 });
 
+const callGetInterfaceTraffic = rpc.declare({
+    object: 'luci.clawwrt',
+    method: 'get_interface_traffic',
+    params: [ 'interface' ],
+    expect: { interfaces: [] }
+});
+
 const callGetPenetrationStatus = rpc.declare({
     object: 'luci.clawwrt',
     method: 'get_penetration_status',
@@ -377,6 +384,22 @@ const routerTools = [
             name: 'get_security_check',
             description: '执行路由器全方位安全体检：深入检测 WAN 口管理面端口暴露（SSH 22、HTTP 80、HTTPS 443 放行状态）、SSH 认证策略（密码登录/密钥）、Web 传输安全（强制 HTTPS 跳转）、无线 Wi-Fi 弱口令与加密算法、Root 超级用户状态、DNS 防重绑定与系统沙箱隔离等核心安全维度，并在界面中生成包含综合安全评分与 WAN 远程端口开关的交互式体检诊断卡片',
             parameters: { type: 'object', properties: {} }
+        }
+    },
+    {
+        type: 'function',
+        function: {
+            name: 'get_interface_traffic',
+            description: '获取路由器所有网络接口（广域网 WAN、局域网 LAN 网桥、2.4G/5G Wi-Fi、Mesh 网状网络、WireGuard VPN、交换机物理网口）的实时上下行流速（KB/s、MB/s）与累计上下行流量统计（Bytes、MB、GB）、数据包计数与丢包错包统计，并计算全网总流速。界面将渲染高可视化的接口流速与流量监控卡片',
+            parameters: {
+                type: 'object',
+                properties: {
+                    interface: {
+                        type: 'string',
+                        description: '可选指定接口名称（如 eth1、br-lan、phy0-ap0、phy1-ap0、wg0、lan2 等），留空则获取所有接口'
+                    }
+                }
+            }
         }
     },
     {
@@ -1066,6 +1089,7 @@ ${commonSafety}
 - 极其重要的 VPS 防火墙重定向与 UDP 端口跳跃防误判准则：当云端 VPS 使用防火墙 (iptables/nftables) 配置了 PREROUTING REDIRECT 端口段重定向时（例如将 UDP 58100-58200 重定向至 xkcptun 监听端口 9089 时，get_vps_service_config 会返回 has_port_redirect: true，get_acceleration_status 会返回 is_hopped_port: true 及 hop_range）：路由器端使用的目标端口处于重定向池内属于正规的 UDP 端口跳跃抗抖动设计，绝不是端口配置错误或端口不匹配！严禁误判为“端口不一致”、“加速未连接”或“配置异常”！只要隧道正常、存在活跃连接或连通性正常，全链路健康度即为正常 healthy；严禁在诊断中提议将路由器端口改回 9089，也不得在没有用户明确要求时调用 switch_acceleration_port；
 - 无线 Wi-Fi 802.11k/v/r 漫游与射频排障：支持查询与配置 802.11k/v/r 漫游 (get_wifi_roaming, propose_wifi_roaming)；支持 diagnose_wifi_performance 深度体检信道与功率；
 - 芯片温度与热遥测 (get_temperature)：获取 SoC CPU (thermal_zone0) 以及 2.4G (phy0) / 5G (phy1) 射频前端硬件热敏电阻实时遥测数据，评估芯片温度健康度与过热降频门限，界面将渲染硬件温度卡片；
+- 网络接口流速与流量遥测 (get_interface_traffic)：获取全路由器所有网络接口（WAN、LAN 网桥、2.4G/5G Wi-Fi、Mesh、WireGuard VPN、交换机各物理网口）的实时上下行流速（KB/s、MB/s）与累计流量（Bytes、MB、GB）、数据包计数及错包丢包统计。当用户询问“网速怎么样”、“当前流速”、“接口流量”、“接口跑了多少流量”、“查看各网口速率”时，【必须调用 get_interface_traffic】在界面中生成接口流速与流量遥测监控卡片；
 - 路由器全方位安全体检与 WAN 侧远程管理开关 (get_security_check, manage_wan_access)：
   1. 只要用户询问“安全体检”、“安全检查”、“检查漏洞”、“安全审计”等，【必须优先调用 get_security_check】！严禁只调用普通的 ping/nslookup 网络诊断 (run_diagnostics)；
   2. 【极其重要的 WAN 口管理面 (SSH 22, HTTP 80, HTTPS 443) 风险提示与开关时机准则】：
@@ -1123,6 +1147,7 @@ ${commonSafety}
   4. 【检查加速与自愈】：
      • 问加速好不好用时调用 get_acceleration_status 检查链路，若有异常提示用户点击卡片上的【🛠️ 一键自愈】按钮；
 - 芯片温度与发热情况 (get_temperature)：当用户询问路由器温度、发热状况、烫不烫、散热好不好时，【必须自主调用 get_temperature】！界面会生成直观的芯片温度健康仪表卡片，用大白话向用户说明当前各芯片发热是否健康、是否需要通风降温；
+- 接口流速与实时网速 (get_interface_traffic)：当用户询问当前实时网速、接口跑了多少流量、各个网口速度快不快时，【必须自主调用 get_interface_traffic】！界面会生成直观的网络接口流速与流量遥测卡片；
 - 路由器安全体检与外网管理开关 (get_security_check, manage_wan_access)：
   1. 只要用户说“安全检查”、“做个体检”、“查查漏洞”或问路由器安不安全，【必须自主调用 get_security_check】！严禁只测网络通不通；
   2. 【重点用大白话提醒外网管理端口】：
@@ -1145,6 +1170,7 @@ function getRouterTools(mode) {
         'get_temperature',
         'get_security_check',
         'manage_wan_access',
+        'get_interface_traffic',
         'get_penetration_status',
         'manage_penetration_proxy',
         'get_router_summary',
@@ -1403,6 +1429,23 @@ return view.extend({
                 }, [
                     E('span', {}, '🛡️'),
                     E('span', { 'id': 'pill-security-text' }, '安全良好')
+                ]),
+                E('span', { 'style': 'color: var(--cw-border-strong); opacity: 0.6;' }, '|'),
+                E('div', {
+                    'id': 'pill-traffic',
+                    'class': 'cw-telemetry-pill',
+                    'style': 'color: var(--cw-text-muted); cursor: pointer; user-select: none;',
+                    'title': '实时外网/接口上下行速率与累计流量（点击查看明细）',
+                    'click': function() {
+                        const input = document.getElementById('chat-input');
+                        if (input) {
+                            input.value = '查看当前网络接口的实时上下行流速和流量统计';
+                            sendMessage();
+                        }
+                    }
+                }, [
+                    E('span', {}, '⚡'),
+                    E('span', { 'id': 'pill-traffic-text' }, '↓ 0 B/s  ↑ 0 B/s')
                 ])
             ]),
             E('div', { 'class': 'cw-telemetry-right', 'style': 'display: flex; align-items: center; gap: 8px;' }, [
@@ -1492,6 +1535,14 @@ return view.extend({
                     input.value = '帮我给这台路由器做一个全面的安全体检，排查外网端口暴露和密码安全隐患';
                     sendMessage();
                 }
+            }),
+            // Card 5: Interface Speed & Traffic
+            renderMetricCard('⚡ 接口流速与流量', '↓ 0 B/s | ↑ 0 B/s', 'WAN 累计: -', 'traffic', function() {
+                const input = document.getElementById('chat-input');
+                if (input) {
+                    input.value = '查看当前网络接口的实时上下行流速和流量统计';
+                    sendMessage();
+                }
             })
         ]);
 
@@ -1509,6 +1560,7 @@ return view.extend({
                         id: "popular",
                         name: "🔥 常用精选",
                         cards: [
+                            { label: "⚡ 接口流速与实时网速", query: "查看当前网络接口的实时上下行流速和流量统计" },
                             { label: "🌡️ 芯片发热与温度体检", query: "帮我查看一下当前路由器 CPU 和 5G/2.4G 无线芯片的实时温度与发热状况" },
                             { label: "🛡️ 路由器安全体检", query: "帮我给这台路由器做一个全面的安全体检，排查外网端口暴露和密码安全隐患" },
                             { label: "🔒 检查外网端口开关", query: "检查一下路由器外网访问管理端口（SSH/HTTP/HTTPS）的开放状态并指导我管理" },
@@ -1617,6 +1669,7 @@ return view.extend({
                         id: "qos_ppe",
                         name: "🚀 eBPF流控与硬件PPE",
                         cards: [
+                            { label: "⚡ 接口流速与流量遥测", query: "查看当前网络接口的实时上下行流速和流量统计" },
                             { label: "⚡ 硬件加速状态与流表", query: "查看当前路由器的硬件加速（MediaTek PPE 硬件流量分流）运行状态与硬件流表" },
                             { label: "🚀 开启硬件加速", query: "帮我开启路由器的硬件加速功能，提升千兆转发吞吐并降低 CPU 占用" },
                             { label: "🛑 关闭硬件加速", query: "帮我关闭硬件加速功能，让所有流量走标准协议栈与 eBPF 处理" },
@@ -3488,6 +3541,252 @@ return view.extend({
                     }, '收起')
                 ])
             ]);
+
+            chatWindow.appendChild(card);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function appendInterfaceTrafficCard(data) {
+            const res = (data && data.interfaces) ? data : ((data && data.result) ? data.result : {});
+            let ifaces = res.interfaces || [];
+            let wan = res.wan || {};
+            let lan = res.lan || {};
+
+            let refreshTimer = null;
+            let isAutoPolling = true;
+
+            function renderTrafficRows(items) {
+                return items.map(function(item) {
+                    let roleIcon = '🔌';
+                    let roleColor = 'var(--cw-text-muted)';
+                    if (item.role === 'wan') { roleIcon = '🌐'; roleColor = '#0284c7'; }
+                    else if (item.role === 'lan') { roleIcon = '🏠'; roleColor = '#10b981'; }
+                    else if (item.role === 'wifi5g') { roleIcon = '📶'; roleColor = '#8b5cf6'; }
+                    else if (item.role === 'wifi2g') { roleIcon = '📶'; roleColor = '#f59e0b'; }
+                    else if (item.role === 'mesh') { roleIcon = '🕸️'; roleColor = '#06b6d4'; }
+                    else if (item.role === 'vpn') { roleIcon = '🛡️'; roleColor = '#ec4899'; }
+                    else if (item.role === 'switch') { roleIcon = '🔀'; roleColor = '#64748b'; }
+
+                    const totalErrors = (item.rx_dropped || 0) + (item.tx_dropped || 0) + (item.rx_errors || 0) + (item.tx_errors || 0);
+                    const hasLoss = totalErrors > 0;
+                    const lossText = hasLoss ? `⚠️ 丢包/异常: ${totalErrors}` : '正常 (0 丢错)';
+                    const lossColor = hasLoss ? '#d97706' : 'var(--cw-text-muted)';
+
+                    return E('tr', { 'style': 'border-bottom: 1px solid var(--cw-border); transition: background 0.2s;' }, [
+                        E('td', { 'style': 'padding: 8px 12px;' }, [
+                            E('div', { 'style': 'font-weight: 700; color: var(--cw-text-main); display: flex; align-items: center; gap: 6px;' }, [
+                                E('span', {}, roleIcon),
+                                E('span', { 'style': 'font-family: monospace; font-size: 13px;' }, item.name)
+                            ]),
+                            E('div', { 'style': `font-size: 11px; color: ${roleColor}; margin-top: 2px;` }, item.label)
+                        ]),
+                        E('td', { 'style': 'padding: 8px 12px;' }, [
+                            E('span', { 'style': 'font-family: monospace; font-weight: 700; color: #0284c7;' }, item.rx_rate_fmt || '0 B/s')
+                        ]),
+                        E('td', { 'style': 'padding: 8px 12px;' }, [
+                            E('span', { 'style': 'font-family: monospace; font-weight: 700; color: #10b981;' }, item.tx_rate_fmt || '0 B/s')
+                        ]),
+                        E('td', { 'style': 'padding: 8px 12px; color: var(--cw-text-muted); font-size: 11.5px;' }, [
+                            E('span', {}, `↓ ${item.rx_bytes_fmt || '0 B'}`),
+                            E('span', { 'style': 'margin: 0 4px; opacity: 0.5;' }, '/'),
+                            E('span', {}, `↑ ${item.tx_bytes_fmt || '0 B'}`)
+                        ]),
+                        E('td', { 'style': 'padding: 8px 12px; text-align: right;' }, [
+                            E('div', { 'style': 'font-size: 11px; color: var(--cw-text-muted);' }, `${item.rx_packets || 0} / ${item.tx_packets || 0} pkts`),
+                            E('div', { 'style': `font-size: 10.5px; color: ${lossColor}; margin-top: 2px;` }, lossText)
+                        ])
+                    ]);
+                });
+            }
+
+            const card = E('div', {
+                'class': 'interface-traffic-card',
+                'style': 'background: var(--cw-bg-card); border: 2px solid #0284c7; border-radius: 12px; padding: 18px 20px; margin: 12px 0; box-shadow: var(--cw-card-shadow); transition: all 0.3s;'
+            }, [
+                // Header
+                E('div', { 'style': 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--cw-border); padding-bottom: 10px; flex-wrap: wrap; gap: 8px;' }, [
+                    E('div', { 'style': 'font-weight: 700; font-size: 15px; color: var(--cw-text-main); display: flex; align-items: center; gap: 8px;' }, [
+                        E('span', { 'style': 'font-size: 20px;' }, '⚡'),
+                        E('span', {}, '网络接口上下行实时流速与流量遥测')
+                    ]),
+                    E('div', { 'style': 'display: flex; gap: 6px; align-items: center;' }, [
+                        E('span', {
+                            'class': 'traffic-interval-badge',
+                            'style': 'background: rgba(2, 132, 199, 0.12); color: #0284c7; padding: 3px 10px; border-radius: 12px; font-size: 11.5px; font-weight: 700; border: 1px solid rgba(2, 132, 199, 0.3);'
+                        }, `⏱️ 采样周期: ${res.interval_sec || '0.00'}s`),
+                        E('span', { 'class': 'traffic-iface-count-badge', 'style': 'background: var(--cw-chip-bg); color: var(--cw-chip-text); padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;' }, `${ifaces.length} 个活跃接口`)
+                    ])
+                ]),
+
+                // Top WAN & LAN Instantaneous Throughput Summary HUD
+                E('div', {
+                    'class': 'traffic-hud-grid',
+                    'style': 'display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 16px;'
+                }, [
+                    // WAN HUD Box
+                    E('div', {
+                        'class': 'traffic-wan-box',
+                        'style': 'background: rgba(2, 132, 199, 0.06); border: 1px solid rgba(2, 132, 199, 0.25); border-radius: 10px; padding: 12px 14px;'
+                    }, [
+                        E('div', { 'style': 'font-size: 12px; font-weight: 700; color: #0284c7; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;' }, [
+                            E('span', {}, `🌐 广域网外网 (WAN · ${wan.name || 'eth1'})`),
+                            E('span', { 'class': 'traffic-wan-total', 'style': 'font-size: 11px; color: var(--cw-text-muted);' }, `累计: ↓${wan.rx_bytes_fmt || '0 B'} | ↑${wan.tx_bytes_fmt || '0 B'}`)
+                        ]),
+                        E('div', { 'style': 'display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0;' }, [
+                            E('div', {}, [
+                                E('span', { 'style': 'font-size: 11px; color: var(--cw-text-muted); display: block;' }, '实时下载流速'),
+                                E('span', { 'class': 'traffic-wan-rx', 'style': 'font-size: 20px; font-weight: 800; color: #0284c7; font-family: monospace;' }, `↓ ${wan.rx_rate_fmt || '0 B/s'}`)
+                            ]),
+                            E('div', { 'style': 'text-align: right;' }, [
+                                E('span', { 'style': 'font-size: 11px; color: var(--cw-text-muted); display: block;' }, '实时上传流速'),
+                                E('span', { 'class': 'traffic-wan-tx', 'style': 'font-size: 20px; font-weight: 800; color: #10b981; font-family: monospace;' }, `↑ ${wan.tx_rate_fmt || '0 B/s'}`)
+                            ])
+                        ])
+                    ]),
+
+                    // LAN HUD Box
+                    E('div', {
+                        'class': 'traffic-lan-box',
+                        'style': 'background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 10px; padding: 12px 14px;'
+                    }, [
+                        E('div', { 'style': 'font-size: 12px; font-weight: 700; color: #059669; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;' }, [
+                            E('span', {}, `🏠 局域网总线 (LAN · ${lan.name || 'br-lan'})`),
+                            E('span', { 'class': 'traffic-lan-total', 'style': 'font-size: 11px; color: var(--cw-text-muted);' }, `累计: ↓${lan.rx_bytes_fmt || '0 B'} | ↑${lan.tx_bytes_fmt || '0 B'}`)
+                        ]),
+                        E('div', { 'style': 'display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0;' }, [
+                            E('div', {}, [
+                                E('span', { 'style': 'font-size: 11px; color: var(--cw-text-muted); display: block;' }, '局域网接收速率'),
+                                E('span', { 'class': 'traffic-lan-rx', 'style': 'font-size: 20px; font-weight: 800; color: #0284c7; font-family: monospace;' }, `↓ ${lan.rx_rate_fmt || '0 B/s'}`)
+                            ]),
+                            E('div', { 'style': 'text-align: right;' }, [
+                                E('span', { 'style': 'font-size: 11px; color: var(--cw-text-muted); display: block;' }, '局域网发送速率'),
+                                E('span', { 'class': 'traffic-lan-tx', 'style': 'font-size: 20px; font-weight: 800; color: #10b981; font-family: monospace;' }, `↑ ${lan.tx_rate_fmt || '0 B/s'}`)
+                            ])
+                        ])
+                    ])
+                ]),
+
+                // Interfaces Table Container
+                E('div', {
+                    'class': 'traffic-table-wrapper',
+                    'style': 'overflow-x: auto; border: 1px solid var(--cw-border); border-radius: 8px; margin-bottom: 14px;'
+                }, [
+                    E('table', {
+                        'class': 'traffic-table',
+                        'style': 'width: 100%; border-collapse: collapse; font-size: 12px; text-align: left;'
+                    }, [
+                        E('thead', { 'style': 'background: var(--cw-bg-secondary); border-bottom: 1px solid var(--cw-border); color: var(--cw-text-muted); font-weight: 600;' }, [
+                            E('tr', {}, [
+                                E('th', { 'style': 'padding: 8px 12px;' }, '网络接口与角色'),
+                                E('th', { 'style': 'padding: 8px 12px;' }, '实时下行速率 ↓'),
+                                E('th', { 'style': 'padding: 8px 12px;' }, '实时上行速率 ↑'),
+                                E('th', { 'style': 'padding: 8px 12px;' }, '累计下载 / 上传流量'),
+                                E('th', { 'style': 'padding: 8px 12px; text-align: right;' }, '收发包数 / 异常')
+                            ])
+                        ]),
+                        E('tbody', { 'class': 'traffic-tbody' }, renderTrafficRows(ifaces))
+                    ])
+                ]),
+
+                // Footer Controls
+                E('div', { 'style': 'display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--cw-border); padding-top: 12px; flex-wrap: wrap; gap: 8px;' }, [
+                    E('div', { 'style': 'display: flex; gap: 8px; align-items: center;' }, [
+                        E('button', {
+                            'class': 'btn cbi-button cbi-button-apply btn-traffic-refresh',
+                            'style': 'background: #0284c7; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;',
+                            'click': function(ev) {
+                                refreshTrafficData(ev.target);
+                            }
+                        }, '🔄 立即刷新'),
+                        E('button', {
+                            'class': 'btn cbi-button btn-traffic-autopoll',
+                            'style': 'background: var(--cw-bg-secondary); color: var(--cw-text-main); border: 1px solid var(--cw-border); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px;',
+                            'click': function(ev) {
+                                toggleAutoPoll(ev.target);
+                            }
+                        }, '⏱️ 自动刷新: 开启 (3s)')
+                    ]),
+                    E('button', {
+                        'class': 'btn cbi-button cbi-button-reset',
+                        'style': 'background: var(--cw-bg-secondary); color: var(--cw-text-main); border: 1px solid var(--cw-border); padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px;',
+                        'click': function() {
+                            if (refreshTimer) clearInterval(refreshTimer);
+                            card.remove();
+                        }
+                    }, '收起')
+                ])
+            ]);
+
+            function updateTrafficDOM(trf) {
+                if (!trf || !card.isConnected) return;
+                const newWan = trf.wan || {};
+                const newLan = trf.lan || {};
+                const newIfaces = trf.interfaces || [];
+
+                const bInterval = card.querySelector('.traffic-interval-badge');
+                if (bInterval) bInterval.innerText = `⏱️ 采样周期: ${trf.interval_sec || '0.00'}s`;
+
+                const bCount = card.querySelector('.traffic-iface-count-badge');
+                if (bCount) bCount.innerText = `${newIfaces.length} 个活跃接口`;
+
+                const wRx = card.querySelector('.traffic-wan-rx');
+                if (wRx) wRx.innerText = `↓ ${newWan.rx_rate_fmt || '0 B/s'}`;
+
+                const wTx = card.querySelector('.traffic-wan-tx');
+                if (wTx) wTx.innerText = `↑ ${newWan.tx_rate_fmt || '0 B/s'}`;
+
+                const wTot = card.querySelector('.traffic-wan-total');
+                if (wTot) wTot.innerText = `累计: ↓${newWan.rx_bytes_fmt || '0 B'} | ↑${newWan.tx_bytes_fmt || '0 B'}`;
+
+                const lRx = card.querySelector('.traffic-lan-rx');
+                if (lRx) lRx.innerText = `↓ ${newLan.rx_rate_fmt || '0 B/s'}`;
+
+                const lTx = card.querySelector('.traffic-lan-tx');
+                if (lTx) lTx.innerText = `↑ ${newLan.tx_rate_fmt || '0 B/s'}`;
+
+                const lTot = card.querySelector('.traffic-lan-total');
+                if (lTot) lTot.innerText = `累计: ↓${newLan.rx_bytes_fmt || '0 B'} | ↑${newLan.tx_bytes_fmt || '0 B'}`;
+
+                const tbody = card.querySelector('.traffic-tbody');
+                if (tbody) {
+                    tbody.innerHTML = '';
+                    const newRows = renderTrafficRows(newIfaces);
+                    newRows.forEach(function(row) { tbody.appendChild(row); });
+                }
+            }
+
+            function refreshTrafficData(btn) {
+                if (btn) { btn.disabled = true; btn.innerText = '⏳ 采集中...'; }
+                callGetInterfaceTraffic().then(function(newTrf) {
+                    if (btn) { btn.disabled = false; btn.innerText = '🔄 立即刷新'; }
+                    updateTrafficDOM(newTrf);
+                }).catch(function() {
+                    if (btn) { btn.disabled = false; btn.innerText = '🔄 立即刷新'; }
+                });
+            }
+
+            function toggleAutoPoll(btn) {
+                isAutoPolling = !isAutoPolling;
+                if (isAutoPolling) {
+                    btn.innerText = '⏱️ 自动刷新: 开启 (3s)';
+                    btn.style.color = 'var(--cw-text-main)';
+                } else {
+                    btn.innerText = '⏸️ 自动刷新: 已暂停';
+                    btn.style.color = 'var(--cw-text-muted)';
+                }
+            }
+
+            refreshTimer = setInterval(function() {
+                if (!card.isConnected) {
+                    if (refreshTimer) clearInterval(refreshTimer);
+                    refreshTimer = null;
+                    return;
+                }
+                if (!isAutoPolling) return;
+                callGetInterfaceTraffic().then(function(newTrf) {
+                    updateTrafficDOM(newTrf);
+                }).catch(function() {});
+            }, 3000);
 
             chatWindow.appendChild(card);
             chatWindow.scrollTop = chatWindow.scrollHeight;
@@ -6720,6 +7019,9 @@ return view.extend({
                             } else if (fnName === 'get_security_check') {
                                 toolResult = await callGetSecurityCheck();
                                 appendSecurityCheckCard(toolResult);
+                            } else if (fnName === 'get_interface_traffic') {
+                                toolResult = await callGetInterfaceTraffic(fnArgs.interface || '');
+                                appendInterfaceTrafficCard(toolResult);
                             } else if (fnName === 'manage_wan_access') {
                                 toolResult = await callManageWanAccess(fnArgs.action || 'get', fnArgs.ssh || '', fnArgs.http || '', fnArgs.https || '');
                                 appendWanAccessCard(toolResult);
@@ -7007,6 +7309,28 @@ return view.extend({
                         }
                     }).catch(function() {});
                 }
+
+                callGetInterfaceTraffic().then(trf => {
+                    if (!trf) return;
+                    const pillTrf = document.getElementById('pill-traffic-text');
+                    const rxRate = trf.total_rx_rate_fmt || (trf.wan && trf.wan.rx_rate_fmt) || '0 B/s';
+                    const txRate = trf.total_tx_rate_fmt || (trf.wan && trf.wan.tx_rate_fmt) || '0 B/s';
+                    if (pillTrf) {
+                        pillTrf.innerHTML = `<span style="font-weight: 600; color: var(--cw-text-main);">⚡ ↓ ${rxRate}  ↑ ${txRate}</span>`;
+                    }
+                    if (tiles.length >= 4) {
+                        const tVal1 = tiles[3].querySelector('.metric-val1');
+                        const tVal2 = tiles[3].querySelector('.metric-val2');
+                        const rxTotal = trf.total_rx_bytes_fmt || (trf.wan && trf.wan.rx_bytes_fmt) || '0 B';
+                        const txTotal = trf.total_tx_bytes_fmt || (trf.wan && trf.wan.tx_bytes_fmt) || '0 B';
+                        if (tVal1) {
+                            tVal1.innerHTML = `<span style="color: #0284c7; font-weight: 700;">↓ ${rxRate}</span> <span style="font-size: 13px; color: var(--cw-text-muted);">|</span> <span style="color: #10b981; font-weight: 700;">↑ ${txRate}</span>`;
+                        }
+                        if (tVal2) {
+                            tVal2.innerText = `WAN 累计: ↓ ${rxTotal} / ↑ ${txTotal}`;
+                        }
+                    }
+                }).catch(function() {});
             }).catch(e => {
                 if (btn) btn.innerText = '🔄 重新测速';
                 if (btnCompact) btnCompact.innerText = '🔄';

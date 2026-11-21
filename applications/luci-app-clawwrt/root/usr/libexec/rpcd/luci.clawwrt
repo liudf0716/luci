@@ -390,6 +390,9 @@ case "$1" in
         json_close_object
         json_add_object "apply_security_hardening"
         json_close_object
+        json_add_object "get_interface_traffic"
+            json_add_string "interface"
+        json_close_object
         json_dump
         ;;
     call)
@@ -7596,6 +7599,251 @@ EOF
             json_dump
         }
 
+        get_interface_traffic() {
+            local target_iface=""
+            read -r input
+            if [ -n "$input" ]; then
+                json_load "$input"
+                json_get_var target_iface "interface"
+            fi
+            lua - "$target_iface" << 'EOF'
+local json = require("luci.jsonc")
+
+local function get_uptime()
+    local f = io.open("/proc/uptime", "r")
+    if not f then return 0 end
+    local line = f:read("*l") or ""
+    f:close()
+    local up = tonumber(line:match("^([%d%.]+)"))
+    return up or 0
+end
+
+local function format_bytes(bytes)
+    if not bytes or bytes <= 0 then return "0 B" end
+    local units = {"B", "KB", "MB", "GB", "TB"}
+    local b = bytes
+    local i = 1
+    while b >= 1024 and i < #units do
+        b = b / 1024
+        i = i + 1
+    end
+    if i == 1 then
+        return string.format("%d %s", math.floor(b), units[i])
+    else
+        return string.format("%.2f %s", b, units[i])
+    end
+end
+
+local function format_rate(bps)
+    if not bps or bps <= 0 then return "0 B/s" end
+    local units = {"B/s", "KB/s", "MB/s", "GB/s"}
+    local r = bps
+    local i = 1
+    while r >= 1024 and i < #units do
+        r = r / 1024
+        i = i + 1
+    end
+    if i == 1 then
+        return string.format("%d %s", math.floor(r), units[i])
+    else
+        return string.format("%.2f %s", r, units[i])
+    end
+end
+
+local now_up = get_uptime()
+
+-- Read current /proc/net/dev
+local curr = {}
+local f = io.open("/proc/net/dev", "r")
+if f then
+    for line in f:lines() do
+        local dev, rx, r_pkt, r_err, r_drop, r_fifo, r_frame, r_comp, r_mcast,
+              tx, t_pkt, t_err, t_drop, t_fifo, t_col, t_carr, t_comp =
+              line:match("^%s*([^:]+):%s*(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)")
+        if dev and dev ~= "lo" then
+            curr[dev] = {
+                rx_bytes = tonumber(rx) or 0,
+                tx_bytes = tonumber(tx) or 0,
+                rx_packets = tonumber(r_pkt) or 0,
+                tx_packets = tonumber(t_pkt) or 0,
+                rx_errors = tonumber(r_err) or 0,
+                tx_errors = tonumber(t_err) or 0,
+                rx_dropped = tonumber(r_drop) or 0,
+                tx_dropped = tonumber(t_drop) or 0
+            }
+        end
+    end
+    f:close()
+end
+
+-- Read cached snapshot
+local cache_file = "/tmp/clawwrt_traffic.json"
+local prev = {}
+local prev_up = 0
+local cf = io.open(cache_file, "r")
+if cf then
+    local content = cf:read("*a")
+    cf:close()
+    if content and #content > 0 then
+        local data = json.parse(content)
+        if data and type(data) == "table" then
+            prev_up = tonumber(data.uptime) or 0
+            prev = data.interfaces or {}
+        end
+    end
+end
+
+local dt = now_up - prev_up
+if dt <= 0 or dt > 3600 then
+    dt = 0
+end
+
+-- Save current state for next poll
+local dump_data = {
+    uptime = now_up,
+    interfaces = curr
+}
+local cf_out = io.open(cache_file, "w")
+if cf_out then
+    cf_out:write(json.stringify(dump_data))
+    cf_out:close()
+end
+
+-- Map interface roles and types
+local function classify_iface(dev)
+    if dev == "eth1" or dev:match("^wan") or dev:match("^pppoe") then
+        return "wan", "广域网 (WAN)", 1
+    elseif dev == "br-lan" then
+        return "lan", "局域网 (LAN 网桥)", 2
+    elseif dev:match("^phy%d%-ap0") or dev:match("^wl") or dev:match("^ra") or dev:match("^ath") then
+        if dev:match("phy1") or dev:match("5g") then
+            return "wifi5g", "5G 无线接入点", 3
+        else
+            return "wifi2g", "2.4G 无线接入点", 4
+        end
+    elseif dev:match("mesh") then
+        return "mesh", "Mesh 回传网状网络", 5
+    elseif dev:match("^wg") or dev:match("^tun") or dev:match("^tap") then
+        return "vpn", "VPN 安全隧道 (" .. dev .. ")", 6
+    elseif dev:match("^eth0") or dev:match("^lan%d") then
+        return "switch", "交换机硬件端口 (" .. dev .. ")", 7
+    else
+        return "other", dev, 8
+    end
+end
+
+local function shallow_copy(t)
+    local out = {}
+    for k, v in pairs(t) do
+        out[k] = v
+    end
+    return out
+end
+
+local target = arg and arg[1]
+if target == "" then target = nil end
+
+local list = {}
+local total_rx_rate = 0
+local total_tx_rate = 0
+local total_rx_bytes = 0
+local total_tx_bytes = 0
+
+local wan_obj = nil
+local lan_obj = nil
+
+for dev, stats in pairs(curr) do
+    if not target or target == dev then
+        local p = prev[dev]
+        local rx_rate = 0
+        local tx_rate = 0
+        if dt > 0 and p then
+            local drx = stats.rx_bytes - (tonumber(p.rx_bytes) or 0)
+            local dtx = stats.tx_bytes - (tonumber(p.tx_bytes) or 0)
+            if drx > 0 then rx_rate = drx / dt end
+            if dtx > 0 then tx_rate = dtx / dt end
+        end
+
+        local role, label, priority = classify_iface(dev)
+        local item = {
+            name = dev,
+            role = role,
+            label = label,
+            priority = priority,
+            rx_bytes = stats.rx_bytes,
+            tx_bytes = stats.tx_bytes,
+            rx_bytes_fmt = format_bytes(stats.rx_bytes),
+            tx_bytes_fmt = format_bytes(stats.tx_bytes),
+            rx_packets = stats.rx_packets,
+            tx_packets = stats.tx_packets,
+            rx_errors = stats.rx_errors,
+            tx_errors = stats.tx_errors,
+            rx_dropped = stats.rx_dropped,
+            tx_dropped = stats.tx_dropped,
+            rx_rate = math.floor(rx_rate),
+            tx_rate = math.floor(tx_rate),
+            rx_rate_fmt = format_rate(rx_rate),
+            tx_rate_fmt = format_rate(tx_rate)
+        }
+
+        if role == "wan" then
+            wan_obj = shallow_copy(item)
+            total_rx_rate = total_rx_rate + rx_rate
+            total_tx_rate = total_tx_rate + tx_rate
+            total_rx_bytes = total_rx_bytes + stats.rx_bytes
+            total_tx_bytes = total_tx_bytes + stats.tx_bytes
+        elseif role == "lan" then
+            lan_obj = shallow_copy(item)
+        end
+
+        table.insert(list, item)
+    end
+end
+
+table.sort(list, function(a, b)
+    if a.priority ~= b.priority then
+        return a.priority < b.priority
+    end
+    local a_traffic = a.rx_bytes + a.tx_bytes
+    local b_traffic = b.rx_bytes + b.tx_bytes
+    if a_traffic ~= b_traffic then
+        return a_traffic > b_traffic
+    end
+    return a.name < b.name
+end)
+
+local res = {
+    uptime = now_up,
+    interval_sec = string.format("%.2f", dt),
+    wan = wan_obj or {
+        name = "wan",
+        role = "wan",
+        label = "广域网 (WAN)",
+        rx_bytes = 0,
+        tx_bytes = 0,
+        rx_bytes_fmt = "0 B",
+        tx_bytes_fmt = "0 B",
+        rx_rate = 0,
+        tx_rate = 0,
+        rx_rate_fmt = "0 B/s",
+        tx_rate_fmt = "0 B/s"
+    },
+    lan = lan_obj,
+    total_rx_rate = math.floor(total_rx_rate),
+    total_tx_rate = math.floor(total_tx_rate),
+    total_rx_rate_fmt = format_rate(total_rx_rate),
+    total_tx_rate_fmt = format_rate(total_tx_rate),
+    total_rx_bytes = total_rx_bytes,
+    total_tx_bytes = total_tx_bytes,
+    total_rx_bytes_fmt = format_bytes(total_rx_bytes),
+    total_tx_bytes_fmt = format_bytes(total_tx_bytes),
+    interfaces = list
+}
+
+print(json.stringify(res))
+EOF
+        }
+
         case "$2" in
             get_status) get_status ;;
             get_wan_mac) get_wan_mac ;;
@@ -7652,6 +7900,7 @@ EOF
             get_security_check) get_security_check ;;
             manage_wan_access) manage_wan_access ;;
             apply_security_hardening) apply_security_hardening ;;
+            get_interface_traffic) get_interface_traffic ;;
         esac
         ;;
 esac
