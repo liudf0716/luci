@@ -35,7 +35,8 @@
                     "get_acceleration_status",
                     "get_temperature",
                     "get_security_check",
-                    "manage_wan_access"
+                    "manage_wan_access",
+                    "apply_security_hardening"
                 ]
             },
             "uci": [

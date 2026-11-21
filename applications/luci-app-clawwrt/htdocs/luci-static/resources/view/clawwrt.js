@@ -290,6 +290,12 @@ const callManageWanAccess = rpc.declare({
     expect: { result: {} }
 });
 
+const callApplySecurityHardening = rpc.declare({
+    object: 'luci.clawwrt',
+    method: 'apply_security_hardening',
+    expect: { result: {} }
+});
+
 const callGetPenetrationStatus = rpc.declare({
     object: 'luci.clawwrt',
     method: 'get_penetration_status',
@@ -3534,7 +3540,30 @@ return view.extend({
             ]);
 
             // Summary Text
-            const summaryDiv = E('div', { 'style': 'font-size: 13px; color: var(--cw-text-sub); margin-bottom: 14px; line-height: 1.5;' }, summary);
+            const summaryDiv = E('div', { 'style': 'font-size: 13px; color: var(--cw-text-sub); margin-bottom: 12px; line-height: 1.5;' }, summary);
+
+            // 1.1 Category Weighted Score Badges (四大维度加权评分明细)
+            const cats = res.categories || {};
+            const catRow = E('div', {
+                'style': 'display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 16px;'
+            }, [
+                E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 6px; padding: 6px 10px; text-align: center;' }, [
+                    E('div', { 'style': 'font-size: 11px; color: var(--cw-text-muted); margin-bottom: 2px;' }, '🛡️ 边界防御 (35%)'),
+                    E('div', { 'style': `font-size: 15px; font-weight: 800; font-family: monospace; color: ${(cats.boundary ?? 100) >= 85 ? '#16a34a' : ((cats.boundary ?? 100) >= 60 ? '#d97706' : '#dc2626')};` }, `${cats.boundary ?? 100}分`)
+                ]),
+                E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 6px; padding: 6px 10px; text-align: center;' }, [
+                    E('div', { 'style': 'font-size: 11px; color: var(--cw-text-muted); margin-bottom: 2px;' }, '🔑 身份凭据 (30%)'),
+                    E('div', { 'style': `font-size: 15px; font-weight: 800; font-family: monospace; color: ${(cats.auth ?? 100) >= 85 ? '#16a34a' : ((cats.auth ?? 100) >= 60 ? '#d97706' : '#dc2626')};` }, `${cats.auth ?? 100}分`)
+                ]),
+                E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 6px; padding: 6px 10px; text-align: center;' }, [
+                    E('div', { 'style': 'font-size: 11px; color: var(--cw-text-muted); margin-bottom: 2px;' }, '📶 无线接入 (20%)'),
+                    E('div', { 'style': `font-size: 15px; font-weight: 800; font-family: monospace; color: ${(cats.wireless ?? 100) >= 85 ? '#16a34a' : ((cats.wireless ?? 100) >= 60 ? '#d97706' : '#dc2626')};` }, `${cats.wireless ?? 100}分`)
+                ]),
+                E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 6px; padding: 6px 10px; text-align: center;' }, [
+                    E('div', { 'style': 'font-size: 11px; color: var(--cw-text-muted); margin-bottom: 2px;' }, '⚙️ 系统基础 (15%)'),
+                    E('div', { 'style': `font-size: 15px; font-weight: 800; font-family: monospace; color: ${(cats.system ?? 100) >= 85 ? '#16a34a' : ((cats.system ?? 100) >= 60 ? '#d97706' : '#dc2626')};` }, `${cats.system ?? 100}分`)
+                ])
+            ]);
 
             // 2. WAN Management Remote Access Switch Panel
             const wanControlPanel = E('div', {
@@ -3618,14 +3647,22 @@ return view.extend({
                 let itemColor = '#16a34a';
                 let itemIcon = '🟢';
                 let itemBg = 'var(--cw-bg-card)';
+                let statusBadge = '安全合规';
                 if (it.status === 'danger') {
                     itemColor = '#dc2626';
                     itemIcon = '🔴';
                     itemBg = 'rgba(220, 38, 38, 0.04)';
+                    statusBadge = '高危隐患';
                 } else if (it.status === 'warning') {
                     itemColor = '#d97706';
                     itemIcon = '🟡';
                     itemBg = 'rgba(217, 119, 6, 0.04)';
+                    statusBadge = '需加固';
+                } else if (it.status === 'na') {
+                    itemColor = '#64748b';
+                    itemIcon = '⚪';
+                    itemBg = 'var(--cw-bg-subtle)';
+                    statusBadge = '不适用';
                 }
 
                 const itemRow = E('div', {
@@ -3637,7 +3674,7 @@ return view.extend({
                             E('span', { 'style': `color: ${itemColor};` }, it.title || it.name),
                             E('span', { 'style': 'font-size: 10px; color: var(--cw-text-muted); background: var(--cw-bg-subtle); padding: 1px 5px; border-radius: 4px;' }, it.category || '')
                         ]),
-                        E('span', { 'style': `font-size: 11px; font-weight: 600; color: ${itemColor};` }, it.status === 'danger' ? '高危隐患' : (it.status === 'warning' ? '需加固' : '安全合规'))
+                        E('span', { 'style': `font-size: 11px; font-weight: 600; color: ${itemColor};` }, statusBadge)
                     ]),
                     E('div', { 'style': 'font-size: 12px; color: var(--cw-text-sub); margin-bottom: 4px; line-height: 1.4;' }, it.detail || ''),
                     it.suggestion ? E('div', { 'style': 'font-size: 11px; color: var(--cw-text-muted); display: flex; align-items: center; gap: 4px;' }, [
@@ -3650,7 +3687,28 @@ return view.extend({
             });
 
             // 4. Action buttons
-            const actions = E('div', { 'style': 'display: flex; justify-content: flex-end; gap: 10px;' }, [
+            const actions = E('div', { 'style': 'display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap;' }, [
+                E('button', {
+                    'class': 'btn cbi-button',
+                    'style': 'background: #16a34a; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px;',
+                    'title': '自动关闭WAN管理端口(22/80/443)、开启强制HTTPS跳转、开启DNS防跨站重绑定保护',
+                    'click': function(ev) {
+                        const btn = ev.target;
+                        btn.disabled = true;
+                        btn.innerText = '⏳ 正在执行一键加固...';
+                        callApplySecurityHardening().then(res => {
+                            appendMessage('assistant', `🛡️ **已成功执行安全基线一键加固**：\n• 已关闭 WAN 侧远程管理端口（SSH 22 / HTTP 80 / HTTPS 443）；\n• 已启用 Web 管理界面强制 HTTPS 加密跳转；\n• 已开启 DNS 局部防跨站重绑定保护。\n\n*(安全红线保障：未自动禁用 SSH 密码登录以防锁死，未修改 root 或 Wi-Fi 密码。)*`);
+                            return callGetSecurityCheck();
+                        }).then(newCheck => {
+                            card.remove();
+                            appendSecurityCheckCard(newCheck);
+                            refreshMetrics(false);
+                        }).catch(err => {
+                            btn.disabled = false;
+                            btn.innerText = '❌ 加固失败: ' + err.message;
+                        });
+                    }
+                }, '🛡️ 一键加固安全基线'),
                 E('button', {
                     'class': 'btn cbi-button cbi-button-apply',
                     'style': 'background: #2563eb; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;',
@@ -3676,6 +3734,7 @@ return view.extend({
 
             card.appendChild(header);
             card.appendChild(summaryDiv);
+            card.appendChild(catRow);
             card.appendChild(wanControlPanel);
             card.appendChild(itemsList);
             card.appendChild(actions);
@@ -6924,9 +6983,9 @@ return view.extend({
                             if (v2) v2.innerText = `发现 ${sec.warning_count} 项建议 · 点击排查`;
                             if (pillSec) pillSec.innerHTML = `<span style="color: #d97706; font-weight: 600;">⚠️ ${sec.score}/100分 · 需加固</span>`;
                         } else {
-                            if (v1) v1.innerHTML = `<span style="color: #16a34a; font-weight: 700;">🟢 ${sec.score}/100 分 · 安全达标</span>`;
-                            if (v2) v2.innerText = '8 项基线完备 · 点击体检';
-                            if (pillSec) pillSec.innerHTML = `<span style="color: #16a34a; font-weight: 600;">🟢 ${sec.score}/100分 · 良好</span>`;
+                            if (v1) v1.innerHTML = `<span style="color: #16a34a; font-weight: 700;">🟢 ${sec.score}/100 分 · 基线通过</span>`;
+                            if (v2) v2.innerText = '核心基线全达标 · 点击体检';
+                            if (pillSec) pillSec.innerHTML = `<span style="color: #16a34a; font-weight: 600;">🟢 ${sec.score}/100分 · 通过</span>`;
                         }
                     }).catch(function() {});
                 }

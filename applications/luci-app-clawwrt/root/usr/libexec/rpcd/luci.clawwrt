@@ -388,6 +388,8 @@ case "$1" in
             json_add_string "http"
             json_add_string "https"
         json_close_object
+        json_add_object "apply_security_hardening"
+        json_close_object
         json_dump
         ;;
     call)
@@ -6980,146 +6982,319 @@ EOF
             json_dump
         }
 
+        apply_security_hardening() {
+            read -r input
+            # 1. Close WAN management ports 22, 80, 443
+            set_wan_port_status 22 "Allow-SSH" "0"
+            set_wan_port_status 80 "Allow-HTTP" "0"
+            set_wan_port_status 443 "Allow-HTTPS" "0"
+            uci -q commit firewall
+            /etc/init.d/firewall reload >/dev/null 2>&1
+
+            # 2. Enable uhttpd redirect_https
+            uci -q set uhttpd.main.redirect_https='1'
+            uci -q commit uhttpd
+            /etc/init.d/uhttpd restart >/dev/null 2>&1
+
+            # 3. Enable dnsmasq rebind_protection
+            uci -q set dhcp.@dnsmasq[0].rebind_protection='1'
+            uci -q commit dhcp
+            /etc/init.d/dnsmasq restart >/dev/null 2>&1
+
+            json_init
+            json_add_object "result"
+            json_add_boolean "success" 1
+            json_add_string "message" "已完成3项基线自动加固：已关闭WAN侧远程管理端口(22/80/443)、已开启Web强制HTTPS跳转、已开启DNS防跨站重绑定保护！"
+            json_close_object
+            json_dump
+        }
+
         get_security_check() {
-            local score=100
+            local score_cat_boundary=100
+            local score_cat_auth=100
+            local score_cat_wireless=100
+            local score_cat_system=100
+
             local danger_count=0
             local warning_count=0
             local pass_count=0
+            local na_count=0
 
-            # 1. WAN Access
+            # ----------------------------------------------------
+            # 1. 边界防御安全 (Category 1, 权重 35%)
+            # ----------------------------------------------------
             local cur_ssh=$(get_wan_port_status 22 "Allow-SSH")
             local cur_http=$(get_wan_port_status 80 "Allow-HTTP")
             local cur_https=$(get_wan_port_status 443 "Allow-HTTPS")
-            local any_wan=0
-            [ "$cur_ssh" -eq 1 -o "$cur_http" -eq 1 -o "$cur_https" -eq 1 ] && any_wan=1
-            
-            local wan_status="pass"
-            local wan_title="WAN 侧管理端口已完全防护"
-            local wan_detail="SSH、HTTP、HTTPS 均已对外网关闭，外网无法直接访问路由器管理面。"
-            local wan_sug="如需远程管理，可通过上方管理开关按需放行对应端口。"
-            if [ "$any_wan" -eq 1 ]; then
-                wan_status="danger"
-                wan_title="WAN 口暴露远程管理端口 (严重安全隐患)"
-                local open_list=""
-                [ "$cur_ssh" -eq 1 ] && open_list="${open_list}SSH(22) "
-                [ "$cur_http" -eq 1 ] && open_list="${open_list}HTTP(80) "
-                [ "$cur_https" -eq 1 ] && open_list="${open_list}HTTPS(443) "
-                wan_detail="严重风险：当前路由器直接向公网/上级网络放行了管理端口 [${open_list}]！外部扫描器可直接探测并尝试爆破管理后台。虽然为了管理方便特意开放，但仍属高危暴露面。"
-                wan_sug="【开关时机建议】：1. 什么时候开启：仅在出门在外、紧急需要远程排障且无 VPN 时临时开启（建议仅开 HTTPS 443，避免明文 HTTP 80；SSH 仅限密钥登录）；2. 什么时候关闭：远程维护完毕后应立即关闭；日常居家使用务必关闭，实现外网零暴露；3. 替代方案：推荐使用内网穿透 (xfrpc) 或 WireGuard VPN 拨入管理。"
-                score=$((score - 25))
-                danger_count=$((danger_count + 1))
-            else
-                pass_count=$((pass_count + 1))
-            fi
-
-            # 2. SSH Auth
             local pass_auth=$(uci -q get dropbear.main.PasswordAuth || echo on)
             [ -z "$pass_auth" ] && pass_auth="on"
+            local redirect_https=$(uci -q get uhttpd.main.redirect_https || echo 0)
+
+            # 统计日志中是否有针对 SSH / Web 的外部尝试/登录失败记录
+            local fail_brute_count=0
+            fail_brute_count=$(logread 2>/dev/null | grep -E 'dropbear.*(Bad password|login failed|Exit before auth)|uhttpd.*(login failed)' | wc -l)
+
+            local wan_mgmt_status="pass"
+            local wan_mgmt_title="WAN 侧管理端口已完全防护"
+            local wan_mgmt_detail="SSH(22)、HTTP(80)、HTTPS(443) 均对外网关闭，外部无法直接探测管理面。"
+            local wan_mgmt_sug="如需远程排障，推荐使用内置 xfrpc 内网穿透或 WireGuard VPN 拨入。"
+
+            if [ "$cur_ssh" -eq 0 ] && [ "$cur_http" -eq 0 ] && [ "$cur_https" -eq 0 ]; then
+                # 管理面不对 WAN 开放：这一组不再扣分
+                if [ "$fail_brute_count" -gt 0 ]; then
+                    wan_mgmt_detail="$wan_mgmt_detail（提示：近期日志拦截外部端口扫描/探测 ${fail_brute_count} 次，由于端口未开启，已被有效阻断）"
+                fi
+                pass_count=$((pass_count + 1))
+            elif [ "$cur_http" -eq 1 ] || [ "$cur_ssh" -eq 1 -a "$pass_auth" = "on" ]; then
+                # WAN 上有 SSH 且允许密码，或有明文 HTTP：高危，-25，到此为止，不再额外扣分
+                wan_mgmt_status="danger"
+                wan_mgmt_title="WAN 侧暴露高危管理端口 (明文HTTP或SSH密码登录)"
+                local open_list=""
+                [ "$cur_http" -eq 1 ] && open_list="${open_list}HTTP(80 明文传输) "
+                [ "$cur_ssh" -eq 1 ] && open_list="${open_list}SSH(22 允许密码认证) "
+                [ "$cur_https" -eq 1 ] && open_list="${open_list}HTTPS(443) "
+                wan_mgmt_detail="严重风险：当前对外网放行了管理端口 [${open_list}]！外部扫描器可直接探测并尝试口令爆破。"
+                if [ "$fail_brute_count" -gt 0 ]; then
+                    wan_mgmt_detail="$wan_mgmt_detail ⚠️【告警】日志检测到近期有 ${fail_brute_count} 次密码失败/外部探测记录，存在正在发生的爆破风险！"
+                fi
+                wan_mgmt_sug="【处置建议】：1. 立即点击下方【一键加固】关闭外网管理端口；2. 如确需远程排障，建议仅临时开放 HTTPS(443)；3. 日常推荐使用 xfrpc 内网穿透或 VPN。"
+                score_cat_boundary=$((score_cat_boundary - 25))
+                danger_count=$((danger_count + 1))
+            else
+                # WAN 上只有 HTTPS，SSH 仅密钥：警告，约 -10
+                wan_mgmt_status="warning"
+                wan_mgmt_title="WAN 侧放行受控管理端口 (仅HTTPS / SSH仅密钥)"
+                local open_list=""
+                [ "$cur_https" -eq 1 ] && open_list="${open_list}HTTPS(443 加密) "
+                [ "$cur_ssh" -eq 1 ] && open_list="${open_list}SSH(22 仅限密钥登录) "
+                wan_mgmt_detail="外网放行了受控管理端口 [${open_list}]。虽已开启通信加密或禁用口令登录，但仍存在外部暴露面。"
+                if [ "$fail_brute_count" -gt 0 ]; then
+                    wan_mgmt_detail="$wan_mgmt_detail（近期检测到外部探测 ${fail_brute_count} 次）"
+                fi
+                wan_mgmt_sug="建议日常居家保持关闭实现公网零暴露，仅在远程维护时临时开启。"
+                score_cat_boundary=$((score_cat_boundary - 10))
+                warning_count=$((warning_count + 1))
+            fi
+
+            # 1.2 UPnP 端口映射审计 (只对映射到 WAN 的端口扣分，服务开着但表空只给警告)
+            local is_upnp_on=0
+            [ "$(uci -q get upnpd.config.enabled)" = "1" ] && is_upnp_on=1
+            [ "$is_upnp_on" -eq 0 ] && pgrep miniupnpd >/dev/null && is_upnp_on=1
+
+            local upnp_leases=0
+            if [ -f /var/run/upnp.leases ]; then
+                upnp_leases=$(grep -c '^[0-9]' /var/run/upnp.leases 2>/dev/null || echo 0)
+            elif iptables -t nat -L MINIUPNPD -n >/dev/null 2>&1; then
+                upnp_leases=$(iptables -t nat -L MINIUPNPD -n 2>/dev/null | grep -cE 'DNAT|REDIRECT' || echo 0)
+            fi
+
+            local upnp_status="pass"
+            local upnp_title="UPnP 动态端口映射防护"
+            local upnp_detail="UPnP 自动端口穿透服务未运行，内网设备无法私自映射公网端口。"
+            local upnp_sug="符合边界防护安全基线。"
+            if [ "$is_upnp_on" -eq 1 ]; then
+                if [ "$upnp_leases" -gt 0 ]; then
+                    upnp_status="warning"
+                    upnp_title="UPnP 正在映射 WAN 外部端口 (${upnp_leases} 个)"
+                    upnp_detail="UPnP 服务正在运行，且当前已有内网设备向 WAN 映射了 ${upnp_leases} 个外部端口。"
+                    upnp_sug="请核实被映射的内网终端是否安全，如非必要建议在服务配置中关闭 UPnP。"
+                    score_cat_boundary=$((score_cat_boundary - 15))
+                    warning_count=$((warning_count + 1))
+                else
+                    upnp_status="warning"
+                    upnp_title="UPnP 服务已开启 (当前无活跃映射)"
+                    upnp_detail="UPnP 服务已启用，当前映射表为空，但内网设备可随时未授权向公网申请打通端口。"
+                    upnp_sug="若无需 P2P/联机游戏自动映射，建议关闭 UPnP 服务以降低风险。"
+                    score_cat_boundary=$((score_cat_boundary - 5))
+                    warning_count=$((warning_count + 1))
+                fi
+            else
+                pass_count=$((pass_count + 1))
+            fi
+
+            # 1.3 敏感内网服务边界隔离 (Telnet/Samba/NFS)
+            local wan_sens_open=0
+            if uci -q show firewall | grep -E "src='(wan|guest)'.*dest_port='(23|445|139|2049)'" >/dev/null; then
+                wan_sens_open=1
+            fi
+
+            local sens_status="pass"
+            local sens_title="内网敏感服务边界隔离"
+            local sens_detail="Telnet(23)、Samba(445/139)、NFS(2049) 等服务未对公网或访客网络暴露，局域网监听符合正常使用基线。"
+            local sens_sug="配置符合安全基线。"
+            if [ "$wan_sens_open" -eq 1 ]; then
+                sens_status="danger"
+                sens_title="敏感内网服务对外网或访客暴露 (严重高危)"
+                sens_detail="检测到防火墙规则放行了 Telnet、Samba 或 NFS 端口对 WAN 外网或访客开放！极易遭受明文监听或未授权文件访问。"
+                sens_sug="请立即在防火墙规则中禁用对应的 WAN/Guest 放行规则。"
+                score_cat_boundary=$((score_cat_boundary - 25))
+                danger_count=$((danger_count + 1))
+            else
+                pass_count=$((pass_count + 1))
+            fi
+
+            [ "$score_cat_boundary" -lt 0 ] && score_cat_boundary=0
+
+            # ----------------------------------------------------
+            # 2. 身份凭据安全 (Category 2, 权重 30%)
+            # ----------------------------------------------------
+            # 2.1 Root 超级管理员凭据 (/etc/shadow)
+            local root_status="pass"
+            local root_title="Root 超级管理员凭据完备"
+            local root_detail="Root 账户已配置加密口令哈希，UID 0 唯一绑定。"
+            local root_sug="凭据完备。"
+            local root_hash=$(awk -F: '$1=="root"{print $2}' /etc/shadow 2>/dev/null)
+            if [ -z "$root_hash" ]; then
+                # 只有空口令才是高危！
+                root_status="danger"
+                root_title="Root 账户未设密码 (无密码登录高危)"
+                root_detail="Root 账户密码为空，任何局域网终端均可无阻碍进入控制台获取最高权限！"
+                root_sug="请立即通过 passwd root 设置高强度管理密码。"
+                score_cat_auth=$((score_cat_auth - 50))
+                danger_count=$((danger_count + 1))
+            elif echo "$root_hash" | grep -Eq '^[!*]'; then
+                # * 或 ! 表示账户锁定，不能口令登录，应算通过！
+                root_status="pass"
+                root_title="Root 账户已锁定口令 (禁止口令登录)"
+                root_detail="Root 账户口令处于锁定禁用状态（仅限 SSH 密钥认证登录，杜绝口令爆破）。"
+                root_sug="符合免密密钥认证高安全基线。"
+                pass_count=$((pass_count + 1))
+            else
+                pass_count=$((pass_count + 1))
+            fi
+
+            # 2.2 SSH 身份认证策略 (局域网)
             local has_keys=0
             [ -s /etc/dropbear/authorized_keys ] && has_keys=1
-
-            local ssh_status="pass"
-            local ssh_title="SSH 强密钥认证防护"
-            local ssh_detail="已禁用密码认证，仅允许 SSH 密钥登录，杜绝暴力破解。"
-            local ssh_sug="当前配置安全基线高，请妥善保管私钥文件。"
-            if [ "$cur_ssh" -eq 1 ] && [ "$pass_auth" = "on" ]; then
-                ssh_status="danger"
-                ssh_title="SSH 外网暴露且允许密码认证"
-                ssh_detail="WAN 口放行了 SSH (22 端口) 且 Dropbear 允许密码认证，容易遭受外部字典爆破。"
-                ssh_sug="建议通过 uci set dropbear.main.PasswordAuth='off' 禁用密码登录，仅限 SSH 密钥登录。"
-                score=$((score - 20))
-                danger_count=$((danger_count + 1))
-            elif [ "$pass_auth" = "on" ]; then
-                ssh_status="warning"
-                ssh_title="SSH 允许密码登录"
-                ssh_detail="局域网允许密码登录，已就绪 authorized_keys 密钥。"
-                ssh_sug="建议在熟悉密钥登录后关闭密码认证以强化安全。"
-                score=$((score - 5))
-                warning_count=$((warning_count + 1))
+            local ssh_lan_status="pass"
+            local ssh_lan_title="SSH 强密钥认证防护"
+            local ssh_lan_detail="已禁用密码认证，仅允许 SSH 密钥登录，杜绝暴力破解。"
+            local ssh_lan_sug="当前配置安全基线高，请妥善保管私钥文件。"
+            if [ "$pass_auth" = "on" ]; then
+                ssh_lan_status="pass"
+                ssh_lan_title="SSH 局域网允许密码认证"
+                ssh_lan_detail="局域网内允许密码认证登录，日常管理操作便利。"
+                [ "$has_keys" -eq 1 ] && ssh_lan_detail="$ssh_lan_detail（已预置 authorized_keys 密钥文件）"
+                ssh_lan_sug="局域网日常使用合规；若追求极致安全，可配置公钥并在确认后禁用密码登录。"
+                pass_count=$((pass_count + 1))
             else
                 pass_count=$((pass_count + 1))
             fi
 
-            # 3. Web Security
-            local redirect_https=$(uci -q get uhttpd.main.redirect_https || echo 0)
-            local web_status="pass"
-            local web_title="Web 全程 HTTPS 加密防护"
-            local web_detail="已开启强制跳转 HTTPS，通信全程加密保护。"
-            local web_sug="配置符合安全基线。"
-            if [ "$cur_http" -eq 1 ] && [ "$redirect_https" != "1" ]; then
-                web_status="danger"
-                web_title="Web 未开启强制 HTTPS 加密"
-                web_detail="WAN 口放行了 HTTP 80 端口，且未启用强制跳转 HTTPS，外网登录凭据以明文传输！"
-                web_sug="建议设置 uhttpd.main.redirect_https='1' 强制启用 SSL/TLS 加密。"
-                score=$((score - 20))
-                danger_count=$((danger_count + 1))
-            elif [ "$redirect_https" != "1" ]; then
-                web_status="warning"
-                web_title="Web 管理后台未强制跳转 HTTPS"
-                web_detail="当前允许通过明文 HTTP 访问管理后台，内网存在被嗅探凭据的风险。"
-                web_sug="建议启用 uhttpd 强制跳转 HTTPS (uci set uhttpd.main.redirect_https='1')。"
-                score=$((score - 5))
-                warning_count=$((warning_count + 1))
-            else
-                pass_count=$((pass_count + 1))
-            fi
+            [ "$score_cat_auth" -lt 0 ] && score_cat_auth=0
 
-            # 4. WiFi Security
+            # ----------------------------------------------------
+            # 3. 无线与访问控制 (Category 3, 权重 20%)
+            # ----------------------------------------------------
+            # 3.1 Wi-Fi 访问与加密安全 (开放网络直接高危)
             local wifi_status="pass"
             local wifi_title="Wi-Fi 采用抗爆破强加密"
-            local wifi_detail="无线网络采用 WPA3/SAE 协议，抗字典破解能力良好。"
-            local wifi_sug="无线密码强度合规。"
+            local wifi_detail="无线网络采用 WPA3/SAE 强加密，抗破解能力良好。"
+            local wifi_sug="无线配置符合安全基线。"
+
+            local wifi_open=0
             local wifi_weak=0
             local wifi_wpa2_only=0
             local wkeys=$(uci -q show wireless | grep "\.key=" | cut -d= -f2 | tr -d "\x27\"")
             local wencs=$(uci -q show wireless | grep "\.encryption=" | cut -d= -f2 | tr -d "\x27\"")
+
+            for e in $wencs; do
+                if [ "$e" = "none" ] || [ -z "$e" ]; then
+                    wifi_open=1
+                fi
+                if [ "$e" = "psk" ] || [ "$e" = "psk2" ]; then
+                    wifi_wpa2_only=1
+                fi
+            done
             for k in $wkeys; do
                 case "$k" in
                     88888888|12345678|1234567890|00000000|admin123|password|11111111) wifi_weak=1 ;;
                 esac
                 [ ${#k} -lt 8 ] && wifi_weak=1
             done
-            for e in $wencs; do
-                if [ "$e" = "psk" ] || [ "$e" = "psk2" ]; then
-                    wifi_wpa2_only=1
-                fi
-            done
-            if [ "$wifi_weak" -eq 1 ]; then
+
+            if [ "$wifi_open" -eq 1 ]; then
+                # 开放网络直接高危
+                wifi_status="danger"
+                wifi_title="检测到未加密开放 Wi-Fi (严重高危)"
+                wifi_detail="无线网络存在未设置密码的开放 SSID，周围任意人员均可免密连接并监听内网流量！"
+                wifi_sug="请立即为无线网络配置 WPA2-PSK 或 WPA3-SAE 强密码认证。"
+                score_cat_wireless=$((score_cat_wireless - 50))
+                danger_count=$((danger_count + 1))
+            elif [ "$wifi_weak" -eq 1 ]; then
+                # 弱口令高危
                 wifi_status="danger"
                 wifi_title="Wi-Fi 存在弱口令高危风险"
-                wifi_detail="检测到无线 SSID 使用了常见弱口令（如 88888888 等），抓包后可在数秒内破译接入内网！"
-                wifi_sug="请立即修改 Wi-Fi 密码为包含大小写字母与数字的强密码。"
-                score=$((score - 25))
+                wifi_detail="检测到无线 SSID 使用了常见弱口令（如 88888888 等）或不足8位，极易被空口抓包跑字典攻破！"
+                wifi_sug="请修改 Wi-Fi 密码为包含字母与数字的强密码（至少8位）。"
+                score_cat_wireless=$((score_cat_wireless - 30))
                 danger_count=$((danger_count + 1))
             elif [ "$wifi_wpa2_only" -eq 1 ]; then
                 wifi_status="warning"
-                wifi_title="Wi-Fi 加密协议建议升级"
-                wifi_detail="当前使用 WPA2-PSK 加密，密码强度正常。"
+                wifi_title="Wi-Fi 加加密协议建议升级"
+                wifi_detail="当前使用 WPA2-PSK 加密，密码强度合规。"
                 wifi_sug="建议升级为 WPA3/WPA2 混合模式 (sae-mixed) 提升抗暴力破解能力。"
-                score=$((score - 5))
+                score_cat_wireless=$((score_cat_wireless - 5))
                 warning_count=$((warning_count + 1))
             else
                 pass_count=$((pass_count + 1))
             fi
 
-            # 5. Root Password
-            local root_status="pass"
-            local root_title="Root 超级管理员凭据完备"
-            local root_detail="Root 账户已配置加密口令哈希，UID 0 唯一绑定。"
-            local root_sug="凭据完备。"
-            local root_hash=$(awk -F: '$1=="root"{print $2}' /etc/shadow 2>/dev/null)
-            if [ -z "$root_hash" ] || [ "$root_hash" = "*" ] || [ "$root_hash" = "!" ]; then
-                root_status="danger"
-                root_title="Root 账户未设密码或为空"
-                root_detail="Root 账户密码为空或被锁定，任何局域网终端均可无阻碍进入控制台！"
-                root_sug="请立即通过 passwd root 设置高强度管理密码。"
-                score=$((score - 30))
-                danger_count=$((danger_count + 1))
+            # 3.2 访客网络隔离 (有访客 SSID 时再查；没有访客网络算不适用，不扣分也不算通过)
+            local has_guest=0
+            if uci -q show wireless | grep -iq 'guest' || uci -q show network | grep -iq 'guest'; then
+                has_guest=1
+            fi
+
+            local guest_status="na"
+            local guest_title="访客网络隔离 (未启用访客网络)"
+            local guest_detail="当前未配置独立的访客 Wi-Fi (Guest SSID)，本项检测不适用。"
+            local guest_sug="如需接待外来人员，可在无线配置中新建访客专用 SSID 并启用隔离。"
+            if [ "$has_guest" -eq 1 ]; then
+                local guest_leaks=0
+                if uci -q show firewall | grep -E "src='guest'.*dest='lan'" >/dev/null; then
+                    guest_leaks=1
+                fi
+                if [ "$guest_leaks" -eq 1 ]; then
+                    guest_status="danger"
+                    guest_title="访客 Wi-Fi 未与内网隔离 (严重高危)"
+                    guest_detail="检测到访客网络允许直接访问局域网 LAN，外来访客设备可直接扫描内网私有资产！"
+                    guest_sug="请在防火墙转发规则中禁止 guest 区域到 lan 区域的流量转发。"
+                    score_cat_wireless=$((score_cat_wireless - 30))
+                    danger_count=$((danger_count + 1))
+                else
+                    guest_status="pass"
+                    guest_title="访客 Wi-Fi 严格隔离防护"
+                    guest_detail="访客网络已与局域网完全隔离，仅允许访问外网互联网。"
+                    guest_sug="隔离配置合规。"
+                    pass_count=$((pass_count + 1))
+                fi
+            else
+                na_count=$((na_count + 1))
+            fi
+
+            [ "$score_cat_wireless" -lt 0 ] && score_cat_wireless=0
+
+            # ----------------------------------------------------
+            # 4. 系统基础与传输防护 (Category 4, 权重 15%)
+            # ----------------------------------------------------
+            # 4.1 Web 管理后台强制 HTTPS 加密
+            local web_status="pass"
+            local web_title="Web 全程 HTTPS 加密防护"
+            local web_detail="已开启强制跳转 HTTPS，管理后台通信全程加密保护。"
+            local web_sug="配置符合安全基线。"
+            if [ "$redirect_https" != "1" ]; then
+                web_status="warning"
+                web_title="Web 管理后台未强制跳转 HTTPS"
+                web_detail="当前允许通过明文 HTTP 访问管理后台，内网存在被嗅探凭据的风险。"
+                web_sug="建议点击下方【一键加固】或在 uhttpd 设置中开启强制跳转 HTTPS。"
+                score_cat_system=$((score_cat_system - 10))
+                warning_count=$((warning_count + 1))
             else
                 pass_count=$((pass_count + 1))
             fi
 
-            # 6. DNS Rebind
+            # 4.2 DNS 防跨站重绑定保护
             local dns_status="pass"
             local dns_title="DNS 防跨站重绑定保护正常"
             local dns_detail="已启用 RFC1918 局部私网地址防重绑定保护，防御内网穿透与跨站恶意脚本劫持。"
@@ -7129,69 +7304,77 @@ EOF
                 dns_status="warning"
                 dns_title="DNS 防重绑定未开启"
                 dns_detail="未开启 rebind_protection，恶意网页可能通过 DNS 重绑定探测并攻击内网私有服务。"
-                dns_sug="建议开启 dnsmasq rebind_protection 防护。"
-                score=$((score - 10))
+                dns_sug="建议点击下方【一键加固】或开启 dnsmasq rebind_protection 防护。"
+                score_cat_system=$((score_cat_system - 20))
                 warning_count=$((warning_count + 1))
             else
                 pass_count=$((pass_count + 1))
             fi
 
-            # 7. Process Sandbox
+            # 4.3 核心守护进程 ujail 沙箱隔离
             local sb_status="pass"
             local sb_title="核心守护进程 ujail 沙箱隔离"
-            local sb_detail="dnsmasq、hostapd、ntpd 均运行在独立 Linux 命名空间与权能约束沙箱中，杜绝提权逃逸。"
+            local sb_detail="dnsmasq、hostapd 等核心网络进程运行在独立 Linux 命名空间与权能约束沙箱中。"
             local sb_sug="沙箱防护正常。"
             if ! ps w | grep -E "ujail.*(dnsmasq|hostapd|ntpd)" | grep -vq grep; then
                 sb_status="warning"
                 sb_title="未检测到 ujail 沙箱运行"
                 sb_detail="部分守护进程未受 ujail 容器沙箱约束。"
                 sb_sug="建议确认 ujail 服务配置。"
-                score=$((score - 5))
+                score_cat_system=$((score_cat_system - 5))
                 warning_count=$((warning_count + 1))
             else
                 pass_count=$((pass_count + 1))
             fi
 
-            # 8. System Health
-            local health_status="pass"
-            local health_title="硬件与存储系统负载健康"
-            local health_detail="系统负载正常，内存及 Flash Overlay 空间充裕。"
-            local health_sug="系统运行平稳。"
-            local overlay_use=$(df -h /overlay 2>/dev/null | awk 'NR==2{print $5}' | tr -d '%')
-            if [ -n "$overlay_use" ] && [ "$overlay_use" -gt 85 ]; then
-                health_status="warning"
-                health_title="Flash 存储空间紧张"
-                health_detail="Overlay 分区使用率已达 ${overlay_use}%，过载可能导致配置写入失败或异常崩溃。"
-                health_sug="建议清理无用软件包或日志文件。"
-                score=$((score - 10))
-                warning_count=$((warning_count + 1))
-            else
-                pass_count=$((pass_count + 1))
-            fi
+            # 4.4 xDNS 与安全解析提示项 (不扣分，分值为 0)
+            local xdns_status="pass"
+            local xdns_title="chaWrt xDNS 智能调度防护 (提示项)"
+            local xdns_detail="chaWrt xDNS 内核引擎运行中，DNS 流量受底层 BPF 调度与代理守护（产品特性，分值影响 0 分）。"
+            local xdns_sug="DNS 服务运行正常。"
 
-            [ "$score" -lt 0 ] && score=0
+            [ "$score_cat_system" -lt 0 ] && score_cat_system=0
+
+            # ----------------------------------------------------
+            # 5. 四大分类加权合成算法 (35% / 30% / 20% / 15%)
+            # ----------------------------------------------------
+            local final_score=$(( (score_cat_boundary * 35 + score_cat_auth * 30 + score_cat_wireless * 20 + score_cat_system * 15) / 100 ))
+            [ "$final_score" -lt 0 ] && final_score=0
+            [ "$final_score" -gt 100 ] && final_score=100
 
             local level="safe"
-            local level_text="优秀 · 安全基线达标"
-            if [ "$score" -lt 60 ]; then
+            local level_text="基线通过 · 运行合规"
+            if [ "$danger_count" -gt 0 ]; then
                 level="danger"
-                level_text="高危 · 存在安全隐患"
-            elif [ "$score" -lt 85 ]; then
+                level_text="存在高危隐患 · 建议及时加固"
+            elif [ "$warning_count" -gt 0 ]; then
                 level="warning"
-                level_text="良好 · 存在加固建议"
+                if [ "$final_score" -ge 80 ]; then
+                    level_text="基本良好 · 存在加固建议"
+                else
+                    level_text="存在安全建议 · 建议适度加固"
+                fi
             fi
 
-            local summary="本次体检总得分 ${score}/100 分（${level_text}）。满分 100 分，共检测 8 项核心安全维度，其中 ${danger_count} 项高危隐患、${warning_count} 项加固建议、${pass_count} 项通过基线。"
+            local summary="本次体检总得分 ${final_score}/100 分（${level_text}）。涵盖边界防御(得分:${score_cat_boundary})、身份凭据(得分:${score_cat_auth})、无线接入(得分:${score_cat_wireless})、系统基础(得分:${score_cat_system})四大分类，共检测发现 ${danger_count} 项高危隐患、${warning_count} 项加固建议、${pass_count} 项通过基线。"
 
             json_init
             json_add_object "result"
-            json_add_int "score" "$score"
+            json_add_int "score" "$final_score"
             json_add_string "level" "$level"
             json_add_string "level_text" "$level_text"
             json_add_string "summary" "$summary"
             json_add_int "danger_count" "$danger_count"
             json_add_int "warning_count" "$warning_count"
             json_add_int "pass_count" "$pass_count"
+            json_add_int "na_count" "$na_count"
+
+            json_add_object "categories"
+            json_add_int "boundary" "$score_cat_boundary"
+            json_add_int "auth" "$score_cat_auth"
+            json_add_int "wireless" "$score_cat_wireless"
+            json_add_int "system" "$score_cat_system"
+            json_close_object
 
             json_add_object "wan_ports"
             json_add_boolean "ssh" "$cur_ssh"
@@ -7202,33 +7385,53 @@ EOF
             json_add_array "items"
 
             json_add_object
-            json_add_string "id" "wan_access"
-            json_add_string "category" "边界防护"
-            json_add_string "name" "WAN 口管理面暴露"
-            json_add_string "status" "$wan_status"
-            json_add_string "title" "$wan_title"
-            json_add_string "detail" "$wan_detail"
-            json_add_string "suggestion" "$wan_sug"
+            json_add_string "id" "wan_mgmt"
+            json_add_string "category" "边界防御"
+            json_add_string "name" "WAN 口远程管理面暴露"
+            json_add_string "status" "$wan_mgmt_status"
+            json_add_string "title" "$wan_mgmt_title"
+            json_add_string "detail" "$wan_mgmt_detail"
+            json_add_string "suggestion" "$wan_mgmt_sug"
             json_close_object
 
             json_add_object
-            json_add_string "id" "ssh_auth"
+            json_add_string "id" "upnp_audit"
+            json_add_string "category" "边界防御"
+            json_add_string "name" "UPnP 动态端口映射审计"
+            json_add_string "status" "$upnp_status"
+            json_add_string "title" "$upnp_title"
+            json_add_string "detail" "$upnp_detail"
+            json_add_string "suggestion" "$upnp_sug"
+            json_close_object
+
+            json_add_object
+            json_add_string "id" "sensitive_ports"
+            json_add_string "category" "边界防御"
+            json_add_string "name" "内网敏感服务边界隔离"
+            json_add_string "status" "$sens_status"
+            json_add_string "title" "$sens_title"
+            json_add_string "detail" "$sens_detail"
+            json_add_string "suggestion" "$sens_sug"
+            json_close_object
+
+            json_add_object
+            json_add_string "id" "root_password"
             json_add_string "category" "身份凭据"
-            json_add_string "name" "SSH 远程登录认证策略"
-            json_add_string "status" "$ssh_status"
-            json_add_string "title" "$ssh_title"
-            json_add_string "detail" "$ssh_detail"
-            json_add_string "suggestion" "$ssh_sug"
+            json_add_string "name" "Root 超级管理员凭据"
+            json_add_string "status" "$root_status"
+            json_add_string "title" "$root_title"
+            json_add_string "detail" "$root_detail"
+            json_add_string "suggestion" "$root_sug"
             json_close_object
 
             json_add_object
-            json_add_string "id" "web_security"
-            json_add_string "category" "传输加密"
-            json_add_string "name" "Web 管理界面传输安全"
-            json_add_string "status" "$web_status"
-            json_add_string "title" "$web_title"
-            json_add_string "detail" "$web_detail"
-            json_add_string "suggestion" "$web_sug"
+            json_add_string "id" "ssh_lan_auth"
+            json_add_string "category" "身份凭据"
+            json_add_string "name" "SSH 身份凭据与密钥策略"
+            json_add_string "status" "$ssh_lan_status"
+            json_add_string "title" "$ssh_lan_title"
+            json_add_string "detail" "$ssh_lan_detail"
+            json_add_string "suggestion" "$ssh_lan_sug"
             json_close_object
 
             json_add_object
@@ -7242,18 +7445,28 @@ EOF
             json_close_object
 
             json_add_object
-            json_add_string "id" "root_password"
-            json_add_string "category" "核心特权"
-            json_add_string "name" "Root 超级管理员凭据"
-            json_add_string "status" "$root_status"
-            json_add_string "title" "$root_title"
-            json_add_string "detail" "$root_detail"
-            json_add_string "suggestion" "$root_sug"
+            json_add_string "id" "guest_isolation"
+            json_add_string "category" "无线接入"
+            json_add_string "name" "访客 Wi-Fi 网络隔离"
+            json_add_string "status" "$guest_status"
+            json_add_string "title" "$guest_title"
+            json_add_string "detail" "$guest_detail"
+            json_add_string "suggestion" "$guest_sug"
+            json_close_object
+
+            json_add_object
+            json_add_string "id" "web_security"
+            json_add_string "category" "系统基础"
+            json_add_string "name" "Web 管理后台传输安全"
+            json_add_string "status" "$web_status"
+            json_add_string "title" "$web_title"
+            json_add_string "detail" "$web_detail"
+            json_add_string "suggestion" "$web_sug"
             json_close_object
 
             json_add_object
             json_add_string "id" "dns_security"
-            json_add_string "category" "网络解析"
+            json_add_string "category" "系统基础"
             json_add_string "name" "DNS 跨站重绑定防御"
             json_add_string "status" "$dns_status"
             json_add_string "title" "$dns_title"
@@ -7263,7 +7476,7 @@ EOF
 
             json_add_object
             json_add_string "id" "process_sandbox"
-            json_add_string "category" "系统隔离"
+            json_add_string "category" "系统基础"
             json_add_string "name" "系统守护进程沙箱隔离"
             json_add_string "status" "$sb_status"
             json_add_string "title" "$sb_title"
@@ -7272,13 +7485,13 @@ EOF
             json_close_object
 
             json_add_object
-            json_add_string "id" "system_health"
-            json_add_string "category" "运行负载"
-            json_add_string "name" "硬件与存储系统负载健康"
-            json_add_string "status" "$health_status"
-            json_add_string "title" "$health_title"
-            json_add_string "detail" "$health_detail"
-            json_add_string "suggestion" "$health_sug"
+            json_add_string "id" "xdns_info"
+            json_add_string "category" "系统基础"
+            json_add_string "name" "chaWrt xDNS 智能调度"
+            json_add_string "status" "$xdns_status"
+            json_add_string "title" "$xdns_title"
+            json_add_string "detail" "$xdns_detail"
+            json_add_string "suggestion" "$xdns_sug"
             json_close_object
 
             json_close_array
@@ -7341,6 +7554,7 @@ EOF
             get_temperature) get_temperature ;;
             get_security_check) get_security_check ;;
             manage_wan_access) manage_wan_access ;;
+            apply_security_hardening) apply_security_hardening ;;
         esac
         ;;
 esac

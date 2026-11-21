@@ -260,6 +260,7 @@ class XiaochaTester:
             res = self.call_ubus("get_security_check")
             assert "score" in res, "安全体检结果应包含安全评分"
             assert "items" in res, "安全体检结果应包含明细体检项 (items)"
+            assert "categories" in res, "安全体检结果应包含四大分类加权评分"
         self.test("路由器全方位安全基线体检", s9_security_audit)
 
         def s9_wan_access():
