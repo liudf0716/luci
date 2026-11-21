@@ -6916,17 +6916,17 @@ return view.extend({
                         const pillSec = document.getElementById('pill-security-text');
 
                         if (sec.level === 'danger') {
-                            if (v1) v1.innerHTML = `<span style="color: #dc2626;">⚠️ ${sec.score} 分 · 存在隐患</span>`;
-                            if (v2) v2.innerText = `WAN口暴露/风险 ${sec.danger_count} 项 · 点击排查`;
-                            if (pillSec) pillSec.innerHTML = `<span style="color: #dc2626; font-weight: 600;">⚠️ ${sec.score}分 · 风险</span>`;
+                            if (v1) v1.innerHTML = `<span style="color: #dc2626; font-weight: 700;">⚠️ ${sec.score}/100 分 · 高危隐患</span>`;
+                            if (v2) v2.innerText = `WAN暴露/风险 ${sec.danger_count} 项 · 点击排查`;
+                            if (pillSec) pillSec.innerHTML = `<span style="color: #dc2626; font-weight: 600;">⚠️ ${sec.score}/100分 · 高危</span>`;
                         } else if (sec.level === 'warning') {
-                            if (v1) v1.innerHTML = `<span style="color: #d97706;">⚠️ ${sec.score} 分 · 建议加固</span>`;
+                            if (v1) v1.innerHTML = `<span style="color: #d97706; font-weight: 700;">⚠️ ${sec.score}/100 分 · 建议加固</span>`;
                             if (v2) v2.innerText = `发现 ${sec.warning_count} 项建议 · 点击排查`;
-                            if (pillSec) pillSec.innerHTML = `<span style="color: #d97706; font-weight: 600;">⚠️ ${sec.score}分 · 建议加固</span>`;
+                            if (pillSec) pillSec.innerHTML = `<span style="color: #d97706; font-weight: 600;">⚠️ ${sec.score}/100分 · 需加固</span>`;
                         } else {
-                            if (v1) v1.innerHTML = `<span style="color: #16a34a;">🟢 ${sec.score} 分 · 安全良好</span>`;
+                            if (v1) v1.innerHTML = `<span style="color: #16a34a; font-weight: 700;">🟢 ${sec.score}/100 分 · 安全达标</span>`;
                             if (v2) v2.innerText = '8 项基线完备 · 点击体检';
-                            if (pillSec) pillSec.innerHTML = `<span style="color: #16a34a; font-weight: 600;">🟢 ${sec.score}分 · 良好</span>`;
+                            if (pillSec) pillSec.innerHTML = `<span style="color: #16a34a; font-weight: 600;">🟢 ${sec.score}/100分 · 良好</span>`;
                         }
                     }).catch(function() {});
                 }

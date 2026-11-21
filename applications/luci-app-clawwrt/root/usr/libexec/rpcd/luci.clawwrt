@@ -7181,7 +7181,7 @@ EOF
                 level_text="良好 · 存在加固建议"
             fi
 
-            local summary="本次体检总得分 ${score} 分（${level_text}）。共检测 8 项安全维度，其中 ${danger_count} 项高危隐患、${warning_count} 项加固建议、${pass_count} 项通过基线。"
+            local summary="本次体检总得分 ${score}/100 分（${level_text}）。满分 100 分，共检测 8 项核心安全维度，其中 ${danger_count} 项高危隐患、${warning_count} 项加固建议、${pass_count} 项通过基线。"
 
             json_init
             json_add_object "result"
