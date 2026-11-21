@@ -7058,7 +7058,7 @@ EOF
                     wan_mgmt_detail="$wan_mgmt_detail ⚠️【告警】日志检测到近期有 ${fail_brute_count} 次密码失败/外部探测记录，存在正在发生的爆破风险！"
                 fi
                 wan_mgmt_sug="【处置建议】：1. 立即点击下方【一键加固】关闭外网管理端口；2. 如确需远程排障，建议仅临时开放 HTTPS(443)；3. 日常推荐使用 xfrpc 内网穿透或 VPN。"
-                score_cat_boundary=$((score_cat_boundary - 25))
+                score_cat_boundary=$((score_cat_boundary - 85))
                 danger_count=$((danger_count + 1))
             else
                 # WAN 上只有 HTTPS，SSH 仅密钥：警告，约 -10
@@ -7072,7 +7072,7 @@ EOF
                     wan_mgmt_detail="$wan_mgmt_detail（近期检测到外部探测 ${fail_brute_count} 次）"
                 fi
                 wan_mgmt_sug="建议日常居家保持关闭实现公网零暴露，仅在远程维护时临时开启。"
-                score_cat_boundary=$((score_cat_boundary - 10))
+                score_cat_boundary=$((score_cat_boundary - 30))
                 warning_count=$((warning_count + 1))
             fi
 
@@ -7098,14 +7098,14 @@ EOF
                     upnp_title="UPnP 正在映射 WAN 外部端口 (${upnp_leases} 个)"
                     upnp_detail="UPnP 服务正在运行，且当前已有内网设备向 WAN 映射了 ${upnp_leases} 个外部端口。"
                     upnp_sug="请核实被映射的内网终端是否安全，如非必要建议在服务配置中关闭 UPnP。"
-                    score_cat_boundary=$((score_cat_boundary - 15))
+                    score_cat_boundary=$((score_cat_boundary - 40))
                     warning_count=$((warning_count + 1))
                 else
                     upnp_status="warning"
                     upnp_title="UPnP 服务已开启 (当前无活跃映射)"
                     upnp_detail="UPnP 服务已启用，当前映射表为空，但内网设备可随时未授权向公网申请打通端口。"
                     upnp_sug="若无需 P2P/联机游戏自动映射，建议关闭 UPnP 服务以降低风险。"
-                    score_cat_boundary=$((score_cat_boundary - 5))
+                    score_cat_boundary=$((score_cat_boundary - 15))
                     warning_count=$((warning_count + 1))
                 fi
             else
@@ -7127,7 +7127,7 @@ EOF
                 sens_title="敏感内网服务对外网或访客暴露 (严重高危)"
                 sens_detail="检测到防火墙规则放行了 Telnet、Samba 或 NFS 端口对 WAN 外网或访客开放！极易遭受明文监听或未授权文件访问。"
                 sens_sug="请立即在防火墙规则中禁用对应的 WAN/Guest 放行规则。"
-                score_cat_boundary=$((score_cat_boundary - 25))
+                score_cat_boundary=$((score_cat_boundary - 85))
                 danger_count=$((danger_count + 1))
             else
                 pass_count=$((pass_count + 1))
@@ -7145,12 +7145,12 @@ EOF
             local root_sug="凭据完备。"
             local root_hash=$(awk -F: '$1=="root"{print $2}' /etc/shadow 2>/dev/null)
             if [ -z "$root_hash" ]; then
-                # 只有空口令才是高危！
+                # 只有空口令才是高危！直接扣除本类全部 100 分
                 root_status="danger"
                 root_title="Root 账户未设密码 (无密码登录高危)"
                 root_detail="Root 账户密码为空，任何局域网终端均可无阻碍进入控制台获取最高权限！"
                 root_sug="请立即通过 passwd root 设置高强度管理密码。"
-                score_cat_auth=$((score_cat_auth - 50))
+                score_cat_auth=$((score_cat_auth - 100))
                 danger_count=$((danger_count + 1))
             elif echo "$root_hash" | grep -Eq '^[!*]'; then
                 # * 或 ! 表示账户锁定，不能口令登录，应算通过！
@@ -7186,7 +7186,7 @@ EOF
             # ----------------------------------------------------
             # 3. 无线与访问控制 (Category 3, 权重 20%)
             # ----------------------------------------------------
-            # 3.1 Wi-Fi 访问与加密安全 (开放网络直接高危)
+            # 3.1 Wi-Fi 访问与加密安全 (开放网络直接高危扣满，弱口令大幅扣分)
             local wifi_status="pass"
             local wifi_title="Wi-Fi 采用抗爆破强加密"
             local wifi_detail="无线网络采用 WPA3/SAE 强加密，抗破解能力良好。"
@@ -7214,27 +7214,27 @@ EOF
             done
 
             if [ "$wifi_open" -eq 1 ]; then
-                # 开放网络直接高危
+                # 开放网络直接高危扣满本分类 100 分
                 wifi_status="danger"
                 wifi_title="检测到未加密开放 Wi-Fi (严重高危)"
                 wifi_detail="无线网络存在未设置密码的开放 SSID，周围任意人员均可免密连接并监听内网流量！"
                 wifi_sug="请立即为无线网络配置 WPA2-PSK 或 WPA3-SAE 强密码认证。"
-                score_cat_wireless=$((score_cat_wireless - 50))
+                score_cat_wireless=$((score_cat_wireless - 100))
                 danger_count=$((danger_count + 1))
             elif [ "$wifi_weak" -eq 1 ]; then
-                # 弱口令高危
+                # 弱口令高危隐患，提高扣分力度 (-70)
                 wifi_status="danger"
                 wifi_title="Wi-Fi 存在弱口令高危风险"
                 wifi_detail="检测到无线 SSID 使用了常见弱口令（如 88888888 等）或不足8位，极易被空口抓包跑字典攻破！"
                 wifi_sug="请修改 Wi-Fi 密码为包含字母与数字的强密码（至少8位）。"
-                score_cat_wireless=$((score_cat_wireless - 30))
+                score_cat_wireless=$((score_cat_wireless - 70))
                 danger_count=$((danger_count + 1))
             elif [ "$wifi_wpa2_only" -eq 1 ]; then
                 wifi_status="warning"
-                wifi_title="Wi-Fi 加加密协议建议升级"
+                wifi_title="Wi-Fi 加密协议建议升级"
                 wifi_detail="当前使用 WPA2-PSK 加密，密码强度合规。"
                 wifi_sug="建议升级为 WPA3/WPA2 混合模式 (sae-mixed) 提升抗暴力破解能力。"
-                score_cat_wireless=$((score_cat_wireless - 5))
+                score_cat_wireless=$((score_cat_wireless - 10))
                 warning_count=$((warning_count + 1))
             else
                 pass_count=$((pass_count + 1))
@@ -7260,7 +7260,7 @@ EOF
                     guest_title="访客 Wi-Fi 未与内网隔离 (严重高危)"
                     guest_detail="检测到访客网络允许直接访问局域网 LAN，外来访客设备可直接扫描内网私有资产！"
                     guest_sug="请在防火墙转发规则中禁止 guest 区域到 lan 区域的流量转发。"
-                    score_cat_wireless=$((score_cat_wireless - 30))
+                    score_cat_wireless=$((score_cat_wireless - 80))
                     danger_count=$((danger_count + 1))
                 else
                     guest_status="pass"
@@ -7288,7 +7288,7 @@ EOF
                 web_title="Web 管理后台未强制跳转 HTTPS"
                 web_detail="当前允许通过明文 HTTP 访问管理后台，内网存在被嗅探凭据的风险。"
                 web_sug="建议点击下方【一键加固】或在 uhttpd 设置中开启强制跳转 HTTPS。"
-                score_cat_system=$((score_cat_system - 10))
+                score_cat_system=$((score_cat_system - 40))
                 warning_count=$((warning_count + 1))
             else
                 pass_count=$((pass_count + 1))
@@ -7305,7 +7305,7 @@ EOF
                 dns_title="DNS 防重绑定未开启"
                 dns_detail="未开启 rebind_protection，恶意网页可能通过 DNS 重绑定探测并攻击内网私有服务。"
                 dns_sug="建议点击下方【一键加固】或开启 dnsmasq rebind_protection 防护。"
-                score_cat_system=$((score_cat_system - 20))
+                score_cat_system=$((score_cat_system - 50))
                 warning_count=$((warning_count + 1))
             else
                 pass_count=$((pass_count + 1))
@@ -7321,7 +7321,7 @@ EOF
                 sb_title="未检测到 ujail 沙箱运行"
                 sb_detail="部分守护进程未受 ujail 容器沙箱约束。"
                 sb_sug="建议确认 ujail 服务配置。"
-                score_cat_system=$((score_cat_system - 5))
+                score_cat_system=$((score_cat_system - 20))
                 warning_count=$((warning_count + 1))
             else
                 pass_count=$((pass_count + 1))
@@ -7342,18 +7342,22 @@ EOF
             [ "$final_score" -lt 0 ] && final_score=0
             [ "$final_score" -gt 100 ] && final_score=100
 
+            # 分数主导综合评级 (Score-Driven Level Assignment)
+            # 严格由综合得分主导评级，彻底避免出现“90多分却显示高危”的荒谬现象
             local level="safe"
             local level_text="基线通过 · 运行合规"
-            if [ "$danger_count" -gt 0 ]; then
+            if [ "$final_score" -lt 60 ]; then
                 level="danger"
-                level_text="存在高危隐患 · 建议及时加固"
-            elif [ "$warning_count" -gt 0 ]; then
+                level_text="高危 · 存在严重安全隐患"
+            elif [ "$final_score" -lt 80 ]; then
                 level="warning"
-                if [ "$final_score" -ge 80 ]; then
-                    level_text="基本良好 · 存在加固建议"
-                else
-                    level_text="存在安全建议 · 建议适度加固"
-                fi
+                level_text="需加固 · 存在安全风险"
+            elif [ "$final_score" -lt 90 ]; then
+                level="warning"
+                level_text="基本良好 · 建议局部加固"
+            else
+                level="safe"
+                level_text="基线通过 · 运行合规"
             fi
 
             local summary="本次体检总得分 ${final_score}/100 分（${level_text}）。涵盖边界防御(得分:${score_cat_boundary})、身份凭据(得分:${score_cat_auth})、无线接入(得分:${score_cat_wireless})、系统基础(得分:${score_cat_system})四大分类，共检测发现 ${danger_count} 项高危隐患、${warning_count} 项加固建议、${pass_count} 项通过基线。"

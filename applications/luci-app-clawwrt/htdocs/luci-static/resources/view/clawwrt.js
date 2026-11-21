@@ -6976,12 +6976,14 @@ return view.extend({
 
                         if (sec.level === 'danger') {
                             if (v1) v1.innerHTML = `<span style="color: #dc2626; font-weight: 700;">⚠️ ${sec.score}/100 分 · 高危隐患</span>`;
-                            if (v2) v2.innerText = `WAN暴露/风险 ${sec.danger_count} 项 · 点击排查`;
+                            if (v2) v2.innerText = `发现高危风险 · 点击排查`;
                             if (pillSec) pillSec.innerHTML = `<span style="color: #dc2626; font-weight: 600;">⚠️ ${sec.score}/100分 · 高危</span>`;
                         } else if (sec.level === 'warning') {
-                            if (v1) v1.innerHTML = `<span style="color: #d97706; font-weight: 700;">⚠️ ${sec.score}/100 分 · 建议加固</span>`;
-                            if (v2) v2.innerText = `发现 ${sec.warning_count} 项建议 · 点击排查`;
-                            if (pillSec) pillSec.innerHTML = `<span style="color: #d97706; font-weight: 600;">⚠️ ${sec.score}/100分 · 需加固</span>`;
+                            const subText = (sec.score >= 80) ? '基本良好' : '建议加固';
+                            const pillText = (sec.score >= 80) ? '良好' : '需加固';
+                            if (v1) v1.innerHTML = `<span style="color: #d97706; font-weight: 700;">⚠️ ${sec.score}/100 分 · ${subText}</span>`;
+                            if (v2) v2.innerText = `加固建议 ${sec.warning_count} 项 · 点击排查`;
+                            if (pillSec) pillSec.innerHTML = `<span style="color: #d97706; font-weight: 600;">⚠️ ${sec.score}/100分 · ${pillText}</span>`;
                         } else {
                             if (v1) v1.innerHTML = `<span style="color: #16a34a; font-weight: 700;">🟢 ${sec.score}/100 分 · 基线通过</span>`;
                             if (v2) v2.innerText = '核心基线全达标 · 点击体检';
