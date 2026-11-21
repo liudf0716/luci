@@ -35,8 +35,7 @@
                     "get_acceleration_status",
                     "get_temperature",
                     "get_security_check",
-                    "manage_wan_access",
-                    "apply_security_hardening"
+                    "manage_wan_access"
                 ]
             },
             "uci": [
@@ -81,7 +80,8 @@
                     "manage_portal_whitelist",
                     "manage_penetration_proxy",
                     "manage_xkcptun_tunnel",
-                    "manage_wan_access"
+                    "manage_wan_access",
+                    "apply_security_hardening"
                 ]
             },
             "uci": [

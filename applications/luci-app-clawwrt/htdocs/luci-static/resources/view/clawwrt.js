@@ -3544,24 +3544,31 @@ return view.extend({
 
             // 1.1 Category Weighted Score Badges (四大维度加权评分明细)
             const cats = res.categories || {};
+            function getCategoryColor(score) {
+                const s = (score !== undefined && score !== null) ? score : 100;
+                if (s >= 90) return '#16a34a'; // 绿色 (基线通过)
+                if (s >= 80) return '#22c55e'; // 浅绿 (基本良好)
+                if (s >= 60) return '#d97706'; // 橙黄 (需加固)
+                return '#dc2626';             // 红色 (高危)
+            }
             const catRow = E('div', {
                 'style': 'display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 16px;'
             }, [
                 E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 6px; padding: 6px 10px; text-align: center;' }, [
                     E('div', { 'style': 'font-size: 11px; color: var(--cw-text-muted); margin-bottom: 2px;' }, '🛡️ 边界防御 (35%)'),
-                    E('div', { 'style': `font-size: 15px; font-weight: 800; font-family: monospace; color: ${(cats.boundary ?? 100) >= 85 ? '#16a34a' : ((cats.boundary ?? 100) >= 60 ? '#d97706' : '#dc2626')};` }, `${cats.boundary ?? 100}分`)
+                    E('div', { 'style': `font-size: 15px; font-weight: 800; font-family: monospace; color: ${getCategoryColor(cats.boundary)};` }, `${cats.boundary ?? 100}分`)
                 ]),
                 E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 6px; padding: 6px 10px; text-align: center;' }, [
                     E('div', { 'style': 'font-size: 11px; color: var(--cw-text-muted); margin-bottom: 2px;' }, '🔑 身份凭据 (30%)'),
-                    E('div', { 'style': `font-size: 15px; font-weight: 800; font-family: monospace; color: ${(cats.auth ?? 100) >= 85 ? '#16a34a' : ((cats.auth ?? 100) >= 60 ? '#d97706' : '#dc2626')};` }, `${cats.auth ?? 100}分`)
+                    E('div', { 'style': `font-size: 15px; font-weight: 800; font-family: monospace; color: ${getCategoryColor(cats.auth)};` }, `${cats.auth ?? 100}分`)
                 ]),
                 E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 6px; padding: 6px 10px; text-align: center;' }, [
                     E('div', { 'style': 'font-size: 11px; color: var(--cw-text-muted); margin-bottom: 2px;' }, '📶 无线接入 (20%)'),
-                    E('div', { 'style': `font-size: 15px; font-weight: 800; font-family: monospace; color: ${(cats.wireless ?? 100) >= 85 ? '#16a34a' : ((cats.wireless ?? 100) >= 60 ? '#d97706' : '#dc2626')};` }, `${cats.wireless ?? 100}分`)
+                    E('div', { 'style': `font-size: 15px; font-weight: 800; font-family: monospace; color: ${getCategoryColor(cats.wireless)};` }, `${cats.wireless ?? 100}分`)
                 ]),
                 E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 6px; padding: 6px 10px; text-align: center;' }, [
                     E('div', { 'style': 'font-size: 11px; color: var(--cw-text-muted); margin-bottom: 2px;' }, '⚙️ 系统基础 (15%)'),
-                    E('div', { 'style': `font-size: 15px; font-weight: 800; font-family: monospace; color: ${(cats.system ?? 100) >= 85 ? '#16a34a' : ((cats.system ?? 100) >= 60 ? '#d97706' : '#dc2626')};` }, `${cats.system ?? 100}分`)
+                    E('div', { 'style': `font-size: 15px; font-weight: 800; font-family: monospace; color: ${getCategoryColor(cats.system)};` }, `${cats.system ?? 100}分`)
                 ])
             ]);
 
@@ -3694,15 +3701,24 @@ return view.extend({
                     'title': '自动关闭WAN管理端口(22/80/443)、开启强制HTTPS跳转、开启DNS防跨站重绑定保护',
                     'click': function(ev) {
                         const btn = ev.target;
+                        if (!confirm('确定执行一键安全基线加固吗？\n\n将自动执行以下 3 项安全操作：\n1. 防火墙关闭 WAN 侧 22/80/443 远程管理端口（阻断公网扫描与爆破）\n2. Web 管理界面开启强制 HTTPS 加密跳转\n3. DNS 开启跨站防重绑定保护 (rebind_protection)\n\n⚠️ 风险提示：若您当前正通过外网 WAN 远程访问本路由器控制台，关闭外网端口将导致当前远程连接断开！')) {
+                            return;
+                        }
                         btn.disabled = true;
                         btn.innerText = '⏳ 正在执行一键加固...';
                         callApplySecurityHardening().then(res => {
-                            appendMessage('assistant', `🛡️ **已成功执行安全基线一键加固**：\n• 已关闭 WAN 侧远程管理端口（SSH 22 / HTTP 80 / HTTPS 443）；\n• 已启用 Web 管理界面强制 HTTPS 加密跳转；\n• 已开启 DNS 局部防跨站重绑定保护。\n\n*(安全红线保障：未自动禁用 SSH 密码登录以防锁死，未修改 root 或 Wi-Fi 密码。)*`);
-                            return callGetSecurityCheck();
-                        }).then(newCheck => {
-                            card.remove();
-                            appendSecurityCheckCard(newCheck);
-                            refreshMetrics(false);
+                            if (!res || !res.success) {
+                                btn.disabled = false;
+                                btn.innerText = '🛡️ 一键加固安全基线';
+                                appendMessage('assistant', `❌ **安全基线加固执行失败**：${(res && res.message) || '配置写入失败，请检查系统存储状态。'}`);
+                                return;
+                            }
+                            appendMessage('assistant', `🛡️ **已成功执行安全基线一键加固**：\n${res.message}\n\n*(安全红线保障：未自动禁用 SSH 密码登录以防锁死，未修改 root 或 Wi-Fi 密码。)*`);
+                            return callGetSecurityCheck().then(newCheck => {
+                                card.remove();
+                                appendSecurityCheckCard(newCheck);
+                                refreshMetrics(false);
+                            });
                         }).catch(err => {
                             btn.disabled = false;
                             btn.innerText = '❌ 加固失败: ' + err.message;
