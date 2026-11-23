@@ -18,31 +18,31 @@ msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:82
 msgid "By default, this value is \"\"."
-msgstr "Som standard är värdet ””."
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:71
 msgid "By default, this value is \"0.0.0.0\"."
-msgstr "Som standard är värdet ”0.0.0.0”."
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:97
 msgid "By default, this value is \"Info\"."
-msgstr "Som standard är värdet ”Info”."
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:129
 msgid "By default, this value is \"tcp\"."
-msgstr "Som standard är värdet ”tcp”."
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:76
 msgid "By default, this value is 7000."
-msgstr "Som standard är värdet 7000."
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:58
 msgid "Collecting data ..."
-msgstr "Samlar in data …"
+msgstr "Samlar in data ..."
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:66
 msgid "Common Settings"
-msgstr "Gemensamma inställningar"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:103
 msgid "Critical"
@@ -50,7 +50,7 @@ msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:154
 msgid "Custom domains"
-msgstr "Anpassade domäner"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:98
 msgid "Debug"
@@ -58,11 +58,11 @@ msgstr "Avlusa"
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:90
 msgid "Disabled xfrpc service"
-msgstr "Inaktiverad xfrpc-tjänst"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:105
 msgid "Emergency"
-msgstr "Nödsituation"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:102
 msgid "Error"
@@ -74,15 +74,15 @@ msgstr "Generella inställningar"
 
 #: applications/luci-app-xfrpc/root/usr/share/rpcd/acl.d/luci-app-xfrpc.json:3
 msgid "Grant access to LuCI app xfrpc"
-msgstr "Ge LuCI-appen xfrpc åtkomst"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:121
 msgid "HTTP Settings"
-msgstr "Inställningar för HTTP"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:147
 msgid "If remote_port is 0, frps will assign a random port for you"
-msgstr "Om remote_port är 0 tilldelar frps automatiskt en slumpmässig port"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:99
 msgid "Info"
@@ -91,7 +91,7 @@ msgstr "Info"
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:124
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:135
 msgid "Local IP"
-msgstr "Lokal IP-adress"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:125
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:140
@@ -101,12 +101,10 @@ msgstr ""
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:136
 msgid "LocalIp specifies the IP address or host name to proxy to."
 msgstr ""
-"LocalIp anger IP-adressen eller värdnamnet som proxyn ska vidarebefordra "
-"till."
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:141
 msgid "LocalPort specifies the port to proxy to."
-msgstr "LocalPort anger porten som proxyn ska vidarebefordra till."
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:94
 msgid "Log level"
@@ -118,8 +116,6 @@ msgid ""
 "\"Info\", \"Notice\", \"Warning\", \"Error\", \"Critical\", \"Alert\" and "
 "\"Emergency\"."
 msgstr ""
-"LogLevel anger den lägsta loggnivån. Giltiga värden är ”Debug”, ”Info”, "
-"”Notice”, ”Warning”, ”Error”, ”Critical”, ”Alert” och ”Emergency”."
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:32
 msgid "NOT RUNNING"
@@ -127,7 +123,7 @@ msgstr "KÖRS INTE"
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:114
 msgid "Name can not be \"common\""
-msgstr "Namnet får inte vara ”common”"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:100
 msgid "Notice"
@@ -135,20 +131,18 @@ msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:107
 msgid "Proxy Settings"
-msgstr "Inställningar för proxy"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:123
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:127
 msgid "Proxy type"
-msgstr "Typ av proxy"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:128
 msgid ""
 "ProxyType specifies the type of this proxy. Valid values include \"tcp\", "
 "\"http\", \"https\"."
 msgstr ""
-"ProxyType anger typen av proxy. Giltiga värden är bland annat ”tcp”, ”http” "
-"och ”https”."
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:30
 msgid "RUNNING"
@@ -156,34 +150,32 @@ msgstr "KÖRS"
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:146
 msgid "Remote port"
-msgstr "Fjärrport"
+msgstr ""
 
 #: applications/luci-app-xfrpc/root/usr/share/luci/menu.d/luci-app-xfrpc.json:3
 msgid "Reverse proxy"
-msgstr "Omvänd proxy"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:69
 msgid "Server address"
-msgstr "Serveradress"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:70
 msgid "Server address specifies the address of the server to connect to."
 msgstr ""
-"Serveradress anger adressen till servern som anslutningen ska göras till."
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:74
 msgid "Server port"
-msgstr "Serverport"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:75
 msgid "Server port specifies the port to connect to the server on."
 msgstr ""
-"Serverport anger porten som ska användas för anslutningen till servern."
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:67
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:85
 msgid "Startup Settings"
-msgstr "Inställningar för uppstart"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:160
 msgid "Subdomain"
@@ -191,7 +183,7 @@ msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:79
 msgid "Token"
-msgstr "Token"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:80
 msgid ""
@@ -199,9 +191,6 @@ msgid ""
 "the server. The server must have a matching token for authorization to "
 "succeed."
 msgstr ""
-"Token anger den auktoriseringstoken som används för att skapa nycklar som "
-"skickas till servern. Servern måste ha en matchande token för att "
-"auktoriseringen ska lyckas."
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:101
 msgid "Warning"
@@ -210,7 +199,7 @@ msgstr ""
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:30
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:32
 msgid "x-frp Client"
-msgstr "x-frp-klient"
+msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:42
 msgid "xfrpc"
@@ -218,4 +207,4 @@ msgstr ""
 
 #: applications/luci-app-xfrpc/htdocs/luci-static/resources/view/xfrpc.js:43
 msgid "xfrpc is a c language frp client for frps."
-msgstr "xfrpc är en FRP-klient för frps skriven i C."
+msgstr ""
