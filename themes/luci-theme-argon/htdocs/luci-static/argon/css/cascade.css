@@ -20,3 +20,12 @@ input:not(.cbi-button, [type="button"], [type="submit"], [type="reset"]){backgro
 .skip-link{position:absolute;top:-100px;left:1rem;z-index:9999;padding:.5rem 1rem;background:var(--primary, #5e72e4);color:#fff !important;border-radius:4px;text-decoration:none;transition:top .2s ease}
 .skip-link:focus{top:1rem}
 button.showSide{background:transparent;border:none;padding:0;cursor:pointer;outline:none;-webkit-appearance:none;appearance:none}
+/* Fit wireless details on narrow screens (#745) */
+@media screen and (max-width: 1152px){#view>.Dashboard #dashboard-wifi-table .td .label{display:inline-block;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}}
+#view #cbi-wireless,#view #cbi-wireless *,#wifi_assoclist_table,#wifi_assoclist_table *{overflow:visible !important;contain:none !important;clip-path:none !important}
+#view #cbi-wireless,#wifi_assoclist_table{height:auto !important;min-height:0 !important}
+.cbi-modal [data-name="_wifistat_modal"] .ifacebadge.large{max-inline-size:100%}
+.cbi-modal [data-name="_wifistat_modal"] .ifacebadge.large>small{flex:none}
+.cbi-modal [data-name="_wifistat_modal"] .ifacebadge.large>span{min-inline-size:0;overflow-wrap:anywhere}
+.cbi-modal [data-name="_wifistat_modal"] .ifacebadge.large>span .nowrap{white-space:normal}
+

@@ -1147,3 +1147,46 @@ button.showSide {
     -webkit-appearance: none;
     appearance: none;
 }
+
+// 8. Fit wireless details on narrow screens (#745)
+@media screen and (max-width: 1152px) {
+    #view > .Dashboard #dashboard-wifi-table .td .label {
+        display: inline-block;
+        max-inline-size: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+#view #cbi-wireless,
+#view #cbi-wireless *,
+#wifi_assoclist_table,
+#wifi_assoclist_table * {
+    overflow: visible !important;
+    contain: none !important;
+    clip-path: none !important;
+}
+
+#view #cbi-wireless,
+#wifi_assoclist_table {
+    height: auto !important;
+    min-height: 0 !important;
+}
+
+.cbi-modal [data-name="_wifistat_modal"] .ifacebadge.large {
+    max-inline-size: 100%;
+
+    > small {
+        flex: none;
+    }
+
+    > span {
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+
+        .nowrap {
+            white-space: normal;
+        }
+    }
+}
+
