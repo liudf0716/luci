@@ -393,6 +393,32 @@ case "$1" in
         json_add_object "get_interface_traffic"
             json_add_string "interface"
         json_close_object
+        json_add_object "get_network_overview"
+        json_close_object
+        json_add_object "apply_vlan_config"
+            json_add_string "action"
+            json_add_string "vlan_id"
+            json_add_string "name"
+            json_add_string "ports"
+            json_add_string "ipaddr"
+            json_add_string "netmask"
+            json_add_string "enable_dhcp"
+            json_add_string "zone"
+        json_close_object
+        json_add_object "apply_dhcp_static"
+            json_add_string "action"
+            json_add_string "name"
+            json_add_string "mac"
+            json_add_string "ip"
+        json_close_object
+        json_add_object "apply_port_forward"
+            json_add_string "action"
+            json_add_string "name"
+            json_add_string "proto"
+            json_add_string "src_dport"
+            json_add_string "dest_ip"
+            json_add_string "dest_port"
+        json_close_object
         json_dump
         ;;
     call)
@@ -8176,6 +8202,560 @@ print(json.stringify(res))
 EOF
         }
 
+        get_network_overview() {
+            lua << 'EOF'
+local json = require("luci.jsonc")
+local uci = require("luci.model.uci").cursor()
+
+local function run_cmd(cmd)
+    local f = io.popen(cmd)
+    if not f then return "" end
+    local out = f:read("*a") or ""
+    f:close()
+    return out
+end
+
+-- 1. Interfaces from network.interface dump
+local interfaces = {}
+local dump_raw = run_cmd("ubus call network.interface dump 2>/dev/null")
+local dump = json.parse(dump_raw)
+if dump and type(dump.interface) == "table" then
+    for _, iface in ipairs(dump.interface) do
+        if iface.interface ~= "loopback" then
+            local ipv4 = ""
+            if type(iface["ipv4-address"]) == "table" and iface["ipv4-address"][1] then
+                ipv4 = (iface["ipv4-address"][1].address or "") .. "/" .. tostring(iface["ipv4-address"][1].mask or 24)
+            end
+            local gw = ""
+            if type(iface.route) == "table" then
+                for _, r in ipairs(iface.route) do
+                    if r.target == "0.0.0.0" and r.nexthop then
+                        gw = r.nexthop
+                        break
+                    end
+                end
+            end
+            local dns = ""
+            if type(iface["dns-server"]) == "table" and #iface["dns-server"] > 0 then
+                dns = table.concat(iface["dns-server"], ", ")
+            end
+            table.insert(interfaces, {
+                name = iface.interface or "",
+                up = iface.up == true,
+                proto = iface.proto or "",
+                device = iface.l3_device or iface.device or "",
+                ipv4 = ipv4,
+                gateway = gw,
+                dns = dns,
+                uptime = iface.uptime or 0
+            })
+        end
+    end
+end
+
+-- 2. Bridge ports & DSA bridge-vlans
+local bridge_ports = {}
+local vlan_filtering = false
+uci:foreach("network", "device", function(s)
+    if s.name == "br-lan" and type(s.ports) == "table" then
+        for _, p in ipairs(s.ports) do
+            table.insert(bridge_ports, p)
+        end
+        if s.vlan_filtering == "1" then
+            vlan_filtering = true
+        end
+    end
+end)
+
+local iface_by_dev = {}
+uci:foreach("network", "interface", function(s)
+    if s.device then
+        iface_by_dev[s.device] = {
+            name = s[".name"],
+            ipaddr = s.ipaddr or "",
+            netmask = s.netmask or ""
+        }
+    end
+end)
+
+local vlans = {}
+uci:foreach("network", "bridge-vlan", function(s)
+    local vid = tonumber(s.vlan) or 0
+    local dev = (s.device or "br-lan") .. "." .. tostring(vid)
+    local ports_list = {}
+    if type(s.ports) == "table" then
+        ports_list = s.ports
+    elseif type(s.ports) == "string" then
+        table.insert(ports_list, s.ports)
+    end
+    local mapped = iface_by_dev[dev] or {}
+    table.insert(vlans, {
+        section = s[".name"],
+        vlan = vid,
+        device = dev,
+        ports = ports_list,
+        interface = mapped.name or "",
+        ipaddr = mapped.ipaddr or "",
+        netmask = mapped.netmask or ""
+    })
+end)
+
+-- 3. DHCP Leases & Static Hosts
+local dhcp_leases = {}
+local lf = io.open("/tmp/dhcp.leases", "r")
+if lf then
+    for line in lf:lines() do
+        local exp, mac, ip, host = line:match("^(%S+)%s+(%S+)%s+(%S+)%s+(%S+)")
+        if mac and ip then
+            table.insert(dhcp_leases, {
+                ip = ip,
+                mac = mac,
+                hostname = (host and host ~= "*") and host or "(未知)",
+                expires = tonumber(exp) or 0
+            })
+        end
+    end
+    lf:close()
+end
+
+local static_hosts = {}
+uci:foreach("dhcp", "host", function(s)
+    table.insert(static_hosts, {
+        section = s[".name"],
+        name = s.name or "",
+        mac = s.mac or "",
+        ip = s.ip or ""
+    })
+end)
+
+-- 4. Firewall Port Forwards
+local port_forwards = {}
+uci:foreach("firewall", "redirect", function(s)
+    if (s.target or "DNAT") == "DNAT" then
+        table.insert(port_forwards, {
+            section = s[".name"],
+            name = s.name or s[".name"],
+            proto = s.proto or "tcp udp",
+            src_dport = s.src_dport or "",
+            dest_ip = s.dest_ip or "",
+            dest_port = s.dest_port or s.src_dport or "",
+            enabled = (s.enabled ~= "0")
+        })
+    end
+end)
+
+-- 5. IPv4 Routes
+local routes = {}
+local r_raw = run_cmd("ip -4 route show 2>/dev/null | head -n 20")
+for line in r_raw:gmatch("[^\r\n]+") do
+    local dst = line:match("^(%S+)")
+    local via = line:match("via%s+(%S+)") or ""
+    local dev = line:match("dev%s+(%S+)") or ""
+    local proto = line:match("proto%s+(%S+)") or ""
+    if dst then
+        table.insert(routes, { dst = dst, via = via, dev = dev, proto = proto })
+    end
+end
+
+print(json.stringify({
+    result = {
+        vlan_filtering = vlan_filtering,
+        bridge_ports = bridge_ports,
+        interfaces = interfaces,
+        vlans = vlans,
+        dhcp_leases = dhcp_leases,
+        static_hosts = static_hosts,
+        port_forwards = port_forwards,
+        routes = routes
+    }
+}))
+EOF
+        }
+
+        apply_vlan_config() {
+            local input action vlan_id name ports ipaddr netmask enable_dhcp zone
+            read -r input
+            json_load "$input" 2>/dev/null
+            json_get_var action "action"
+            json_get_var vlan_id "vlan_id"
+            json_get_var name "name"
+            json_get_var ports "ports"
+            json_get_var ipaddr "ipaddr"
+            json_get_var netmask "netmask"
+            json_get_var enable_dhcp "enable_dhcp"
+            json_get_var zone "zone"
+
+            lua - "$action" "$vlan_id" "$name" "$ports" "$ipaddr" "$netmask" "$enable_dhcp" "$zone" << 'EOF'
+local json = require("luci.jsonc")
+local uci = require("luci.model.uci").cursor()
+
+local action = arg[1] or "create"
+local vid = tonumber(arg[2])
+local ifname = arg[3]
+local ports_str = arg[4] or ""
+local ipaddr = arg[5] or ""
+local netmask = (arg[6] and arg[6] ~= "") and arg[6] or "255.255.255.0"
+local enable_dhcp = (arg[7] ~= "0" and arg[7] ~= "false")
+local zone_mode = (arg[8] == "isolated") and "isolated" or "lan"
+
+local function fail(msg)
+    print(json.stringify({ result = { success = false, message = msg } }))
+    os.exit(0)
+end
+
+if not vid or vid < 2 or vid > 4094 then
+    fail("VLAN ID 必须在 2 ~ 4094 之间（VLAN 1 保留给默认管理网段）。")
+end
+
+if not ifname or ifname == "" then
+    ifname = "vlan" .. tostring(vid)
+end
+if not ifname:match("^[a-zA-Z][a-zA-Z0-9_]*$") or #ifname > 15 then
+    fail("接口名称格式不合法（仅支持字母数字下划线，不超过 15 字符）。")
+end
+
+if action == "delete" then
+    uci:delete("network", ifname)
+    uci:foreach("network", "bridge-vlan", function(s)
+        if tonumber(s.vlan) == vid then
+            uci:delete("network", s[".name"])
+        end
+    end)
+    uci:delete("dhcp", ifname)
+    uci:foreach("firewall", "zone", function(s)
+        if type(s.network) == "table" then
+            local kept = {}
+            for _, n in ipairs(s.network) do
+                if n ~= ifname then table.insert(kept, n) end
+            end
+            if #kept == 0 and s.name == ifname then
+                uci:delete("firewall", s[".name"])
+            elseif #kept ~= #s.network then
+                uci:set_list("firewall", s[".name"], "network", kept)
+            end
+        end
+    end)
+    uci:foreach("firewall", "forwarding", function(s)
+        if s.src == ifname or s.dest == ifname then
+            uci:delete("firewall", s[".name"])
+        end
+    end)
+    uci:commit("network")
+    uci:commit("dhcp")
+    uci:commit("firewall")
+    os.execute("(/etc/init.d/network reload; /etc/init.d/firewall reload; /etc/init.d/dnsmasq restart) >/dev/null 2>&1 &")
+    print(json.stringify({
+        result = {
+            success = true,
+            message = string.format("已删除 VLAN %d (%s) 及关联接口、DHCP 与防火墙规则。", vid, ifname)
+        }
+    }))
+    os.exit(0)
+end
+
+-- Validate ports
+local parsed_ports = {}
+local untagged_ports = {}
+for p in ports_str:gmatch("[^,%s]+") do
+    local pname, pmode = p:match("^([a-zA-Z0-9]+):?([tu]?)$")
+    if not pname then
+        fail("端口格式错误: " .. p .. "（示例: lan3:u 或 lan2:t,lan3:u）")
+    end
+    if pmode == "t" then
+        table.insert(parsed_ports, pname .. ":t")
+    else
+        table.insert(parsed_ports, pname .. ":u*")
+        untagged_ports[pname] = true
+    end
+end
+if #parsed_ports == 0 then
+    fail("请至少指定一个交换机端口（如 lan3:u）。")
+end
+
+if ipaddr == "" then
+    local third = (vid ~= 8 and vid <= 250) and vid or ((vid % 240) + 10)
+    ipaddr = string.format("192.168.%d.1", third)
+end
+if not ipaddr:match("^%d+%.%d+%.%d+%.%d+$") then
+    fail("IP 地址格式不合法: " .. ipaddr)
+end
+
+-- Ensure br-lan has vlan_filtering=1 and VLAN 1 exists so default LAN never drops
+local br_sec = nil
+local br_ports = {}
+uci:foreach("network", "device", function(s)
+    if s.name == "br-lan" then
+        br_sec = s[".name"]
+        if type(s.ports) == "table" then br_ports = s.ports end
+    end
+end)
+if not br_sec then
+    fail("未找到 br-lan 网桥设备，无法创建 DSA VLAN。")
+end
+uci:set("network", br_sec, "vlan_filtering", "1")
+
+local has_vlan1 = false
+uci:foreach("network", "bridge-vlan", function(s)
+    if tonumber(s.vlan) == 1 then has_vlan1 = true end
+end)
+if not has_vlan1 then
+    local v1_ports = {}
+    for _, bp in ipairs(br_ports) do
+        if not untagged_ports[bp] then
+            table.insert(v1_ports, bp .. ":u*")
+        end
+    end
+    local v1_sec = uci:add("network", "bridge-vlan")
+    uci:set("network", v1_sec, "device", "br-lan")
+    uci:set("network", v1_sec, "vlan", "1")
+    uci:set_list("network", v1_sec, "ports", v1_ports)
+    if uci:get("network", "lan", "device") == "br-lan" then
+        uci:set("network", "lan", "device", "br-lan.1")
+    end
+end
+
+-- Create or update target bridge-vlan
+local target_bv = nil
+uci:foreach("network", "bridge-vlan", function(s)
+    if tonumber(s.vlan) == vid then target_bv = s[".name"] end
+end)
+if not target_bv then
+    target_bv = uci:add("network", "bridge-vlan")
+end
+uci:set("network", target_bv, "device", "br-lan")
+uci:set("network", target_bv, "vlan", tostring(vid))
+uci:set_list("network", target_bv, "ports", parsed_ports)
+
+-- Create interface
+uci:section("network", "interface", ifname, {
+    device = "br-lan." .. tostring(vid),
+    proto = "static",
+    ipaddr = ipaddr,
+    netmask = netmask
+})
+
+-- Create DHCP pool if requested
+if enable_dhcp then
+    uci:section("dhcp", "dhcp", ifname, {
+        interface = ifname,
+        start = "100",
+        limit = "150",
+        leasetime = "12h"
+    })
+end
+
+-- Configure firewall zone
+if zone_mode == "lan" then
+    uci:foreach("firewall", "zone", function(s)
+        if s.name == "lan" then
+            local nets = type(s.network) == "table" and s.network or {}
+            local found = false
+            for _, n in ipairs(nets) do
+                if n == ifname then found = true end
+            end
+            if not found then
+                table.insert(nets, ifname)
+                uci:set_list("firewall", s[".name"], "network", nets)
+            end
+        end
+    end)
+else
+    local zsec = nil
+    uci:foreach("firewall", "zone", function(s)
+        if s.name == ifname then zsec = s[".name"] end
+    end)
+    if not zsec then zsec = uci:add("firewall", "zone") end
+    uci:set("firewall", zsec, "name", ifname)
+    uci:set("firewall", zsec, "input", "ACCEPT")
+    uci:set("firewall", zsec, "output", "ACCEPT")
+    uci:set("firewall", zsec, "forward", "REJECT")
+    uci:set_list("firewall", zsec, "network", { ifname })
+
+    local has_fwd = false
+    uci:foreach("firewall", "forwarding", function(s)
+        if s.src == ifname and s.dest == "wan" then has_fwd = true end
+    end)
+    if not has_fwd then
+        local fsec = uci:add("firewall", "forwarding")
+        uci:set("firewall", fsec, "src", ifname)
+        uci:set("firewall", fsec, "dest", "wan")
+    end
+end
+
+uci:commit("network")
+uci:commit("dhcp")
+uci:commit("firewall")
+os.execute("(/etc/init.d/network reload; /etc/init.d/firewall reload; /etc/init.d/dnsmasq restart) >/dev/null 2>&1 &")
+
+print(json.stringify({
+    result = {
+        success = true,
+        vlan_id = vid,
+        interface = ifname,
+        device = "br-lan." .. tostring(vid),
+        ipaddr = ipaddr,
+        zone = zone_mode,
+        message = string.format("已创建并生效 VLAN %d (%s / br-lan.%d)，网关 IP: %s，端口: %s。", vid, ifname, vid, ipaddr, table.concat(parsed_ports, ", "))
+    }
+}))
+EOF
+        }
+
+        apply_dhcp_static() {
+            local input action name mac ip
+            read -r input
+            json_load "$input" 2>/dev/null
+            json_get_var action "action"
+            json_get_var name "name"
+            json_get_var mac "mac"
+            json_get_var ip "ip"
+
+            lua - "$action" "$name" "$mac" "$ip" << 'EOF'
+local json = require("luci.jsonc")
+local uci = require("luci.model.uci").cursor()
+
+local action = arg[1] or "add"
+local name = arg[2] or ""
+local mac = (arg[3] or ""):lower()
+local ip = arg[4] or ""
+
+local function fail(msg)
+    print(json.stringify({ result = { success = false, message = msg } }))
+    os.exit(0)
+end
+
+if action == "delete" then
+    local removed = 0
+    uci:foreach("dhcp", "host", function(s)
+        local smac = (s.mac or ""):lower()
+        if (mac ~= "" and smac == mac) or (ip ~= "" and s.ip == ip) or (name ~= "" and s.name == name) then
+            uci:delete("dhcp", s[".name"])
+            removed = removed + 1
+        end
+    end)
+    uci:commit("dhcp")
+    os.execute("/etc/init.d/dnsmasq restart >/dev/null 2>&1 &")
+    print(json.stringify({
+        result = {
+            success = true,
+            message = removed > 0 and ("已移除 " .. removed .. " 条静态 DHCP 绑定。") or "未找到匹配的静态 DHCP 绑定记录。"
+        }
+    }))
+    os.exit(0)
+end
+
+if not mac:match("^%x%x:%x%x:%x%x:%x%x:%x%x:%x%x$") then
+    fail("MAC 地址格式错误（示例: aa:bb:cc:dd:ee:ff）。")
+end
+if not ip:match("^%d+%.%d+%.%d+%.%d+$") then
+    fail("IPv4 地址格式错误。")
+end
+if name == "" then name = "host_" .. mac:gsub(":", "") end
+
+local sec = nil
+uci:foreach("dhcp", "host", function(s)
+    if (s.mac or ""):lower() == mac then sec = s[".name"] end
+end)
+if not sec then sec = uci:add("dhcp", "host") end
+uci:set("dhcp", sec, "name", name)
+uci:set("dhcp", sec, "mac", mac)
+uci:set("dhcp", sec, "ip", ip)
+uci:commit("dhcp")
+os.execute("/etc/init.d/dnsmasq restart >/dev/null 2>&1 &")
+
+print(json.stringify({
+    result = {
+        success = true,
+        message = string.format("已为设备 %s (%s) 绑定固定内网 IP: %s。", name, mac, ip)
+    }
+}))
+EOF
+        }
+
+        apply_port_forward() {
+            local input action name proto src_dport dest_ip dest_port
+            read -r input
+            json_load "$input" 2>/dev/null
+            json_get_var action "action"
+            json_get_var name "name"
+            json_get_var proto "proto"
+            json_get_var src_dport "src_dport"
+            json_get_var dest_ip "dest_ip"
+            json_get_var dest_port "dest_port"
+
+            lua - "$action" "$name" "$proto" "$src_dport" "$dest_ip" "$dest_port" << 'EOF'
+local json = require("luci.jsonc")
+local uci = require("luci.model.uci").cursor()
+
+local action = arg[1] or "add"
+local name = arg[2] or ""
+local proto = (arg[3] and arg[3] ~= "") and arg[3] or "tcp udp"
+local src_dport = tonumber(arg[4])
+local dest_ip = arg[5] or ""
+local dest_port = tonumber(arg[6]) or src_dport
+
+local function fail(msg)
+    print(json.stringify({ result = { success = false, message = msg } }))
+    os.exit(0)
+end
+
+if action == "delete" then
+    local removed = 0
+    uci:foreach("firewall", "redirect", function(s)
+        if (name ~= "" and s.name == name) or (src_dport and tonumber(s.src_dport) == src_dport) then
+            uci:delete("firewall", s[".name"])
+            removed = removed + 1
+        end
+    end)
+    uci:commit("firewall")
+    os.execute("/etc/init.d/firewall reload >/dev/null 2>&1 &")
+    print(json.stringify({
+        result = {
+            success = true,
+            message = removed > 0 and ("已删除 " .. removed .. " 条端口转发规则。") or "未找到匹配的端口转发规则。"
+        }
+    }))
+    os.exit(0)
+end
+
+if not src_dport or src_dport < 1 or src_dport > 65535 then
+    fail("外部端口必须在 1 ~ 65535 之间。")
+end
+if not dest_port or dest_port < 1 or dest_port > 65535 then
+    fail("内部目标端口必须在 1 ~ 65535 之间。")
+end
+if not dest_ip:match("^%d+%.%d+%.%d+%.%d+$") then
+    fail("目标内网 IP 地址格式不合法。")
+end
+if proto ~= "tcp" and proto ~= "udp" and proto ~= "tcp udp" then
+    proto = "tcp udp"
+end
+if name == "" then
+    name = "fwd_" .. tostring(src_dport)
+end
+
+local sec = uci:add("firewall", "redirect")
+uci:set("firewall", sec, "name", name)
+uci:set("firewall", sec, "src", "wan")
+uci:set("firewall", sec, "dest", "lan")
+uci:set("firewall", sec, "proto", proto)
+uci:set("firewall", sec, "src_dport", tostring(src_dport))
+uci:set("firewall", sec, "dest_ip", dest_ip)
+uci:set("firewall", sec, "dest_port", tostring(dest_port))
+uci:set("firewall", sec, "target", "DNAT")
+uci:set("firewall", sec, "enabled", "1")
+uci:commit("firewall")
+os.execute("/etc/init.d/firewall reload >/dev/null 2>&1 &")
+
+print(json.stringify({
+    result = {
+        success = true,
+        message = string.format("已添加端口转发规则 [%s]：WAN:%d (%s) -> %s:%d。", name, src_dport, proto, dest_ip, dest_port)
+    }
+}))
+EOF
+        }
+
         case "$2" in
             get_status) get_status ;;
             get_wan_mac) get_wan_mac ;;
@@ -8233,6 +8813,10 @@ EOF
             manage_wan_access) manage_wan_access ;;
             apply_security_hardening) apply_security_hardening ;;
             get_interface_traffic) get_interface_traffic ;;
+            get_network_overview) get_network_overview ;;
+            apply_vlan_config) apply_vlan_config ;;
+            apply_dhcp_static) apply_dhcp_static ;;
+            apply_port_forward) apply_port_forward ;;
         esac
         ;;
 esac

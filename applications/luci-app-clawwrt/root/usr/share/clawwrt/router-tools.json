@@ -1301,5 +1301,145 @@
         ]
       }
     }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_network_overview",
+      "description": "获取路由器有线网络、三层接口、DSA VLAN (bridge-vlan)、DHCP 租约与静态 IP 绑定、防火墙端口转发规则及 IPv4 路由表的完整状态概览。当用户查看接口 IP/网关/DNS、查看 VLAN 划分、查看 DHCP 租约或端口转发列表时调用",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "propose_vlan_config",
+      "description": "在 OpenWrt DSA 网桥 (br-lan) 上创建或删除 VLAN（含端口 Tagged/Untagged 绑定、独立子网接口、DHCP 地址池及防火墙隔离策略）。会在界面渲染确认卡片等待用户授权",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["create", "delete"],
+            "description": "操作类型：create 创建/更新 VLAN，delete 删除 VLAN"
+          },
+          "vlan_id": {
+            "type": "string",
+            "description": "VLAN ID（2~4094，如 10、20、100）"
+          },
+          "name": {
+            "type": "string",
+            "description": "可选，逻辑接口名，如 vlan10、iot（默认 vlan<vlan_id>）"
+          },
+          "ports": {
+            "type": "string",
+            "description": "交换机端口列表，如 \"lan3:u\"（untagged 接入）或 \"lan2:t,lan3:u\"（t=tagged, u=untagged）"
+          },
+          "ipaddr": {
+            "type": "string",
+            "description": "可选，VLAN 网关 IP，如 192.168.10.1"
+          },
+          "netmask": {
+            "type": "string",
+            "description": "可选，子网掩码，默认 255.255.255.0"
+          },
+          "enable_dhcp": {
+            "type": "string",
+            "enum": ["1", "0"],
+            "description": "是否自动开启该 VLAN 网段的 DHCP 服务，默认 1"
+          },
+          "zone": {
+            "type": "string",
+            "enum": ["lan", "isolated"],
+            "description": "防火墙策略：lan（与主网互通）或 isolated（仅允许访问外网，与主 LAN 隔离）"
+          },
+          "explanation": {
+            "type": "string",
+            "description": "向用户通俗解释本次 VLAN 配置方案及影响"
+          }
+        },
+        "required": ["action", "vlan_id", "explanation"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "propose_dhcp_static",
+      "description": "添加或删除 DHCP 静态 IP 地址绑定（MAC 与固定内网 IP 映射）。会在界面渲染确认卡片等待用户授权",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["add", "delete"],
+            "description": "操作类型：add 添加/更新绑定，delete 删除绑定"
+          },
+          "name": {
+            "type": "string",
+            "description": "设备名称（如 nas、printer）"
+          },
+          "mac": {
+            "type": "string",
+            "description": "设备 MAC 地址（如 aa:bb:cc:dd:ee:ff）"
+          },
+          "ip": {
+            "type": "string",
+            "description": "分配的固定内网 IPv4 地址（如 192.168.8.50）"
+          },
+          "explanation": {
+            "type": "string",
+            "description": "操作说明"
+          }
+        },
+        "required": ["action", "explanation"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "propose_port_forward",
+      "description": "添加或删除防火墙端口转发规则（WAN 端口 DNAT 映射到内网主机端口）。会在界面渲染确认卡片等待用户授权",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["add", "delete"],
+            "description": "操作类型：add 新增转发，delete 删除转发"
+          },
+          "name": {
+            "type": "string",
+            "description": "规则名称，如 nas-web"
+          },
+          "proto": {
+            "type": "string",
+            "enum": ["tcp", "udp", "tcp udp"],
+            "description": "协议类型，默认 tcp udp"
+          },
+          "src_dport": {
+            "type": "string",
+            "description": "外部 WAN 端口（1~65535）"
+          },
+          "dest_ip": {
+            "type": "string",
+            "description": "内部目标主机 IPv4 地址"
+          },
+          "dest_port": {
+            "type": "string",
+            "description": "内部目标端口（1~65535）"
+          },
+          "explanation": {
+            "type": "string",
+            "description": "操作说明"
+          }
+        },
+        "required": ["action", "explanation"]
+      }
+    }
   }
 ]

@@ -36,7 +36,8 @@
                     "get_temperature",
                     "get_security_check",
                     "manage_wan_access",
-                    "get_interface_traffic"
+                    "get_interface_traffic",
+                    "get_network_overview"
                 ]
             },
             "uci": [
@@ -82,7 +83,10 @@
                     "manage_penetration_proxy",
                     "manage_xkcptun_tunnel",
                     "manage_wan_access",
-                    "apply_security_hardening"
+                    "apply_security_hardening",
+                    "apply_vlan_config",
+                    "apply_dhcp_static",
+                    "apply_port_forward"
                 ]
             },
             "uci": [

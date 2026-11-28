@@ -303,6 +303,33 @@ const callGetInterfaceTraffic = rpc.declare({
     expect: { '': {} }
 });
 
+const callGetNetworkOverview = rpc.declare({
+    object: 'luci.clawwrt',
+    method: 'get_network_overview',
+    expect: { result: {} }
+});
+
+const callApplyVlanConfig = rpc.declare({
+    object: 'luci.clawwrt',
+    method: 'apply_vlan_config',
+    params: [ 'action', 'vlan_id', 'name', 'ports', 'ipaddr', 'netmask', 'enable_dhcp', 'zone' ],
+    expect: { result: {} }
+});
+
+const callApplyDhcpStatic = rpc.declare({
+    object: 'luci.clawwrt',
+    method: 'apply_dhcp_static',
+    params: [ 'action', 'name', 'mac', 'ip' ],
+    expect: { result: {} }
+});
+
+const callApplyPortForward = rpc.declare({
+    object: 'luci.clawwrt',
+    method: 'apply_port_forward',
+    params: [ 'action', 'name', 'proto', 'src_dport', 'dest_ip', 'dest_port' ],
+    expect: { result: {} }
+});
+
 const callGetPenetrationStatus = rpc.declare({
     object: 'luci.clawwrt',
     method: 'get_penetration_status',
@@ -384,6 +411,74 @@ const routerTools = [
             name: 'get_security_check',
             description: '执行路由器全方位安全体检：深入检测 WAN 口管理面端口暴露（SSH 22、HTTP 80、HTTPS 443 放行状态）、SSH 认证策略（密码登录/密钥）、Web 传输安全（强制 HTTPS 跳转）、无线 Wi-Fi 弱口令与加密算法、Root 超级用户状态、DNS 防重绑定与系统沙箱隔离等核心安全维度，并在界面中生成包含综合安全评分与 WAN 远程端口开关的交互式体检诊断卡片',
             parameters: { type: 'object', properties: {} }
+        }
+    },
+    {
+        type: 'function',
+        function: {
+            name: 'get_network_overview',
+            description: '获取路由器有线网络、三层接口、DSA VLAN (bridge-vlan)、DHCP 租约与静态 IP 绑定、防火墙端口转发规则及 IPv4 路由表的完整状态概览。并在界面渲染网络全景概览卡片',
+            parameters: { type: 'object', properties: {} }
+        }
+    },
+    {
+        type: 'function',
+        function: {
+            name: 'propose_vlan_config',
+            description: '在 OpenWrt DSA 网桥 (br-lan) 上创建或删除 VLAN（含端口 Tagged/Untagged 绑定、独立子网接口、DHCP 地址池及防火墙隔离策略）。会在界面渲染确认卡片等待用户授权',
+            parameters: {
+                type: 'object',
+                properties: {
+                    action: { type: 'string', enum: ['create', 'delete'], description: 'create 创建/更新 VLAN，delete 删除 VLAN' },
+                    vlan_id: { type: 'string', description: 'VLAN ID（2~4094，如 10、20）' },
+                    name: { type: 'string', description: '可选，逻辑接口名（默认 vlan<vlan_id>）' },
+                    ports: { type: 'string', description: '交换机端口列表，如 lan3:u 或 lan2:t,lan3:u' },
+                    ipaddr: { type: 'string', description: '可选，VLAN 网关 IP，如 192.168.10.1' },
+                    netmask: { type: 'string', description: '可选，子网掩码，默认 255.255.255.0' },
+                    enable_dhcp: { type: 'string', enum: ['1', '0'], description: '是否开启 DHCP，默认 1' },
+                    zone: { type: 'string', enum: ['lan', 'isolated'], description: 'lan（互通）或 isolated（仅上网、与主网隔离）' },
+                    explanation: { type: 'string', description: '配置说明' }
+                },
+                required: ['action', 'vlan_id', 'explanation']
+            }
+        }
+    },
+    {
+        type: 'function',
+        function: {
+            name: 'propose_dhcp_static',
+            description: '添加或删除 DHCP 静态 IP 地址绑定（MAC 与固定内网 IP 映射）。会在界面渲染确认卡片等待用户授权',
+            parameters: {
+                type: 'object',
+                properties: {
+                    action: { type: 'string', enum: ['add', 'delete'], description: 'add 添加/更新绑定，delete 删除绑定' },
+                    name: { type: 'string', description: '设备名称（如 nas）' },
+                    mac: { type: 'string', description: '设备 MAC 地址' },
+                    ip: { type: 'string', description: '固定内网 IPv4 地址' },
+                    explanation: { type: 'string', description: '操作说明' }
+                },
+                required: ['action', 'explanation']
+            }
+        }
+    },
+    {
+        type: 'function',
+        function: {
+            name: 'propose_port_forward',
+            description: '添加或删除防火墙端口转发规则（WAN 端口 DNAT 映射到内网主机端口）。会在界面渲染确认卡片等待用户授权',
+            parameters: {
+                type: 'object',
+                properties: {
+                    action: { type: 'string', enum: ['add', 'delete'], description: 'add 新增转发，delete 删除转发' },
+                    name: { type: 'string', description: '规则名称' },
+                    proto: { type: 'string', enum: ['tcp', 'udp', 'tcp udp'], description: '协议类型，默认 tcp udp' },
+                    src_dport: { type: 'string', description: '外部 WAN 端口' },
+                    dest_ip: { type: 'string', description: '内部目标主机 IP' },
+                    dest_port: { type: 'string', description: '内部目标端口' },
+                    explanation: { type: 'string', description: '操作说明' }
+                },
+                required: ['action', 'explanation']
+            }
         }
     },
     {
@@ -1171,6 +1266,10 @@ function getRouterTools(mode) {
         'get_security_check',
         'manage_wan_access',
         'get_interface_traffic',
+        'get_network_overview',
+        'propose_vlan_config',
+        'propose_dhcp_static',
+        'propose_port_forward',
         'get_penetration_status',
         'manage_penetration_proxy',
         'get_router_summary',
@@ -1614,12 +1713,15 @@ return view.extend({
                         id: "network",
                         name: "🌐 网络",
                         cards: [
+                            { label: "🌐 查看接口/VLAN/DHCP/转发", query: "查看当前路由器所有网络接口 IP、DSA VLAN 划分、DHCP 静态绑定、端口转发规则和路由表" },
+                            { label: "🏷️ 创建隔离 VLAN (如 VLAN 10)", query: "帮我在 lan3 端口创建一个独立的隔离 VLAN 10（网段 192.168.10.1/24，开启 DHCP，仅允许上网与主网隔离）" },
+                            { label: "📌 给设备绑定固定内网 IP", query: "查看当前 DHCP 在线租约列表，我想给指定设备绑定一个固定不变的内网 IP（DHCP 静态分配）" },
+                            { label: "🔀 添加端口转发映射", query: "帮我新增一条防火墙端口转发规则，把外网端口映射到内网设备" },
                             { label: "📶 为什么 5G 穿墙变弱？", query: "帮我排查 5G 信号穿墙弱或搜不到的原因，并帮我优化调优" },
                             { label: "🔄 开启全屋无缝漫游", query: "我想在家里走动时 Wi-Fi 不卡不断网，帮我开启 802.11k/v/r 快速漫游" },
                             { label: "🕸️ 全屋一键 Mesh 组网", query: "我想把这台路由器作为主路由组建全屋 Mesh 网络，请帮我开启" },
                             { label: "➕ 扫描并配对子路由", query: "我想给这台主路由添加一台新的子路由器扩展信号，请帮我扫描并配对" },
-                            { label: "🔑 查看当前 WiFi 密码", query: "查看当前路由器的 WiFi 名称与密码配置" },
-                            { label: "🔧 修改 WiFi 密码", query: "帮我把 WiFi 密码修改为 12345678" }
+                            { label: "🔑 查看或修改 WiFi 密码", query: "查看当前路由器的 WiFi 名称与密码配置" }
                         ]
                     },
                     {
@@ -1707,6 +1809,10 @@ return view.extend({
                         id: "network",
                         name: "🌐 网络",
                         cards: [
+                            { label: "🌐 接口/VLAN/DHCP/路由全景", query: "查看当前路由器所有网络接口 IP、DSA VLAN 划分、DHCP 静态绑定、端口转发规则和路由表" },
+                            { label: "🏷️ 创建 DSA VLAN (bridge-vlan)", query: "帮我在 br-lan 上创建 VLAN 10（绑定 lan3:u，网关 192.168.10.1/24，开启 DHCP，策略设为 isolated 隔离）" },
+                            { label: "📌 DHCP 静态 IP 绑定", query: "查看当前 DHCP 在线租约列表，并准备为指定 MAC 绑定固定内网 IP" },
+                            { label: "🔀 防火墙端口转发 (DNAT)", query: "帮我新增一条防火墙端口转发规则，将 WAN 端口映射到内网主机" },
                             { label: "📡 2.4G/5G 射频与 DFS 体检", query: "帮我全面体检 2.4G 和 5G 无线信号与射频配置，排查是否存在 Country 00 功率锁死、DFS 雷达信道冲突、频宽错配与信道干扰，并给出满血调优建议" },
                             { label: "🔄 802.11k/v/r 与 usteer", query: "查看当前 Wi-Fi 802.11k/v/r 无缝漫游配置，帮我开启满血 15ms 快速漫游与 usteer 调度，解决房间走动断网与丢包" },
                             { label: "🕸️ 802.11s Mesh 拓扑与路由", query: "查看当前路由器的 802.11s 无线 Mesh 骨干网运行状态、回程信道、HWMP 路由跳数及已纳管的所有子节点在线状态" },
@@ -3865,6 +3971,214 @@ return view.extend({
                 }).catch(function() {});
             }, 3000);
 
+            chatWindow.appendChild(card);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function appendNetworkOverviewCard(data) {
+            const res = (data && data.result) ? data.result : (data || {});
+            const ifaces = res.interfaces || [];
+            const vlans = res.vlans || [];
+            const leases = res.dhcp_leases || [];
+            const statics = res.static_hosts || [];
+            const fwds = res.port_forwards || [];
+            const routes = res.routes || [];
+
+            const card = E('div', {
+                'class': 'network-overview-card',
+                'style': 'background: var(--cw-bg-card); border: 2px solid #0284c7; border-radius: 12px; padding: 16px 18px; margin: 12px 0; box-shadow: var(--cw-card-shadow);'
+            }, [
+                E('div', { 'style': 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--cw-border); padding-bottom: 8px; flex-wrap: wrap; gap: 8px;' }, [
+                    E('div', { 'style': 'font-weight: 700; font-size: 15px; color: var(--cw-text-main); display: flex; align-items: center; gap: 8px;' }, [
+                        E('span', {}, '🌐'),
+                        E('span', {}, '路由器网络全景概览（接口 · VLAN · DHCP · 端口转发 · 路由）')
+                    ]),
+                    E('span', { 'style': `font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; ${res.vlan_filtering ? 'background: rgba(22,163,74,0.12); color: #16a34a;' : 'background: var(--cw-bg-secondary); color: var(--cw-text-muted);'}` },
+                        `DSA VLAN 过滤: ${res.vlan_filtering ? '已开启' : '未开启'} · 网桥端口: ${(res.bridge_ports || []).join(', ') || '-'}`)
+                ]),
+                E('div', { 'style': 'display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-bottom: 12px;' }, [
+                    E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 8px; padding: 10px 12px;' }, [
+                        E('div', { 'style': 'font-size: 12px; font-weight: 700; color: #0284c7; margin-bottom: 6px;' }, `🔌 三层接口 (${ifaces.length})`),
+                        E('div', { 'style': 'display: flex; flex-direction: column; gap: 4px; font-size: 11.5px;' },
+                            ifaces.map(i => E('div', { 'style': 'display: flex; justify-content: space-between; gap: 6px;' }, [
+                                E('span', { 'style': 'font-family: monospace; font-weight: 600;' }, `${i.up ? '🟢' : '🔴'} ${i.name} (${i.proto})`),
+                                E('span', { 'style': 'font-family: monospace; color: var(--cw-text-muted);' }, i.ipv4 || i.device || '-')
+                            ])))
+                    ]),
+                    E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 8px; padding: 10px 12px;' }, [
+                        E('div', { 'style': 'font-size: 12px; font-weight: 700; color: #7c3aed; margin-bottom: 6px;' }, `🏷️ DSA VLAN 划分 (${vlans.length})`),
+                        vlans.length > 0
+                            ? E('div', { 'style': 'display: flex; flex-direction: column; gap: 4px; font-size: 11.5px;' },
+                                vlans.map(v => E('div', { 'style': 'display: flex; justify-content: space-between; gap: 6px;' }, [
+                                    E('span', { 'style': 'font-family: monospace; font-weight: 600;' }, `VLAN ${v.vlan} (${v.interface || v.device})`),
+                                    E('span', { 'style': 'font-family: monospace; color: var(--cw-text-muted);' }, `${(v.ports || []).join(', ')} · ${v.ipaddr || '-'}`)
+                                ])))
+                            : E('div', { 'style': 'font-size: 11.5px; color: var(--cw-text-muted);' }, '当前未划分额外 VLAN，br-lan 处于普通桥接模式。')
+                    ])
+                ]),
+                E('div', { 'style': 'display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px;' }, [
+                    E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 8px; padding: 10px 12px;' }, [
+                        E('div', { 'style': 'font-size: 12px; font-weight: 700; color: #059669; margin-bottom: 6px;' }, `📌 DHCP 静态绑定 (${statics.length}) · 在线租约 (${leases.length})`),
+                        statics.length > 0
+                            ? E('div', { 'style': 'display: flex; flex-direction: column; gap: 3px; font-size: 11.5px;' },
+                                statics.slice(0, 6).map(h => E('div', { 'style': 'display: flex; justify-content: space-between;' }, [
+                                    E('span', { 'style': 'font-weight: 600;' }, `${h.name || 'host'} (${h.mac})`),
+                                    E('span', { 'style': 'font-family: monospace; color: #059669;' }, h.ip)
+                                ])))
+                            : E('div', { 'style': 'font-size: 11.5px; color: var(--cw-text-muted);' }, '暂无静态 IP 绑定。')
+                    ]),
+                    E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 8px; padding: 10px 12px;' }, [
+                        E('div', { 'style': 'font-size: 12px; font-weight: 700; color: #ea580c; margin-bottom: 6px;' }, `🔀 端口转发 (${fwds.length}) · 路由 (${routes.length})`),
+                        fwds.length > 0
+                            ? E('div', { 'style': 'display: flex; flex-direction: column; gap: 3px; font-size: 11.5px;' },
+                                fwds.slice(0, 6).map(f => E('div', { 'style': 'display: flex; justify-content: space-between;' }, [
+                                    E('span', {}, `${f.enabled ? '🟢' : '⚪'} ${f.name} (${f.proto})`),
+                                    E('span', { 'style': 'font-family: monospace;' }, `:${f.src_dport} -> ${f.dest_ip}:${f.dest_port}`)
+                                ])))
+                            : E('div', { 'style': 'font-size: 11.5px; color: var(--cw-text-muted);' }, '暂无端口转发规则。')
+                    ])
+                ])
+            ]);
+            chatWindow.appendChild(card);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function appendVlanProposalCard(param) {
+            const action = param.action || 'create';
+            const vid = param.vlan_id || '10';
+            const name = param.name || ('vlan' + vid);
+            const ports = param.ports || 'lan3:u';
+            const ipaddr = param.ipaddr || '';
+            const netmask = param.netmask || '255.255.255.0';
+            const enableDhcp = param.enable_dhcp !== '0' ? '1' : '0';
+            const zone = param.zone || 'isolated';
+
+            const card = E('div', {
+                'class': 'proposal-card',
+                'style': 'background: var(--cw-bg-card); border: 2px solid #7c3aed; border-radius: 12px; padding: 16px 18px; margin: 12px 0; box-shadow: var(--cw-card-shadow);'
+            }, [
+                E('div', { 'style': 'font-weight: 700; font-size: 15px; color: #7c3aed; margin-bottom: 8px;' },
+                    action === 'delete' ? `🗑️ 确认删除 DSA VLAN ${vid} (${name})` : `🏷️ 确认创建 DSA VLAN ${vid} (${name})`),
+                E('div', { 'style': 'font-size: 13px; color: var(--cw-text-main); margin-bottom: 10px; line-height: 1.5;' },
+                    param.explanation || '将在 br-lan DSA 网桥上配置 VLAN 并自动同步接口、DHCP 与防火墙策略（已自动保留 VLAN 1 防止管理网段断连）。'),
+                action !== 'delete' ? E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 8px; padding: 10px 12px; font-size: 12px; font-family: monospace; margin-bottom: 12px;' }, [
+                    E('div', {}, `VLAN ID: ${vid} | 接口: ${name} (br-lan.${vid})`),
+                    E('div', {}, `绑定端口: ${ports} | 防火墙策略: ${zone === 'isolated' ? 'isolated (仅上网，与主LAN隔离)' : 'lan (与主网互通)'}`),
+                    E('div', {}, `网关 IP: ${ipaddr || '自动分配'} / ${netmask} | DHCP: ${enableDhcp === '1' ? '开启' : '关闭'}`)
+                ]) : '',
+                E('div', { 'style': 'display: flex; gap: 10px;' }, [
+                    E('button', {
+                        'class': 'btn cbi-button cbi-button-apply',
+                        'style': 'background: #7c3aed; color: #fff; border: none; padding: 7px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;',
+                        'click': function(ev) {
+                            const btn = ev.target;
+                            btn.disabled = true;
+                            btn.innerText = '⏳ 正在应用 VLAN 配置...';
+                            callApplyVlanConfig(action, String(vid), name, ports, ipaddr, netmask, enableDhcp, zone).then(res => {
+                                if (res && res.success) {
+                                    btn.innerText = '✅ 已生效';
+                                    btn.style.background = '#16a34a';
+                                    appendMessage('assistant', `✅ ${res.message}`);
+                                } else {
+                                    btn.disabled = false;
+                                    btn.innerText = '重试执行';
+                                    appendMessage('assistant', `❌ VLAN 配置失败：${(res && res.message) || '未知错误'}`);
+                                }
+                            }).catch(err => {
+                                btn.disabled = false;
+                                btn.innerText = '重试执行';
+                                appendMessage('assistant', `❌ VLAN 请求异常：${err.message}`);
+                            });
+                        }
+                    }, '✅ 确认并应用'),
+                    E('button', {
+                        'class': 'btn cbi-button cbi-button-reset',
+                        'style': 'background: var(--cw-bg-secondary); color: var(--cw-text-main); border: 1px solid var(--cw-border); padding: 7px 14px; border-radius: 6px; cursor: pointer;',
+                        'click': function() { card.remove(); }
+                    }, '取消')
+                ])
+            ]);
+            chatWindow.appendChild(card);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function appendDhcpStaticProposalCard(param) {
+            const action = param.action || 'add';
+            const card = E('div', {
+                'class': 'proposal-card',
+                'style': 'background: var(--cw-bg-card); border: 2px solid #059669; border-radius: 12px; padding: 16px 18px; margin: 12px 0; box-shadow: var(--cw-card-shadow);'
+            }, [
+                E('div', { 'style': 'font-weight: 700; font-size: 15px; color: #059669; margin-bottom: 8px;' },
+                    action === 'delete' ? '🗑️ 确认删除 DHCP 静态绑定' : '📌 确认添加 DHCP 静态 IP 绑定'),
+                E('div', { 'style': 'font-size: 13px; color: var(--cw-text-main); margin-bottom: 10px;' }, param.explanation || ''),
+                E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 8px; padding: 8px 12px; font-size: 12px; font-family: monospace; margin-bottom: 12px;' },
+                    `设备名: ${param.name || '-'} | MAC: ${param.mac || '-'} | 固定 IP: ${param.ip || '-'}`),
+                E('div', { 'style': 'display: flex; gap: 10px;' }, [
+                    E('button', {
+                        'class': 'btn cbi-button cbi-button-apply',
+                        'style': 'background: #059669; color: #fff; border: none; padding: 7px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;',
+                        'click': function(ev) {
+                            const btn = ev.target;
+                            btn.disabled = true;
+                            callApplyDhcpStatic(action, param.name || '', param.mac || '', param.ip || '').then(res => {
+                                if (res && res.success) {
+                                    btn.innerText = '✅ 已生效';
+                                    appendMessage('assistant', `✅ ${res.message}`);
+                                } else {
+                                    btn.disabled = false;
+                                    appendMessage('assistant', `❌ 绑定失败：${(res && res.message) || '未知错误'}`);
+                                }
+                            });
+                        }
+                    }, '✅ 确认并应用'),
+                    E('button', {
+                        'class': 'btn cbi-button cbi-button-reset',
+                        'style': 'background: var(--cw-bg-secondary); color: var(--cw-text-main); border: 1px solid var(--cw-border); padding: 7px 14px; border-radius: 6px; cursor: pointer;',
+                        'click': function() { card.remove(); }
+                    }, '取消')
+                ])
+            ]);
+            chatWindow.appendChild(card);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function appendPortForwardProposalCard(param) {
+            const action = param.action || 'add';
+            const card = E('div', {
+                'class': 'proposal-card',
+                'style': 'background: var(--cw-bg-card); border: 2px solid #ea580c; border-radius: 12px; padding: 16px 18px; margin: 12px 0; box-shadow: var(--cw-card-shadow);'
+            }, [
+                E('div', { 'style': 'font-weight: 700; font-size: 15px; color: #ea580c; margin-bottom: 8px;' },
+                    action === 'delete' ? '🗑️ 确认删除防火墙端口转发' : '🔀 确认添加防火墙端口转发 (DNAT)'),
+                E('div', { 'style': 'font-size: 13px; color: var(--cw-text-main); margin-bottom: 10px;' }, param.explanation || ''),
+                E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 8px; padding: 8px 12px; font-size: 12px; font-family: monospace; margin-bottom: 12px;' },
+                    `规则: ${param.name || '-'} | 协议: ${param.proto || 'tcp udp'} | WAN:${param.src_dport || '-'} -> ${param.dest_ip || '-'}:${param.dest_port || param.src_dport || '-'}`),
+                E('div', { 'style': 'display: flex; gap: 10px;' }, [
+                    E('button', {
+                        'class': 'btn cbi-button cbi-button-apply',
+                        'style': 'background: #ea580c; color: #fff; border: none; padding: 7px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;',
+                        'click': function(ev) {
+                            const btn = ev.target;
+                            btn.disabled = true;
+                            callApplyPortForward(action, param.name || '', param.proto || 'tcp udp', String(param.src_dport || ''), param.dest_ip || '', String(param.dest_port || '')).then(res => {
+                                if (res && res.success) {
+                                    btn.innerText = '✅ 已生效';
+                                    btn.style.background = '#16a34a';
+                                    appendMessage('assistant', `✅ ${res.message}`);
+                                } else {
+                                    btn.disabled = false;
+                                    appendMessage('assistant', `❌ 端口转发配置失败：${(res && res.message) || '未知错误'}`);
+                                }
+                            });
+                        }
+                    }, '✅ 确认并应用'),
+                    E('button', {
+                        'class': 'btn cbi-button cbi-button-reset',
+                        'style': 'background: var(--cw-bg-secondary); color: var(--cw-text-main); border: 1px solid var(--cw-border); padding: 7px 14px; border-radius: 6px; cursor: pointer;',
+                        'click': function() { card.remove(); }
+                    }, '取消')
+                ])
+            ]);
             chatWindow.appendChild(card);
             chatWindow.scrollTop = chatWindow.scrollHeight;
         }
@@ -7099,6 +7413,18 @@ return view.extend({
                             } else if (fnName === 'get_interface_traffic') {
                                 toolResult = await callGetInterfaceTraffic(fnArgs.interface || '');
                                 appendInterfaceTrafficCard(toolResult);
+                            } else if (fnName === 'get_network_overview') {
+                                toolResult = await callGetNetworkOverview();
+                                appendNetworkOverviewCard(toolResult);
+                            } else if (fnName === 'propose_vlan_config') {
+                                appendVlanProposalCard(fnArgs);
+                                toolResult = { status: 'proposed_to_user', message: 'DSA VLAN 配置确认卡片已在界面生成，等待用户点击授权执行。' };
+                            } else if (fnName === 'propose_dhcp_static') {
+                                appendDhcpStaticProposalCard(fnArgs);
+                                toolResult = { status: 'proposed_to_user', message: 'DHCP 静态 IP 绑定确认卡片已在界面生成，等待用户点击授权执行。' };
+                            } else if (fnName === 'propose_port_forward') {
+                                appendPortForwardProposalCard(fnArgs);
+                                toolResult = { status: 'proposed_to_user', message: '防火墙端口转发确认卡片已在界面生成，等待用户点击授权执行。' };
                             } else if (fnName === 'manage_wan_access') {
                                 toolResult = await callManageWanAccess(fnArgs.action || 'get', fnArgs.ssh || '', fnArgs.http || '', fnArgs.https || '');
                                 appendWanAccessCard(toolResult);
