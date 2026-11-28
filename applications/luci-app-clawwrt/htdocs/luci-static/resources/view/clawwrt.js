@@ -3209,6 +3209,17 @@ return view.extend({
                                         : `❌ ${xkcptun.udp_dns_probe === 'not_listening' ? '端口未监听' : (xkcptun.udp_unidirectional ? '单向无回包' : '探测超时')} (↑${fmtBytes(xkcptun.dns_tunnel_bytes_in)} / ↓${fmtBytes(xkcptun.dns_tunnel_bytes_out)})`)
                             ]),
                             E('div', { 'style': 'display: flex; justify-content: space-between;' }, [
+                                E('span', { 'style': 'color: var(--cw-text-muted);' }, 'TCP 加速与转发：'),
+                                E('span', { 'style': `font-weight: 600; color: ${xkcptun.tcp_unidirectional ? '#dc2626' : (xkcptun.tcp_fwd_probe === 'timeout' ? '#d97706' : '#16a34a')};` },
+                                    xkcptun.tcp_unidirectional
+                                        ? `❌ 单向无回包 (↑${fmtBytes(xkcptun.redir_tunnel_bytes_in)} / ↓0 B)`
+                                        : (xkcptun.tcp_fwd_probe === 'ok'
+                                            ? `✅ ${xkcptun.tcp_fwd_name || 'forward'}:${xkcptun.tcp_fwd_port || ''} 连通 · redir (↑${fmtBytes(xkcptun.redir_tunnel_bytes_in)} / ↓${fmtBytes(xkcptun.redir_tunnel_bytes_out)})`
+                                            : (xkcptun.tcp_fwd_probe === 'timeout'
+                                                ? `⚠️ ${xkcptun.tcp_fwd_name || 'forward'}:${xkcptun.tcp_fwd_port || ''} 超时 · redir (↑${fmtBytes(xkcptun.redir_tunnel_bytes_in)} / ↓${fmtBytes(xkcptun.redir_tunnel_bytes_out)})`
+                                                : `✅ 双向正常 (↑${fmtBytes(xkcptun.redir_tunnel_bytes_in)} / ↓${fmtBytes(xkcptun.redir_tunnel_bytes_out)})`)))
+                            ]),
+                            E('div', { 'style': 'display: flex; justify-content: space-between;' }, [
                                 E('span', { 'style': 'color: var(--cw-text-muted);' }, '隧道与活跃连接：'),
                                 E('span', { 'style': 'font-weight: 600; color: #ea580c;' }, `${xkcptun.total_tunnels || 0} 条隧道 · ${xkcptun.active_conns || 0} 个活跃并发${xkcptun.total_conns ? ' (' + xkcptun.total_conns + ' 累计)' : ''}`)
                             ]),

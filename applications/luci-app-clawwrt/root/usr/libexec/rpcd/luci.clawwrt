@@ -5787,6 +5787,50 @@ fi
                 fi
             fi
 
+            # Active TCP forward tunnel probe (e.g., web_tunnel / ssh_tunnel, max 3s)
+            local tcp_fwd_ok=0
+            local tcp_fwd_probe="none"
+            local tcp_fwd_name=""
+            local tcp_fwd_port=""
+            if [ "$xkcp_running" -eq 1 ]; then
+                for sec in $(uci -q show xkcptun | grep '=client$' | cut -d. -f2 | cut -d= -f1); do
+                    local f_en=$(uci -q get xkcptun.${sec}.enabled || echo 1)
+                    local f_proto=$(uci -q get xkcptun.${sec}.proto || echo tcp)
+                    local f_type=$(uci -q get xkcptun.${sec}.proxy_type)
+                    [ -z "$f_type" ] && { [ "$f_proto" = "udp" ] && f_type="forward" || f_type="redir"; }
+                    local f_lport=$(uci -q get xkcptun.${sec}.local_port)
+                    local f_tport=$(uci -q get xkcptun.${sec}.target_port)
+                    [ "$f_en" = "1" ] && [ "$f_proto" = "tcp" ] && [ "$f_type" = "forward" ] && [ -n "$f_lport" ] || continue
+                    if [ "$f_tport" = "80" ] || [ "$f_tport" = "8080" ] || [ "$f_tport" = "443" ]; then
+                        tcp_fwd_name="$sec"
+                        tcp_fwd_port="$f_lport"
+                        local scheme="http"
+                        [ "$f_tport" = "443" ] && scheme="https"
+                        if command -v curl >/dev/null 2>&1; then
+                            local http_code=$(curl -sk --max-time 3 -o /dev/null -w "%{http_code}" "${scheme}://127.0.0.1:${f_lport}/" 2>/dev/null)
+                            if [ -n "$http_code" ] && [ "$http_code" != "000" ]; then
+                                tcp_fwd_ok=1
+                                tcp_fwd_probe="ok"
+                            else
+                                tcp_fwd_probe="timeout"
+                            fi
+                            break
+                        fi
+                    elif [ "$f_tport" = "22" ] && command -v nc >/dev/null 2>&1; then
+                        tcp_fwd_name="$sec"
+                        tcp_fwd_port="$f_lport"
+                        local banner=$(nc -w 3 127.0.0.1 "$f_lport" </dev/null 2>/dev/null | head -c 4)
+                        if [ "$banner" = "SSH-" ]; then
+                            tcp_fwd_ok=1
+                            tcp_fwd_probe="ok"
+                        else
+                            tcp_fwd_probe="timeout"
+                        fi
+                        break
+                    fi
+                done
+            fi
+
             # 3. Log diagnostics
             local last_error=""
             local bpf_map_mismatch=0
@@ -5832,12 +5876,18 @@ fi
                 else
                     diagnosis="xkcptun UDP DNS 转发 (${dns_port}) 探测超时，无法通过 ${server_addr}:${server_port} 解析域名（入站 ${dns_t_bin:-0} B / 出站 ${dns_t_bout:-0} B），请检查 VPS 服务端运行状态、版本一致性及 ${server_port} UDP 端口放行情况。"
                 fi
+            elif [ "$tcp_unidirectional" -eq 1 ]; then
+                health="error"
+                diagnosis="检测到 TCP 加速隧道 (redir_tunnel) 有入站请求但零回包（入站 ${redir_t_bin:-0} B / 出站 0 B），请检查 VPS 服务端运行状态、版本一致性及 ${server_port} UDP 端口连通性。"
+            elif [ "$tcp_fwd_probe" = "timeout" ] && [ "${redir_t_bout:-0}" -eq 0 ] 2>/dev/null; then
+                health="error"
+                diagnosis="TCP 转发隧道 (${tcp_fwd_name}:${tcp_fwd_port}) 探测超时，且透明加速隧道暂无回包，请检查 VPS 端 xkcp_server 服务状态及端口连通性。"
             elif [ "$bpf_map_mismatch" -eq 1 ]; then
                 health="warning"
                 diagnosis="检测到 xkcptun 句柄与 BPF Map 错配，需一键自愈重建链路同步 BPF 文件描述符。"
-            elif [ "$tcp_unidirectional" -eq 1 ]; then
+            elif [ "$tcp_fwd_probe" = "timeout" ]; then
                 health="warning"
-                diagnosis="检测到 TCP 加速隧道 (redir_tunnel) 有入站请求但零回包（入站 ${redir_t_bin:-0} B / 出站 0 B），请检查 VPS 服务端连通性。"
+                diagnosis="透明加速隧道有回包，但 TCP 转发隧道 (${tcp_fwd_name}:${tcp_fwd_port}) 探测超时，请检查 VPS 端对应目标服务是否正常。"
             elif [ "$handshake_timeout" -eq 1 ]; then
                 health="warning"
                 diagnosis="检测到偶发握手超时，可能是由于国际链路抖动或 VPS 端 UDP 拥堵。"
@@ -5897,6 +5947,10 @@ fi
             json_add_boolean "listen_9086" "$listen_9086"
             json_add_boolean "udp_dns_ok" "$udp_dns_ok"
             json_add_string "udp_dns_probe" "$udp_dns_probe"
+            json_add_boolean "tcp_fwd_ok" "$tcp_fwd_ok"
+            json_add_string "tcp_fwd_probe" "$tcp_fwd_probe"
+            json_add_string "tcp_fwd_name" "$tcp_fwd_name"
+            json_add_string "tcp_fwd_port" "$tcp_fwd_port"
             json_add_boolean "udp_unidirectional" "$udp_unidirectional"
             json_add_boolean "tcp_unidirectional" "$tcp_unidirectional"
             json_add_int "dns_tunnel_total_conns" "${dns_t_conns:-0}"
@@ -5975,9 +6029,27 @@ fi
 
                 if [ "$tcp_unidirectional" -eq 1 ]; then
                     json_add_object
+                    json_add_string "type" "error"
+                    json_add_string "title" "TCP 透明加速隧道异常 (无回包)"
+                    json_add_string "desc" "redir_tunnel 入站 ${redir_t_bin:-0} B 但出站 0 B，请检查 VPS 服务端运行状态与连通性"
+                    json_close_object
+                elif [ "$tcp_fwd_probe" = "ok" ]; then
+                    json_add_object
+                    json_add_string "type" "ok"
+                    json_add_string "title" "TCP 加速转发实测正常"
+                    json_add_string "desc" "转发隧道 ${tcp_fwd_name} (127.0.0.1:${tcp_fwd_port}) 实测连通；redir_tunnel 流量 入站 ${redir_t_bin:-0} B / 出站 ${redir_t_bout:-0} B"
+                    json_close_object
+                elif [ "$tcp_fwd_probe" = "timeout" ]; then
+                    json_add_object
                     json_add_string "type" "warning"
-                    json_add_string "title" "TCP 隧道单向无回包"
-                    json_add_string "desc" "redir_tunnel 入站 ${redir_t_bin:-0} B 但出站 0 B，请检查 VPS 服务端连通性"
+                    json_add_string "title" "TCP 转发隧道探测超时"
+                    json_add_string "desc" "转发隧道 ${tcp_fwd_name} (127.0.0.1:${tcp_fwd_port}) 未响应；redir_tunnel 流量 入站 ${redir_t_bin:-0} B / 出站 ${redir_t_bout:-0} B"
+                    json_close_object
+                elif [ "${redir_t_bout:-0}" -gt 0 ] 2>/dev/null; then
+                    json_add_object
+                    json_add_string "type" "ok"
+                    json_add_string "title" "TCP 透明加速隧道正常"
+                    json_add_string "desc" "redir_tunnel 双向转发正常 (入站 ${redir_t_bin:-0} B / 出站 ${redir_t_bout:-0} B)"
                     json_close_object
                 fi
             else
