@@ -37,7 +37,8 @@
                     "get_security_check",
                     "manage_wan_access",
                     "get_interface_traffic",
-                    "get_network_overview"
+                    "get_network_overview",
+                    "list_apk_packages"
                 ]
             },
             "uci": [
@@ -86,7 +87,8 @@
                     "apply_security_hardening",
                     "apply_vlan_config",
                     "apply_dhcp_static",
-                    "apply_port_forward"
+                    "apply_port_forward",
+                    "apply_apk_package"
                 ]
             },
             "uci": [

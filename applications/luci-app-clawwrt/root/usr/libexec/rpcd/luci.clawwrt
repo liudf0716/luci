@@ -419,6 +419,14 @@ case "$1" in
             json_add_string "dest_ip"
             json_add_string "dest_port"
         json_close_object
+        json_add_object "list_apk_packages"
+            json_add_string "query"
+            json_add_string "installed_only"
+        json_close_object
+        json_add_object "apply_apk_package"
+            json_add_string "action"
+            json_add_string "package"
+        json_close_object
         json_dump
         ;;
     call)
@@ -8756,6 +8764,183 @@ print(json.stringify({
 EOF
         }
 
+        list_apk_packages() {
+            local input query installed_only
+            read -r input
+            if [ -n "$input" ]; then
+                json_load "$input" 2>/dev/null
+                json_get_var query "query"
+                json_get_var installed_only "installed_only"
+            fi
+
+            lua - "$query" "$installed_only" << 'EOF'
+local json = require("luci.jsonc")
+
+local query = arg[1] or ""
+local installed_only = (arg[2] == "1" or arg[2] == "true")
+
+if query ~= "" and not query:match("^[a-zA-Z0-9._+-]+$") then
+    print(json.stringify({ result = { success = false, message = "搜索关键字包含非法字符。", packages = {} } }))
+    os.exit(0)
+end
+
+-- Check available overlay/root flash space (MB)
+local free_mb = 0
+local df_f = io.popen("df -m /overlay 2>/dev/null || df -m / 2>/dev/null")
+if df_f then
+    local df_out = df_f:read("*a") or ""
+    df_f:close()
+    local avail = df_out:match("\n%S+%s+%d+%s+%d+%s+(%d+)%s+")
+    if avail then free_mb = tonumber(avail) or 0 end
+end
+
+local cmd
+if installed_only then
+    if query ~= "" then
+        cmd = string.format("apk list -I '*%s*' 2>/dev/null", query)
+    else
+        cmd = "apk list -I 2>/dev/null"
+    end
+else
+    if query ~= "" then
+        cmd = string.format("apk list '*%s*' 2>/dev/null", query)
+    else
+        cmd = "apk list -I 'luci-app-*' 2>/dev/null"
+    end
+end
+
+local pkgs = {}
+local total = 0
+local f = io.popen(cmd)
+if f then
+    for line in f:lines() do
+        -- Example: luci-app-xdns-26.322.10241~c418969 noarch {feeds/...} (GPL-3.0-or-later) [installed]
+        local nv, arch, rest = line:match("^(%S+)%s+(%S+)%s+(.*)$")
+        if nv then
+            total = total + 1
+            if #pkgs < 60 then
+                local name, ver = nv:match("^(.+)%-([0-9][^%-]*%-r%d+)$")
+                if not name then
+                    name, ver = nv:match("^(.+)%-([0-9].*)$")
+                end
+                name = name or nv
+                ver = ver or ""
+                local is_inst = rest:find("%[installed%]") ~= nil
+                local origin = rest:match("{(.-)}") or ""
+                table.insert(pkgs, {
+                    name = name,
+                    version = ver,
+                    arch = arch,
+                    installed = is_inst,
+                    origin = origin
+                })
+            end
+        end
+    end
+    f:close()
+end
+
+print(json.stringify({
+    result = {
+        success = true,
+        query = query,
+        installed_only = installed_only,
+        free_mb = free_mb,
+        total_matched = total,
+        packages = pkgs
+    }
+}))
+EOF
+        }
+
+        apply_apk_package() {
+            local input action pkg
+            read -r input
+            json_load "$input" 2>/dev/null
+            json_get_var action "action"
+            json_get_var pkg "package"
+
+            lua - "$action" "$pkg" << 'EOF'
+local json = require("luci.jsonc")
+
+local action = arg[1] or "install"
+local pkg = (arg[2] or ""):gsub("^%s+", ""):gsub("%s+$", "")
+
+local function fail(msg)
+    print(json.stringify({ result = { success = false, message = msg, output = "" } }))
+    os.exit(0)
+end
+
+local pkg_list = {}
+if action ~= "update" then
+    if pkg == "" then
+        fail("请指定需要操作的软件包名称。")
+    end
+    for p in pkg:gmatch("%S+") do
+        if not p:match("^[a-zA-Z0-9._+-]+$") then
+            fail("软件包名称包含非法字符: " .. p)
+        end
+        table.insert(pkg_list, p)
+    end
+    if #pkg_list == 0 then
+        fail("软件包名称不能为空。")
+    end
+end
+
+local pkg_args = table.concat(pkg_list, " ")
+local cmd
+if action == "update" then
+    cmd = "apk update 2>&1"
+elseif action == "install" then
+    cmd = string.format("(apk add %s 2>&1 || (apk update >/dev/null 2>&1 && apk add %s 2>&1))", pkg_args, pkg_args)
+elseif action == "remove" then
+    cmd = string.format("apk del %s 2>&1", pkg_args)
+elseif action == "upgrade" then
+    cmd = string.format("apk upgrade %s 2>&1", pkg_args)
+else
+    fail("不支持的 apk 操作: " .. tostring(action))
+end
+
+local f = io.popen(cmd .. '; echo "__RC__=$?"')
+local out = ""
+local rc = 1
+if f then
+    local raw = f:read("*a") or ""
+    f:close()
+    local r = raw:match("__RC__=(%d+)")
+    if r then rc = tonumber(r) or 1 end
+    out = raw:gsub("__RC__=%d+%s*$", ""):gsub("%s+$", "")
+end
+
+-- Clear LuCI caches after installing/removing LuCI plugins
+if rc == 0 and (action == "install" or action == "remove" or action == "upgrade") then
+    os.execute("rm -f /tmp/luci-indexcache.* && rm -rf /tmp/luci-modulecache/ && /etc/init.d/rpcd reload >/dev/null 2>&1")
+end
+
+local ok = (rc == 0)
+local msg
+if action == "update" then
+    msg = ok and "已成功更新 apk 软件源索引。" or "更新 apk 软件源索引失败。"
+elseif action == "install" then
+    msg = ok and ("已成功安装插件/软件包: " .. pkg_args) or ("安装失败: " .. pkg_args)
+elseif action == "remove" then
+    msg = ok and ("已成功卸载软件包: " .. pkg_args) or ("卸载失败: " .. pkg_args)
+elseif action == "upgrade" then
+    msg = ok and ("已成功升级软件包: " .. pkg_args) or ("升级失败: " .. pkg_args)
+end
+
+print(json.stringify({
+    result = {
+        success = ok,
+        action = action,
+        package = pkg_args,
+        message = msg,
+        output = out
+    }
+}))
+EOF
+        }
+
         case "$2" in
             get_status) get_status ;;
             get_wan_mac) get_wan_mac ;;
@@ -8817,6 +9002,8 @@ EOF
             apply_vlan_config) apply_vlan_config ;;
             apply_dhcp_static) apply_dhcp_static ;;
             apply_port_forward) apply_port_forward ;;
+            list_apk_packages) list_apk_packages ;;
+            apply_apk_package) apply_apk_package ;;
         esac
         ;;
 esac

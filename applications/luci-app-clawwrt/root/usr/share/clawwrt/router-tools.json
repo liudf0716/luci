@@ -1441,5 +1441,52 @@
         "required": ["action", "explanation"]
       }
     }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_apk_packages",
+      "description": "使用 OpenWrt apk 包管理器查询已安装或软件源中的插件/软件包，并检查路由器剩余存储空间 (MB)。当用户想查看已安装插件、搜索某个插件是否可用时调用",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "可选搜索关键字，如 ttyd、htop、tcpdump、luci-app；留空则列出已安装的 luci-app-* 插件"
+          },
+          "installed_only": {
+            "type": "string",
+            "enum": ["1", "0"],
+            "description": "1 仅查已安装，0 搜索仓库与已安装（默认 0）"
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "propose_apk_action",
+      "description": "通过 OpenWrt apk 包管理器安装、卸载、升级插件/软件包或更新软件源索引 (apk update/add/del/upgrade)。会在界面生成确认卡片等待用户授权执行",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["install", "remove", "upgrade", "update"],
+            "description": "操作类型：install 安装(apk add)，remove 卸载(apk del)，upgrade 升级(apk upgrade)，update 更新索引(apk update)"
+          },
+          "package": {
+            "type": "string",
+            "description": "软件包名称，如 luci-app-ttyd、htop（多个可用空格分隔；action 为 update 时可留空）"
+          },
+          "explanation": {
+            "type": "string",
+            "description": "向用户通俗说明该插件的作用及安装/卸载影响"
+          }
+        },
+        "required": ["action", "explanation"]
+      }
+    }
   }
 ]

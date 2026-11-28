@@ -330,6 +330,20 @@ const callApplyPortForward = rpc.declare({
     expect: { result: {} }
 });
 
+const callListApkPackages = rpc.declare({
+    object: 'luci.clawwrt',
+    method: 'list_apk_packages',
+    params: [ 'query', 'installed_only' ],
+    expect: { result: {} }
+});
+
+const callApplyApkPackage = rpc.declare({
+    object: 'luci.clawwrt',
+    method: 'apply_apk_package',
+    params: [ 'action', 'package' ],
+    expect: { result: {} }
+});
+
 const callGetPenetrationStatus = rpc.declare({
     object: 'luci.clawwrt',
     method: 'get_penetration_status',
@@ -476,6 +490,36 @@ const routerTools = [
                     dest_ip: { type: 'string', description: '内部目标主机 IP' },
                     dest_port: { type: 'string', description: '内部目标端口' },
                     explanation: { type: 'string', description: '操作说明' }
+                },
+                required: ['action', 'explanation']
+            }
+        }
+    },
+    {
+        type: 'function',
+        function: {
+            name: 'list_apk_packages',
+            description: '使用 OpenWrt apk 包管理器查询已安装或软件源中的插件/软件包，并检查路由器剩余存储空间 (MB)',
+            parameters: {
+                type: 'object',
+                properties: {
+                    query: { type: 'string', description: '可选搜索关键字，如 ttyd、htop、luci-app' },
+                    installed_only: { type: 'string', enum: ['1', '0'], description: '1 仅查已安装，0 搜索仓库与已安装' }
+                }
+            }
+        }
+    },
+    {
+        type: 'function',
+        function: {
+            name: 'propose_apk_action',
+            description: '通过 OpenWrt apk 包管理器安装、卸载、升级插件/软件包或更新软件源索引 (apk update/add/del/upgrade)。会在界面生成确认卡片等待用户授权执行',
+            parameters: {
+                type: 'object',
+                properties: {
+                    action: { type: 'string', enum: ['install', 'remove', 'upgrade', 'update'], description: 'install 安装，remove 卸载，upgrade 升级，update 更新索引' },
+                    package: { type: 'string', description: '软件包名，如 luci-app-ttyd' },
+                    explanation: { type: 'string', description: '向用户通俗说明该插件的作用及影响' }
                 },
                 required: ['action', 'explanation']
             }
@@ -1270,6 +1314,8 @@ function getRouterTools(mode) {
         'propose_vlan_config',
         'propose_dhcp_static',
         'propose_port_forward',
+        'list_apk_packages',
+        'propose_apk_action',
         'get_penetration_status',
         'manage_penetration_proxy',
         'get_router_summary',
@@ -1691,7 +1737,9 @@ return view.extend({
                             { label: "🚫 一键关闭所有外网端口", query: "为了安全，帮我把外网暴露的 SSH、HTTP、HTTPS 管理端口全部关闭" },
                             { label: "🛡️ 检查后台 Root 密码", query: "帮我检查当前路由器的超级管理员 Root 密码设置是否安全" },
                             { label: "🔑 查看免密授权命令", query: "查看路由器专属的 SSH 免密公钥与一键授权命令，教我怎么在 VPS 终端完成授权" },
-                            { label: "🖥️ 纳管远程 VPS 服务器", query: "查看已纳管的远程免密服务器（VPS）列表与连通性状态，并指导我如何添加新的 VPS" }
+                            { label: "🖥️ 纳管远程 VPS 服务器", query: "查看已纳管的远程免密服务器（VPS）列表与连通性状态，并指导我如何添加新的 VPS" },
+                            { label: "📦 搜索/安装插件 (apk)", query: "帮我检查路由器剩余存储空间，并列出当前已安装的 LuCI 插件，指导我如何用 apk 安装新插件（如 ttyd 网页终端）" },
+                            { label: "🔄 更新 apk 软件源索引", query: "帮我准备执行 apk update 更新路由器软件源索引" }
                         ]
                     },
                     {
@@ -1782,7 +1830,9 @@ return view.extend({
                             { label: "🔐 Web 强制 HTTPS 审计", query: "检查当前 Web 控制台 uhttpd 传输安全策略，排查是否开启了强制 HTTPS 重定向" },
                             { label: "🛡️ ujail 沙箱隔离审计", query: "审计当前系统核心守护进程 (dnsmasq, hostapd, ntpd) 的 ujail 沙箱隔离与 Linux 权能约束状态" },
                             { label: "🔑 查看 Ed25519 免密公钥", query: "查看路由器专属的 Ed25519 SSH 免密公钥与一键授权命令，指导我如何配置 VPS 免密访问" },
-                            { label: "🖥️ 纳管远程免密 VPS", query: "查看已纳管的远程免密服务器（VPS）列表与连通性状态，并指导我如何添加新的 VPS" }
+                            { label: "🖥️ 纳管远程免密 VPS", query: "查看已纳管的远程免密服务器（VPS）列表与连通性状态，并指导我如何添加新的 VPS" },
+                            { label: "📦 apk 插件查询与安装", query: "使用 apk 查询当前已安装的 LuCI 插件与剩余 Flash 存储空间，并指导我安装常用工具（如 luci-app-ttyd、htop）" },
+                            { label: "🔄 更新 apk 软件源索引", query: "帮我准备执行 apk update 更新路由器软件源索引" }
                         ]
                     },
                     {
@@ -4172,6 +4222,96 @@ return view.extend({
                             });
                         }
                     }, '✅ 确认并应用'),
+                    E('button', {
+                        'class': 'btn cbi-button cbi-button-reset',
+                        'style': 'background: var(--cw-bg-secondary); color: var(--cw-text-main); border: 1px solid var(--cw-border); padding: 7px 14px; border-radius: 6px; cursor: pointer;',
+                        'click': function() { card.remove(); }
+                    }, '取消')
+                ])
+            ]);
+            chatWindow.appendChild(card);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function appendApkListCard(data) {
+            const res = (data && data.result) ? data.result : (data || {});
+            const pkgs = res.packages || [];
+            const freeMb = res.free_mb !== undefined ? res.free_mb : '?';
+            const card = E('div', {
+                'class': 'apk-list-card',
+                'style': 'background: var(--cw-bg-card); border: 2px solid #0284c7; border-radius: 12px; padding: 16px 18px; margin: 12px 0; box-shadow: var(--cw-card-shadow);'
+            }, [
+                E('div', { 'style': 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid var(--cw-border); padding-bottom: 8px; flex-wrap: wrap; gap: 8px;' }, [
+                    E('div', { 'style': 'font-weight: 700; font-size: 15px; color: var(--cw-text-main);' }, `📦 apk 软件包列表 (${pkgs.length}/${res.total_matched || pkgs.length})`),
+                    E('span', { 'style': `font-size: 11.5px; font-weight: 700; padding: 2px 10px; border-radius: 999px; ${freeMb < 5 ? 'background: rgba(220,38,38,0.12); color: #dc2626;' : 'background: rgba(22,163,74,0.12); color: #16a34a;'}` }, `可用 Flash 空间: ${freeMb} MB`)
+                ]),
+                pkgs.length > 0 ? E('div', { 'style': 'max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;' },
+                    pkgs.map(p => E('div', { 'style': 'display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 8px; font-size: 12px; gap: 8px;' }, [
+                        E('div', { 'style': 'min-width: 0;' }, [
+                            E('span', { 'style': 'font-family: monospace; font-weight: 700; color: var(--cw-text-main);' }, p.name),
+                            E('span', { 'style': 'margin-left: 8px; font-size: 11px; color: var(--cw-text-muted);' }, `${p.version || ''} (${p.arch || ''})`)
+                        ]),
+                        E('span', { 'style': `font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; flex-shrink: 0; ${p.installed ? 'background: rgba(22,163,74,0.12); color: #16a34a;' : 'background: var(--cw-bg-secondary); color: var(--cw-text-muted);'}` }, p.installed ? '已安装' : '未安装')
+                    ]))
+                ) : E('div', { 'style': 'font-size: 12.5px; color: var(--cw-text-muted); padding: 8px 0;' }, '未查询到匹配的软件包，可尝试先执行 apk update 更新软件源索引。')
+            ]);
+            chatWindow.appendChild(card);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function appendApkProposalCard(param) {
+            const action = param.action || 'install';
+            const pkg = param.package || '';
+            const cmdPreview = action === 'update' ? 'apk update'
+                : (action === 'install' ? `apk add ${pkg}`
+                : (action === 'remove' ? `apk del ${pkg}` : `apk upgrade ${pkg}`));
+            const titleMap = {
+                update: '🔄 确认更新 apk 软件源索引',
+                install: `📦 确认通过 apk 安装插件 (${pkg})`,
+                remove: `🗑️ 确认通过 apk 卸载插件 (${pkg})`,
+                upgrade: `⬆️ 确认通过 apk 升级插件 (${pkg})`
+            };
+            const btnColor = action === 'remove' ? '#dc2626' : '#0284c7';
+
+            const card = E('div', {
+                'class': 'proposal-card',
+                'style': `background: var(--cw-bg-card); border: 2px solid ${btnColor}; border-radius: 12px; padding: 16px 18px; margin: 12px 0; box-shadow: var(--cw-card-shadow);`
+            }, [
+                E('div', { 'style': `font-weight: 700; font-size: 15px; color: ${btnColor}; margin-bottom: 8px;` }, titleMap[action] || titleMap.install),
+                E('div', { 'style': 'font-size: 13px; color: var(--cw-text-main); margin-bottom: 10px; line-height: 1.5;' }, param.explanation || ''),
+                E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 8px; padding: 8px 12px; font-size: 12px; font-family: monospace; margin-bottom: 12px; color: var(--cw-text-main);' }, `执行命令: ${cmdPreview}`),
+                E('pre', { 'class': 'apk-exec-output', 'style': 'display: none; background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 10px; font-size: 11px; max-height: 180px; overflow: auto; margin-bottom: 10px;' }),
+                E('div', { 'style': 'display: flex; gap: 10px;' }, [
+                    E('button', {
+                        'class': 'btn cbi-button cbi-button-apply',
+                        'style': `background: ${btnColor}; color: #fff; border: none; padding: 7px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;`,
+                        'click': function(ev) {
+                            const btn = ev.target;
+                            const outPre = card.querySelector('.apk-exec-output');
+                            btn.disabled = true;
+                            btn.innerText = '⏳ 正在执行 apk...';
+                            if (typeof L !== 'undefined' && L.env) L.env.rpctimeout = 120;
+                            callApplyApkPackage(action, pkg).then(res => {
+                                if (outPre && res && res.output) {
+                                    outPre.style.display = 'block';
+                                    outPre.textContent = res.output;
+                                }
+                                if (res && res.success) {
+                                    btn.innerText = '✅ 执行成功';
+                                    btn.style.background = '#16a34a';
+                                    appendMessage('assistant', `✅ ${res.message}`);
+                                } else {
+                                    btn.disabled = false;
+                                    btn.innerText = '重试执行';
+                                    appendMessage('assistant', `❌ ${(res && res.message) || 'apk 执行失败'}`);
+                                }
+                            }).catch(err => {
+                                btn.disabled = false;
+                                btn.innerText = '重试执行';
+                                appendMessage('assistant', `❌ apk 请求异常：${err.message}`);
+                            });
+                        }
+                    }, '✅ 确认执行'),
                     E('button', {
                         'class': 'btn cbi-button cbi-button-reset',
                         'style': 'background: var(--cw-bg-secondary); color: var(--cw-text-main); border: 1px solid var(--cw-border); padding: 7px 14px; border-radius: 6px; cursor: pointer;',
@@ -7425,6 +7565,12 @@ return view.extend({
                             } else if (fnName === 'propose_port_forward') {
                                 appendPortForwardProposalCard(fnArgs);
                                 toolResult = { status: 'proposed_to_user', message: '防火墙端口转发确认卡片已在界面生成，等待用户点击授权执行。' };
+                            } else if (fnName === 'list_apk_packages') {
+                                toolResult = await callListApkPackages(fnArgs.query || '', fnArgs.installed_only || '0');
+                                appendApkListCard(toolResult);
+                            } else if (fnName === 'propose_apk_action') {
+                                appendApkProposalCard(fnArgs);
+                                toolResult = { status: 'proposed_to_user', message: 'apk 软件管理确认卡片已在界面生成，等待用户点击授权执行。' };
                             } else if (fnName === 'manage_wan_access') {
                                 toolResult = await callManageWanAccess(fnArgs.action || 'get', fnArgs.ssh || '', fnArgs.http || '', fnArgs.https || '');
                                 appendWanAccessCard(toolResult);
