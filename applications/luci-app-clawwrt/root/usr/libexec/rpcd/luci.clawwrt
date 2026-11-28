@@ -5549,6 +5549,12 @@ fi
             json_add_string "status" "$status"
             json_add_string "server_addr" "$server_addr"
             json_add_string "server_port" "$server_port"
+            json_add_string "client_version" "$client_version"
+            [ -n "$client_proto_version" ] && json_add_int "client_proto_version" "$client_proto_version"
+            json_add_string "server_version" "$server_version"
+            [ -n "$server_proto_version" ] && json_add_int "server_proto_version" "$server_proto_version"
+            json_add_int "server_running" "$server_running"
+            json_add_string "version_status" "$version_status"
             json_add_string "protocol" "$protocol"
             json_add_string "pid" "${pid:-none}"
             json_add_string "socket_state" "$sock_state"
@@ -5831,6 +5837,62 @@ fi
                 done
             fi
 
+            # 2.5 Client / Server Version & Protocol Alignment Check
+            local client_version=""
+            local client_proto_version=""
+            if [ -n "$mon_json" ]; then
+                client_version=$(echo "$mon_json" | jsonfilter -e '@.version' 2>/dev/null)
+                client_proto_version=$(echo "$mon_json" | jsonfilter -e '@.proto_version' 2>/dev/null)
+            fi
+            if [ -z "$client_version" ] && [ -x "/usr/bin/xkcp_client" ]; then
+                client_version=$( (/usr/bin/xkcp_client -v 2>&1 || true) | sed -n 's/.*version //p' | head -n 1)
+            fi
+
+            local server_version=""
+            local server_proto_version=""
+            local server_running=-1
+            local version_status="unmanaged"
+            local vps_key_file="/etc/clawwrt/id_dropbear"
+            if [ -n "$server_addr" ] && [ -f "$vps_key_file" ] && [ -f /etc/config/clawwrt ]; then
+                local matched_vps_port=""
+                local matched_vps_user=""
+                for vsec in $(uci -q show clawwrt | grep '=vps$' | cut -d. -f2 | cut -d= -f1); do
+                    local vhost=$(uci -q get clawwrt.${vsec}.host)
+                    if [ "$vhost" = "$server_addr" ]; then
+                        matched_vps_port=$(uci -q get clawwrt.${vsec}.port || echo 22)
+                        matched_vps_user=$(uci -q get clawwrt.${vsec}.user || echo root)
+                        break
+                    fi
+                done
+                if [ -n "$matched_vps_user" ]; then
+                    local vprobe_cmd='if pgrep -x xkcp_server >/dev/null 2>&1; then echo "SRV_RUN=1"; else echo "SRV_RUN=0"; fi; BIN=$(command -v xkcp_server || echo /usr/local/bin/xkcp_server); [ -x "$BIN" ] && ($BIN -v 2>&1 || true) | sed -n "s/.*version /SRV_VER=/p"; SPY=$(command -v xkcp_spy || echo /usr/local/bin/xkcp_spy); [ -x "$SPY" ] && $SPY -p 9087 -c json 2>/dev/null | grep -m1 "\"proto_version\"" | sed -n "s/[^0-9]*\([0-9][0-9]*\).*/SRV_PROTO=\1/p"'
+                    local vprobe_out=$(run_with_timeout 4 dbclient -y -o BatchMode=yes -i "$vps_key_file" -p "$matched_vps_port" "${matched_vps_user}@${server_addr}" "$vprobe_cmd" 2>/dev/null)
+                    if echo "$vprobe_out" | grep -q "SRV_RUN="; then
+                        server_running=$(echo "$vprobe_out" | sed -n 's/^SRV_RUN=//p' | head -n 1)
+                        server_version=$(echo "$vprobe_out" | sed -n 's/^SRV_VER=//p' | head -n 1)
+                        server_proto_version=$(echo "$vprobe_out" | sed -n 's/^SRV_PROTO=//p' | head -n 1)
+
+                        if [ "$server_running" = "0" ]; then
+                            version_status="server_stopped"
+                        elif [ -n "$client_proto_version" ] && [ -n "$server_proto_version" ] && [ "$client_proto_version" != "$server_proto_version" ]; then
+                            version_status="proto_mismatch"
+                        elif [ -n "$client_version" ] && [ -n "$server_version" ]; then
+                            if [ "$client_version" = "$server_version" ]; then
+                                version_status="aligned"
+                            else
+                                local c_majmin=$(echo "$client_version" | awk -F. '{print $1"."$2}')
+                                local s_majmin=$(echo "$server_version" | awk -F. '{print $1"."$2}')
+                                if [ "$c_majmin" != "$s_majmin" ]; then
+                                    version_status="major_mismatch"
+                                else
+                                    version_status="patch_diff"
+                                fi
+                            fi
+                        fi
+                    fi
+                fi
+            fi
+
             # 3. Log diagnostics
             local last_error=""
             local bpf_map_mismatch=0
@@ -5866,6 +5928,12 @@ fi
                 else
                     diagnosis="网络加速客户端未监听 UDP ${dns_port} 端口，智能分流 DNS 转发通道不可用。"
                 fi
+            elif [ "$version_status" = "server_stopped" ]; then
+                health="error"
+                diagnosis="VPS 节点 (${server_addr}) 上的 xkcp_server 服务未运行，请启动远端服务端进程。"
+            elif [ "$version_status" = "proto_mismatch" ]; then
+                health="error"
+                diagnosis="xkcptun 协议版本不兼容：客户端 (${client_version}, proto=${client_proto_version}) 与服务端 (${server_version}, proto=${server_proto_version}) 不匹配，请升级两端至相同版本。"
             elif [ "$auth_failed" -eq 1 ]; then
                 health="error"
                 diagnosis="xkcptun 密钥认证或协议校验失败，请检查路由器与 VPS 端的 key 配置及服务端版本是否匹配。"
@@ -5885,6 +5953,9 @@ fi
             elif [ "$bpf_map_mismatch" -eq 1 ]; then
                 health="warning"
                 diagnosis="检测到 xkcptun 句柄与 BPF Map 错配，需一键自愈重建链路同步 BPF 文件描述符。"
+            elif [ "$version_status" = "major_mismatch" ]; then
+                health="warning"
+                diagnosis="检测到 xkcptun 客户端版本 (${client_version}) 与服务端版本 (${server_version}) 主版本不一致，建议同步升级服务端与客户端。"
             elif [ "$tcp_fwd_probe" = "timeout" ]; then
                 health="warning"
                 diagnosis="透明加速隧道有回包，但 TCP 转发隧道 (${tcp_fwd_name}:${tcp_fwd_port}) 探测超时，请检查 VPS 端对应目标服务是否正常。"
@@ -5940,6 +6011,12 @@ fi
             json_add_string "pid" "${xkcp_pid:-none}"
             json_add_string "server_addr" "$server_addr"
             json_add_string "server_port" "$server_port"
+            json_add_string "client_version" "$client_version"
+            [ -n "$client_proto_version" ] && json_add_int "client_proto_version" "$client_proto_version"
+            json_add_string "server_version" "$server_version"
+            [ -n "$server_proto_version" ] && json_add_int "server_proto_version" "$server_proto_version"
+            json_add_int "server_running" "$server_running"
+            json_add_string "version_status" "$version_status"
             json_add_boolean "is_hopped_port" "$is_hopped"
             [ -n "$hop_s" -a -n "$hop_e" ] && json_add_string "hop_range" "${hop_s}~${hop_e}"
             json_add_boolean "listen_5353" "$listen_5353"
@@ -6057,6 +6134,38 @@ fi
                 json_add_string "type" "error"
                 json_add_string "title" "加速客户端未运行"
                 json_add_string "desc" "xkcp_client 进程未启动，透明加速隧道不可用"
+                json_close_object
+            fi
+
+            if [ "$version_status" = "aligned" ]; then
+                json_add_object
+                json_add_string "type" "ok"
+                json_add_string "title" "客户端与服务端版本完全对齐"
+                json_add_string "desc" "客户端 (${client_version}) 与 VPS 服务端 (${server_version}) 版本一致"
+                json_close_object
+            elif [ "$version_status" = "patch_diff" ]; then
+                json_add_object
+                json_add_string "type" "ok"
+                json_add_string "title" "客户端与服务端主版本一致"
+                json_add_string "desc" "客户端 (${client_version}) 与 VPS 服务端 (${server_version}) 主版本相同（构建号存在小差异，当前兼容）"
+                json_close_object
+            elif [ "$version_status" = "major_mismatch" ]; then
+                json_add_object
+                json_add_string "type" "warning"
+                json_add_string "title" "客户端与服务端主版本不一致"
+                json_add_string "desc" "客户端 (${client_version}) 与 VPS 服务端 (${server_version}) 主版本不同，可能存在协议或参数不兼容风险，建议同步更新"
+                json_close_object
+            elif [ "$version_status" = "proto_mismatch" ]; then
+                json_add_object
+                json_add_string "type" "error"
+                json_add_string "title" "客户端与服务端协议版本不兼容"
+                json_add_string "desc" "客户端 (${client_version}, proto=${client_proto_version}) 与服务端 (${server_version}, proto=${server_proto_version}) 协议版本不匹配，请立即同步升级"
+                json_close_object
+            elif [ "$version_status" = "server_stopped" ]; then
+                json_add_object
+                json_add_string "type" "error"
+                json_add_string "title" "VPS 服务端 xkcp_server 未运行"
+                json_add_string "desc" "已连通 VPS (${server_addr})，但远端 xkcp_server 进程未启动（版本: ${server_version:-未知}）"
                 json_close_object
             fi
 

@@ -3197,6 +3197,13 @@ return view.extend({
                                     }, `重定向池: ${xkcptun.hop_range || '已激活'}`) : ''
                                 ])
                             ]),
+                            (xkcptun.client_version || xkcptun.server_version) ? E('div', { 'style': 'display: flex; justify-content: space-between;' }, [
+                                E('span', { 'style': 'color: var(--cw-text-muted);' }, '两端版本对齐：'),
+                                E('span', { 'style': `font-family: monospace; font-size: 11.5px; font-weight: 600; color: ${(xkcptun.version_status === 'proto_mismatch' || xkcptun.version_status === 'server_stopped') ? '#dc2626' : (xkcptun.version_status === 'major_mismatch' ? '#d97706' : '#16a34a')};` },
+                                    xkcptun.server_version
+                                        ? `${xkcptun.version_status === 'aligned' ? '✅' : (xkcptun.version_status === 'patch_diff' ? '🟢' : (xkcptun.version_status === 'major_mismatch' ? '⚠️' : '❌'))} C:${xkcptun.client_version || '?'} / S:${xkcptun.server_version}`
+                                        : `C:${xkcptun.client_version || '?'} (服务端未纳管免密)`)
+                            ]) : '',
                             E('div', { 'style': 'display: flex; justify-content: space-between;' }, [
                                 E('span', { 'style': 'color: var(--cw-text-muted);' }, '本地服务端口：'),
                                 E('span', {}, `TCP:12345 ${xkcptun.listen_12345 ? '✅' : '❌'} | UDP:5353 ${xkcptun.listen_5353 ? '✅' : '❌'}`)
