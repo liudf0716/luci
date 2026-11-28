@@ -300,7 +300,7 @@ const callGetInterfaceTraffic = rpc.declare({
     object: 'luci.clawwrt',
     method: 'get_interface_traffic',
     params: [ 'interface' ],
-    expect: { interfaces: [] }
+    expect: { '': {} }
 });
 
 const callGetPenetrationStatus = rpc.declare({
@@ -3565,7 +3565,7 @@ return view.extend({
         }
 
         function appendInterfaceTrafficCard(data) {
-            const res = (data && data.interfaces) ? data : ((data && data.result) ? data.result : {});
+            const res = Array.isArray(data) ? { interfaces: data } : ((data && data.interfaces) ? data : ((data && data.result) ? data.result : {}));
             let ifaces = res.interfaces || [];
             let wan = res.wan || {};
             let lan = res.lan || {};
