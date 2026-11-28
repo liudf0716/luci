@@ -2705,10 +2705,13 @@ EOF
                         json_add_string "local_interface" "$t_lif"
                         json_add_string "target_addr" "$t_target_addr"
                         json_add_string "target_port" "$t_target_port"
+                        local t_unidir=0
+                        [ "${t_bin:-0}" -gt 0 ] 2>/dev/null && [ "${t_bout:-0}" -eq 0 ] 2>/dev/null && t_unidir=1
                         json_add_int "active_connections" "${t_conns:-0}"
                         json_add_int "total_connections" "${t_total_conns:-0}"
                         json_add_int "bytes_in" "${t_bin:-0}"
                         json_add_int "bytes_out" "${t_bout:-0}"
+                        json_add_boolean "unidirectional" "$t_unidir"
                         json_add_int "rx_rate_bps" "${t_rx_bps:-0}"
                         json_add_int "tx_rate_bps" "${t_tx_bps:-0}"
                         json_close_object
@@ -5670,10 +5673,13 @@ fi
             local xkcp_running=0
             [ -n "$xkcp_pid" ] && xkcp_running=1
 
+            local dns_port=$(uci -q get xkcptun.dns_tunnel.local_port || echo 5353)
+            local redir_port=$(uci -q get xkcptun.redir_tunnel.local_port || echo 12345)
+
             local listen_5353=0
-            netstat -lnu 2>/dev/null | grep -q ":5353 " && listen_5353=1
+            netstat -lnu 2>/dev/null | grep -q ":${dns_port} " && listen_5353=1
             local listen_12345=0
-            netstat -lnt 2>/dev/null | grep -q ":12345 " && listen_12345=1
+            netstat -lnt 2>/dev/null | grep -q ":${redir_port} " && listen_12345=1
             local listen_9086=0
             netstat -lnt 2>/dev/null | grep -q ":9086 " && listen_9086=1
 
@@ -5698,6 +5704,12 @@ fi
             local xkcp_bytes_out=0
             local xkcp_rx_rate=0
             local xkcp_tx_rate=0
+            local dns_t_conns=0
+            local dns_t_bin=0
+            local dns_t_bout=0
+            local redir_t_conns=0
+            local redir_t_bin=0
+            local redir_t_bout=0
             if [ "$listen_9086" -eq 1 ]; then
                 local mon_json=""
                 if [ -x "/usr/bin/xkcp_spy" ]; then
@@ -5713,6 +5725,17 @@ fi
                     xkcp_bytes_out=$(echo "$mon_json" | jsonfilter -e '@.bytes_out' 2>/dev/null)
                     xkcp_rx_rate=$(echo "$mon_json" | jsonfilter -e '@.rx_rate_bps' 2>/dev/null)
                     xkcp_tx_rate=$(echo "$mon_json" | jsonfilter -e '@.tx_rate_bps' 2>/dev/null)
+
+                    dns_t_conns=$(echo "$mon_json" | jsonfilter -e "@.tunnels[@.name='dns_tunnel'].total_conns" 2>/dev/null)
+                    [ -z "$dns_t_conns" ] && dns_t_conns=$(echo "$mon_json" | jsonfilter -e "@.tunnels[@.proto='udp'].total_conns" 2>/dev/null | head -n 1)
+                    dns_t_bin=$(echo "$mon_json" | jsonfilter -e "@.tunnels[@.name='dns_tunnel'].bytes_in" 2>/dev/null)
+                    [ -z "$dns_t_bin" ] && dns_t_bin=$(echo "$mon_json" | jsonfilter -e "@.tunnels[@.proto='udp'].bytes_in" 2>/dev/null | head -n 1)
+                    dns_t_bout=$(echo "$mon_json" | jsonfilter -e "@.tunnels[@.name='dns_tunnel'].bytes_out" 2>/dev/null)
+                    [ -z "$dns_t_bout" ] && dns_t_bout=$(echo "$mon_json" | jsonfilter -e "@.tunnels[@.proto='udp'].bytes_out" 2>/dev/null | head -n 1)
+
+                    redir_t_conns=$(echo "$mon_json" | jsonfilter -e "@.tunnels[@.name='redir_tunnel'].total_conns" 2>/dev/null)
+                    redir_t_bin=$(echo "$mon_json" | jsonfilter -e "@.tunnels[@.name='redir_tunnel'].bytes_in" 2>/dev/null)
+                    redir_t_bout=$(echo "$mon_json" | jsonfilter -e "@.tunnels[@.name='redir_tunnel'].bytes_out" 2>/dev/null)
                 fi
 
                 if [ -x "/usr/bin/xkcp_spy" ]; then
@@ -5724,6 +5747,43 @@ fi
                     for c in $(echo "$mon_text" | sed -n 's/.*conns: \([0-9]*\).*/\1/p'); do
                         active_conns=$((active_conns + c))
                     done
+                fi
+            fi
+
+            local udp_unidirectional=0
+            [ "${dns_t_bin:-0}" -gt 0 ] 2>/dev/null && [ "${dns_t_bout:-0}" -eq 0 ] 2>/dev/null && udp_unidirectional=1
+            local tcp_unidirectional=0
+            [ "${redir_t_bin:-0}" -gt 0 ] 2>/dev/null && [ "${redir_t_bout:-0}" -eq 0 ] 2>/dev/null && tcp_unidirectional=1
+
+            # Active UDP DNS tunnel probe (max 3s)
+            local udp_dns_ok=0
+            local udp_dns_probe="skipped"
+            if [ "$xkcp_running" -eq 1 ]; then
+                if [ "$listen_5353" -eq 0 ]; then
+                    udp_dns_probe="not_listening"
+                elif command -v nslookup >/dev/null 2>&1; then
+                    local probe_tmp="/tmp/.clawwrt_dns_probe_$$"
+                    nslookup -port="$dns_port" github.com 127.0.0.1 >"$probe_tmp" 2>&1 &
+                    local probe_pid=$!
+                    local wait_cnt=0
+                    while [ "$wait_cnt" -lt 3 ] && kill -0 "$probe_pid" 2>/dev/null; do
+                        sleep 1
+                        wait_cnt=$((wait_cnt + 1))
+                    done
+                    if kill -0 "$probe_pid" 2>/dev/null; then
+                        kill -9 "$probe_pid" 2>/dev/null
+                        wait "$probe_pid" 2>/dev/null
+                        udp_dns_probe="timeout"
+                    else
+                        wait "$probe_pid" 2>/dev/null
+                        if awk '/^Name:/{found=1} found && /^Address:/{ok=1} END{exit !ok}' "$probe_tmp" 2>/dev/null; then
+                            udp_dns_ok=1
+                            udp_dns_probe="ok"
+                        else
+                            udp_dns_probe="timeout"
+                        fi
+                    fi
+                    rm -f "$probe_tmp"
                 fi
             fi
 
@@ -5740,16 +5800,16 @@ fi
                 elif echo "$recent_logs" | grep -qi "handshake timeout"; then
                     handshake_timeout=1
                     last_error="xkcptun 握手超时或连接重置（请检查 VPS 服务端是否运行及 ${server_port} UDP 端口放行）"
-                elif echo "$recent_logs" | grep -qi "auth failed\|token"; then
+                elif echo "$recent_logs" | grep -qiE "auth failed|token|hmac|decrypt"; then
                     auth_failed=1
-                    last_error="xkcptun 密钥认证失败（路由器与 VPS 端的 key/密码不匹配）"
+                    last_error="xkcptun 密钥认证或加解密失败（路由器与 VPS 端的 key 不匹配或协议版本不一致）"
                 fi
             fi
 
             # Determine overall health
             local health="healthy"
             local diagnosis=""
-            if [ "$xdns_running" -eq 0 ] || [ "$xkcp_running" -eq 0 ] || [ "$listen_12345" -eq 0 ]; then
+            if [ "$xdns_running" -eq 0 ] || [ "$xkcp_running" -eq 0 ] || [ "$listen_12345" -eq 0 ] || [ "$listen_5353" -eq 0 ]; then
                 health="error"
                 if [ "$xdns_running" -eq 0 ] && [ "$xkcp_running" -eq 0 ]; then
                     diagnosis="智能分流 eBPF 过滤器未挂载，且网络加速客户端未运行。"
@@ -5757,15 +5817,33 @@ fi
                     diagnosis="智能分流 eBPF 过滤器异常（Ingress=$ingress_ok, Egress=$egress_ok），流量未能接入加速队列。"
                 elif [ "$xkcp_running" -eq 0 ]; then
                     diagnosis="网络加速客户端 (xkcp_client) 未运行，透明重定向通道已中断。"
+                elif [ "$listen_12345" -eq 0 ]; then
+                    diagnosis="网络加速客户端未监听 TCP ${redir_port} 端口，分流流量无法被代理承接。"
                 else
-                    diagnosis="网络加速客户端未监听 TCP 12345 端口，分流流量无法被代理承接。"
+                    diagnosis="网络加速客户端未监听 UDP ${dns_port} 端口，智能分流 DNS 转发通道不可用。"
+                fi
+            elif [ "$auth_failed" -eq 1 ]; then
+                health="error"
+                diagnosis="xkcptun 密钥认证或协议校验失败，请检查路由器与 VPS 端的 key 配置及服务端版本是否匹配。"
+            elif [ "$udp_dns_probe" = "timeout" ] || [ "$udp_unidirectional" -eq 1 ]; then
+                health="error"
+                if [ "${redir_t_bout:-0}" -gt 0 ] 2>/dev/null; then
+                    diagnosis="xkcptun TCP 隧道正常，但 UDP DNS 转发 (${dns_port}) 异常（请求无回包，入站 ${dns_t_bin:-0} B / 出站 ${dns_t_bout:-0} B）。常见原因为路由器与 VPS 端 xkcptun 版本/协议不匹配（如 UDP 报文格式差异），或 VPS 防火墙/上游 DNS (8.8.8.8:53) 阻塞。"
+                else
+                    diagnosis="xkcptun UDP DNS 转发 (${dns_port}) 探测超时，无法通过 ${server_addr}:${server_port} 解析域名（入站 ${dns_t_bin:-0} B / 出站 ${dns_t_bout:-0} B），请检查 VPS 服务端运行状态、版本一致性及 ${server_port} UDP 端口放行情况。"
                 fi
             elif [ "$bpf_map_mismatch" -eq 1 ]; then
                 health="warning"
                 diagnosis="检测到 xkcptun 句柄与 BPF Map 错配，需一键自愈重建链路同步 BPF 文件描述符。"
+            elif [ "$tcp_unidirectional" -eq 1 ]; then
+                health="warning"
+                diagnosis="检测到 TCP 加速隧道 (redir_tunnel) 有入站请求但零回包（入站 ${redir_t_bin:-0} B / 出站 0 B），请检查 VPS 服务端连通性。"
             elif [ "$handshake_timeout" -eq 1 ]; then
                 health="warning"
                 diagnosis="检测到偶发握手超时，可能是由于国际链路抖动或 VPS 端 UDP 拥堵。"
+            elif [ "${dns_failed:-0}" -gt 0 ] 2>/dev/null; then
+                health="warning"
+                diagnosis="检测到 xDNS 有 ${dns_failed} 次 DNS 转发失败记录，建议观察 DNS 隧道稳定性。"
             elif [ "$domains_count" -eq 0 ] && [ "$static_ips_count" -eq 0 ]; then
                 health="warning"
                 diagnosis="当前分流规则库为空，尚未配置任何加速域名或静态重定向 IP。"
@@ -5774,9 +5852,9 @@ fi
                 local static_desc=""
                 [ "$static_ips_count" -gt 0 ] && static_desc="，含 $static_ips_count 个静态重定向 IP"
                 if [ "$is_hopped" -eq 1 ]; then
-                    diagnosis="智能分流与网络加速全链路工作正常。eBPF 双向过滤已就绪${static_desc}，当前加速端口 $server_port 处于 VPS 规划的 ${hop_s}~${hop_e} 防火墙端口重定向池内，TCP/DNS 加速隧道已建立。"
+                    diagnosis="智能分流与网络加速全链路工作正常。eBPF 双向过滤已就绪${static_desc}，当前加速端口 $server_port 处于 VPS 规划的 ${hop_s}~${hop_e} 防火墙端口重定向池内，TCP/UDP(DNS) 加速隧道均已实测连通。"
                 else
-                    diagnosis="智能分流与网络加速全链路工作正常。eBPF 双向过滤已就绪${static_desc}，TCP/DNS 加速隧道已建立。"
+                    diagnosis="智能分流与网络加速全链路工作正常。eBPF 双向过滤已就绪${static_desc}，TCP/UDP(DNS) 加速隧道均已实测连通。"
                 fi
             fi
 
@@ -5817,6 +5895,16 @@ fi
             json_add_boolean "listen_5353" "$listen_5353"
             json_add_boolean "listen_12345" "$listen_12345"
             json_add_boolean "listen_9086" "$listen_9086"
+            json_add_boolean "udp_dns_ok" "$udp_dns_ok"
+            json_add_string "udp_dns_probe" "$udp_dns_probe"
+            json_add_boolean "udp_unidirectional" "$udp_unidirectional"
+            json_add_boolean "tcp_unidirectional" "$tcp_unidirectional"
+            json_add_int "dns_tunnel_total_conns" "${dns_t_conns:-0}"
+            json_add_int "dns_tunnel_bytes_in" "${dns_t_bin:-0}"
+            json_add_int "dns_tunnel_bytes_out" "${dns_t_bout:-0}"
+            json_add_int "redir_tunnel_total_conns" "${redir_t_conns:-0}"
+            json_add_int "redir_tunnel_bytes_in" "${redir_t_bin:-0}"
+            json_add_int "redir_tunnel_bytes_out" "${redir_t_bout:-0}"
             json_add_int "total_tunnels" "${total_tunnels:-0}"
             json_add_int "active_conns" "${active_conns:-0}"
             json_add_int "total_conns" "${xkcp_total_conns:-0}"
@@ -5857,11 +5945,41 @@ fi
             fi
 
             if [ "$xkcp_running" -eq 1 ]; then
-                json_add_object
-                json_add_string "type" "ok"
-                json_add_string "title" "加速客户端运行正常"
-                json_add_string "desc" "xkcp_client PID $xkcp_pid，监听端口 TCP 12345 / DNS 5353 正常"
-                json_close_object
+                if [ "$listen_12345" -eq 1 -a "$listen_5353" -eq 1 ]; then
+                    json_add_object
+                    json_add_string "type" "ok"
+                    json_add_string "title" "加速客户端端口监听正常"
+                    json_add_string "desc" "xkcp_client PID $xkcp_pid，监听端口 TCP ${redir_port} / UDP ${dns_port} 正常"
+                    json_close_object
+                else
+                    json_add_object
+                    json_add_string "type" "error"
+                    json_add_string "title" "加速客户端端口监听缺失"
+                    json_add_string "desc" "xkcp_client PID $xkcp_pid，TCP ${redir_port}: $([ "$listen_12345" -eq 1 ] && echo 正常 || echo 缺失), UDP ${dns_port}: $([ "$listen_5353" -eq 1 ] && echo 缺失 || echo 正常)"
+                    json_close_object
+                fi
+
+                if [ "$udp_dns_ok" -eq 1 ] && [ "$udp_unidirectional" -eq 0 ]; then
+                    json_add_object
+                    json_add_string "type" "ok"
+                    json_add_string "title" "UDP DNS 转发探测正常"
+                    json_add_string "desc" "实测通过 127.0.0.1:${dns_port} 解析域名成功 (入站 ${dns_t_bin:-0} B / 出站 ${dns_t_bout:-0} B)"
+                    json_close_object
+                elif [ "$listen_5353" -eq 1 ]; then
+                    json_add_object
+                    json_add_string "type" "error"
+                    json_add_string "title" "UDP DNS 转发异常 (无回包或超时)"
+                    json_add_string "desc" "127.0.0.1:${dns_port} 探测状态: ${udp_dns_probe}，dns_tunnel 流量 入站 ${dns_t_bin:-0} B / 出站 ${dns_t_bout:-0} B。若 TCP 隧道正常而 UDP 零回包，请重点核查 VPS 端 xkcp_server 版本与路由器是否一致、密钥是否匹配或上游 DNS 是否可达"
+                    json_close_object
+                fi
+
+                if [ "$tcp_unidirectional" -eq 1 ]; then
+                    json_add_object
+                    json_add_string "type" "warning"
+                    json_add_string "title" "TCP 隧道单向无回包"
+                    json_add_string "desc" "redir_tunnel 入站 ${redir_t_bin:-0} B 但出站 0 B，请检查 VPS 服务端连通性"
+                    json_close_object
+                fi
             else
                 json_add_object
                 json_add_string "type" "error"
@@ -5870,11 +5988,27 @@ fi
                 json_close_object
             fi
 
+            if [ "$auth_failed" -eq 1 ]; then
+                json_add_object
+                json_add_string "type" "error"
+                json_add_string "title" "密钥认证或协议校验失败"
+                json_add_string "desc" "$last_error"
+                json_close_object
+            fi
+
             if [ "$bpf_map_mismatch" -eq 1 ]; then
                 json_add_object
                 json_add_string "type" "error"
                 json_add_string "title" "BPF Map 句柄失效"
                 json_add_string "desc" "xkcptun 无法解析透明代理目标地址，建议点击一键自愈重建链路"
+                json_close_object
+            fi
+
+            if [ "${dns_failed:-0}" -gt 0 ] 2>/dev/null; then
+                json_add_object
+                json_add_string "type" "warning"
+                json_add_string "title" "xDNS 存在转发失败记录"
+                json_add_string "desc" "xDNS 内核统计记录到 $dns_failed 次 DNS 转发失败"
                 json_close_object
             fi
 

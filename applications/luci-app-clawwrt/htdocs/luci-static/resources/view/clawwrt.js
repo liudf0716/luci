@@ -3199,7 +3199,14 @@ return view.extend({
                             ]),
                             E('div', { 'style': 'display: flex; justify-content: space-between;' }, [
                                 E('span', { 'style': 'color: var(--cw-text-muted);' }, '本地服务端口：'),
-                                E('span', {}, `TCP:12345 ${xkcptun.listen_12345 ? '✅' : '❌'} | DNS:5353 ${xkcptun.listen_5353 ? '✅' : '❌'}`)
+                                E('span', {}, `TCP:12345 ${xkcptun.listen_12345 ? '✅' : '❌'} | UDP:5353 ${xkcptun.listen_5353 ? '✅' : '❌'}`)
+                            ]),
+                            E('div', { 'style': 'display: flex; justify-content: space-between;' }, [
+                                E('span', { 'style': 'color: var(--cw-text-muted);' }, 'UDP DNS 转发探测：'),
+                                E('span', { 'style': `font-weight: 600; color: ${xkcptun.udp_dns_ok && !xkcptun.udp_unidirectional ? '#16a34a' : '#dc2626'};` },
+                                    xkcptun.udp_dns_ok && !xkcptun.udp_unidirectional
+                                        ? `✅ 实测连通 (↑${fmtBytes(xkcptun.dns_tunnel_bytes_in)} / ↓${fmtBytes(xkcptun.dns_tunnel_bytes_out)})`
+                                        : `❌ ${xkcptun.udp_dns_probe === 'not_listening' ? '端口未监听' : (xkcptun.udp_unidirectional ? '单向无回包' : '探测超时')} (↑${fmtBytes(xkcptun.dns_tunnel_bytes_in)} / ↓${fmtBytes(xkcptun.dns_tunnel_bytes_out)})`)
                             ]),
                             E('div', { 'style': 'display: flex; justify-content: space-between;' }, [
                                 E('span', { 'style': 'color: var(--cw-text-muted);' }, '隧道与活跃连接：'),
