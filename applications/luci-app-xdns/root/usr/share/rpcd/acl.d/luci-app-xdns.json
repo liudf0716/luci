@@ -15,7 +15,8 @@
 		"write": {
 			"file": {
 				"/etc/xdns/proxy_domains.txt": [ "write" ],
-				"/etc/xdns/static_ips.txt": [ "write" ]
+				"/etc/xdns/static_ips.txt": [ "write" ],
+				"/etc/init.d/xdns": [ "exec" ]
 			},
 			"uci": [ "xdns" ]
 		}

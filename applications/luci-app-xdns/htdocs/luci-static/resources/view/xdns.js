@@ -175,17 +175,10 @@ return view.extend({
 		var sessions = parseSessions(sessionsText);
 
 		/* Attached tc programs, not a procd process. xdns exits after loading BPF. */
-		var isRunning = false;
-		if (/Running\s*:\s*yes/i.test(statusText || '')) {
-			isRunning = true;
-		} else if (/Running\s*:\s*no/i.test(statusText || '')) {
-			isRunning = false;
-		} else if (statsText && /xdns-bpf Statistics/i.test(statsText)) {
-			/* Fallback: if xdns-ctl status is unavailable, check if BPF map statistics are accessible */
-			isRunning = true;
-		}
+		var isRunning = /Running\s*:\s*yes/i.test(statusText || '');
 
 		var svcBadge = E('span', {
+			'id': 'xdns-svc-badge',
 			'class': 'label ' + (isRunning ? 'success' : 'neutral'),
 			'style': 'padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 90%; color: #fff; background-color: ' + (isRunning ? '#28a745' : '#6c757d') + ';'
 		}, isRunning ? _('运行中') : _('未运行'));
@@ -995,13 +988,32 @@ return view.extend({
 
 			ui.tabs.initTabGroup(tabsContainer.childNodes);
 
+			poll.add(function() {
+				return self.refreshServiceBadge();
+			}, 5);
+
 			return root;
 		});
 	},
 
+	refreshServiceBadge: function() {
+		return L.resolveDefault(fs.exec_direct('/usr/bin/xdns-ctl', ['status']), '').then(function(statusText) {
+			var badge = document.getElementById('xdns-svc-badge');
+			if (!badge)
+				return;
+			var running = /Running\s*:\s*yes/i.test(statusText || '');
+			badge.className = 'label ' + (running ? 'success' : 'neutral');
+			badge.style.backgroundColor = running ? '#28a745' : '#6c757d';
+			badge.textContent = running ? _('运行中') : _('未运行');
+		});
+	},
+
 	handleSaveApply: function(ev, mode) {
+		var self = this;
 		return this.super('handleSaveApply', [ev, mode]).then(function() {
 			return fs.exec_direct('/etc/init.d/xdns', ['restart']);
+		}).then(function() {
+			return self.refreshServiceBadge();
 		});
 	}
 });
