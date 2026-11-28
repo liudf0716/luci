@@ -3669,16 +3669,16 @@ return view.extend({
                     }, [
                         E('div', { 'style': 'font-size: 12px; font-weight: 700; color: #059669; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;' }, [
                             E('span', {}, `🏠 局域网总线 (LAN · ${lan.name || 'br-lan'})`),
-                            E('span', { 'class': 'traffic-lan-total', 'style': 'font-size: 11px; color: var(--cw-text-muted);' }, `累计: ↓${lan.rx_bytes_fmt || '0 B'} | ↑${lan.tx_bytes_fmt || '0 B'}`)
+                            E('span', { 'class': 'traffic-lan-total', 'style': 'font-size: 11px; color: var(--cw-text-muted);' }, `累计: ↓${lan.tx_bytes_fmt || '0 B'} | ↑${lan.rx_bytes_fmt || '0 B'}`)
                         ]),
                         E('div', { 'style': 'display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0;' }, [
                             E('div', {}, [
-                                E('span', { 'style': 'font-size: 11px; color: var(--cw-text-muted); display: block;' }, '局域网接收速率'),
-                                E('span', { 'class': 'traffic-lan-rx', 'style': 'font-size: 20px; font-weight: 800; color: #0284c7; font-family: monospace;' }, `↓ ${lan.rx_rate_fmt || '0 B/s'}`)
+                                E('span', { 'style': 'font-size: 11px; color: var(--cw-text-muted); display: block;' }, '客户端下载流速 (LAN TX)'),
+                                E('span', { 'class': 'traffic-lan-rx', 'style': 'font-size: 20px; font-weight: 800; color: #0284c7; font-family: monospace;' }, `↓ ${lan.tx_rate_fmt || '0 B/s'}`)
                             ]),
                             E('div', { 'style': 'text-align: right;' }, [
-                                E('span', { 'style': 'font-size: 11px; color: var(--cw-text-muted); display: block;' }, '局域网发送速率'),
-                                E('span', { 'class': 'traffic-lan-tx', 'style': 'font-size: 20px; font-weight: 800; color: #10b981; font-family: monospace;' }, `↑ ${lan.tx_rate_fmt || '0 B/s'}`)
+                                E('span', { 'style': 'font-size: 11px; color: var(--cw-text-muted); display: block;' }, '客户端上传流速 (LAN RX)'),
+                                E('span', { 'class': 'traffic-lan-tx', 'style': 'font-size: 20px; font-weight: 800; color: #10b981; font-family: monospace;' }, `↑ ${lan.rx_rate_fmt || '0 B/s'}`)
                             ])
                         ])
                     ])
@@ -3696,9 +3696,9 @@ return view.extend({
                         E('thead', { 'style': 'background: var(--cw-bg-secondary); border-bottom: 1px solid var(--cw-border); color: var(--cw-text-muted); font-weight: 600;' }, [
                             E('tr', {}, [
                                 E('th', { 'style': 'padding: 8px 12px;' }, '网络接口与角色'),
-                                E('th', { 'style': 'padding: 8px 12px;' }, '实时下行速率 ↓'),
-                                E('th', { 'style': 'padding: 8px 12px;' }, '实时上行速率 ↑'),
-                                E('th', { 'style': 'padding: 8px 12px;' }, '累计下载 / 上传流量'),
+                                E('th', { 'style': 'padding: 8px 12px;' }, '接口接收速率 (RX)'),
+                                E('th', { 'style': 'padding: 8px 12px;' }, '接口发送速率 (TX)'),
+                                E('th', { 'style': 'padding: 8px 12px;' }, '累计接收 / 发送流量'),
                                 E('th', { 'style': 'padding: 8px 12px; text-align: right;' }, '收发包数 / 异常')
                             ])
                         ]),
@@ -3757,13 +3757,13 @@ return view.extend({
                 if (wTot) wTot.innerText = `累计: ↓${newWan.rx_bytes_fmt || '0 B'} | ↑${newWan.tx_bytes_fmt || '0 B'}`;
 
                 const lRx = card.querySelector('.traffic-lan-rx');
-                if (lRx) lRx.innerText = `↓ ${newLan.rx_rate_fmt || '0 B/s'}`;
+                if (lRx) lRx.innerText = `↓ ${newLan.tx_rate_fmt || '0 B/s'}`;
 
                 const lTx = card.querySelector('.traffic-lan-tx');
-                if (lTx) lTx.innerText = `↑ ${newLan.tx_rate_fmt || '0 B/s'}`;
+                if (lTx) lTx.innerText = `↑ ${newLan.rx_rate_fmt || '0 B/s'}`;
 
                 const lTot = card.querySelector('.traffic-lan-total');
-                if (lTot) lTot.innerText = `累计: ↓${newLan.rx_bytes_fmt || '0 B'} | ↑${newLan.tx_bytes_fmt || '0 B'}`;
+                if (lTot) lTot.innerText = `累计: ↓${newLan.tx_bytes_fmt || '0 B'} | ↑${newLan.rx_bytes_fmt || '0 B'}`;
 
                 const tbody = card.querySelector('.traffic-tbody');
                 if (tbody) {

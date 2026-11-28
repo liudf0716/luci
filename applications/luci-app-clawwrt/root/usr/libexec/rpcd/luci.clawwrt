@@ -7856,31 +7856,35 @@ local function format_rate(bps)
     end
 end
 
-local now_up = get_uptime()
-
--- Read current /proc/net/dev
-local curr = {}
-local f = io.open("/proc/net/dev", "r")
-if f then
-    for line in f:lines() do
-        local dev, rx, r_pkt, r_err, r_drop, r_fifo, r_frame, r_comp, r_mcast,
-              tx, t_pkt, t_err, t_drop, t_fifo, t_col, t_carr, t_comp =
-              line:match("^%s*([^:]+):%s*(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)")
-        if dev and dev ~= "lo" then
-            curr[dev] = {
-                rx_bytes = tonumber(rx) or 0,
-                tx_bytes = tonumber(tx) or 0,
-                rx_packets = tonumber(r_pkt) or 0,
-                tx_packets = tonumber(t_pkt) or 0,
-                rx_errors = tonumber(r_err) or 0,
-                tx_errors = tonumber(t_err) or 0,
-                rx_dropped = tonumber(r_drop) or 0,
-                tx_dropped = tonumber(t_drop) or 0
-            }
+-- Read /proc/net/dev snapshot
+local function read_proc_net_dev()
+    local res = {}
+    local f = io.open("/proc/net/dev", "r")
+    if f then
+        for line in f:lines() do
+            local dev, rx, r_pkt, r_err, r_drop, r_fifo, r_frame, r_comp, r_mcast,
+                  tx, t_pkt, t_err, t_drop, t_fifo, t_col, t_carr, t_comp =
+                  line:match("^%s*([^:]+):%s*(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)")
+            if dev and dev ~= "lo" then
+                res[dev] = {
+                    rx_bytes = tonumber(rx) or 0,
+                    tx_bytes = tonumber(tx) or 0,
+                    rx_packets = tonumber(r_pkt) or 0,
+                    tx_packets = tonumber(t_pkt) or 0,
+                    rx_errors = tonumber(r_err) or 0,
+                    tx_errors = tonumber(t_err) or 0,
+                    rx_dropped = tonumber(r_drop) or 0,
+                    tx_dropped = tonumber(t_drop) or 0
+                }
+            end
         end
+        f:close()
     end
-    f:close()
+    return res
 end
+
+local now_up = get_uptime()
+local curr = read_proc_net_dev()
 
 -- Read cached snapshot
 local cache_file = "/tmp/clawwrt_traffic.json"
@@ -7900,8 +7904,15 @@ if cf then
 end
 
 local dt = now_up - prev_up
-if dt <= 0 or dt > 3600 then
-    dt = 0
+if dt <= 0 or dt > 10 then
+    -- First call or stale cache (>10s): take a fresh 1s sample for accurate instantaneous rates
+    prev = curr
+    prev_up = now_up
+    os.execute("sleep 1")
+    now_up = get_uptime()
+    curr = read_proc_net_dev()
+    dt = now_up - prev_up
+    if dt <= 0 then dt = 1 end
 end
 
 -- Save current state for next poll
@@ -7949,30 +7960,6 @@ end
 local target = arg and arg[1]
 if target == "" then target = nil end
 
--- Query aw-bpf eBPF sliding-window rate estimator if running
-local bpf_rates = {}
-local bpf_f = io.popen("/usr/bin/aw-bpfctl iface json 2>/dev/null")
-if bpf_f then
-    local bpf_out = bpf_f:read("*a")
-    bpf_f:close()
-    if bpf_out and #bpf_out > 0 then
-        local bpf_data = json.parse(bpf_out)
-        if bpf_data and bpf_data.data and type(bpf_data.data) == "table" then
-            for _, entry in ipairs(bpf_data.data) do
-                local ifname = entry.ifname
-                if ifname then
-                    local rx_bps = (entry.incoming and tonumber(entry.incoming.rate)) or 0
-                    local tx_bps = (entry.outgoing and tonumber(entry.outgoing.rate)) or 0
-                    bpf_rates[ifname] = {
-                        rx_rate = math.floor(rx_bps / 8),
-                        tx_rate = math.floor(tx_bps / 8)
-                    }
-                end
-            end
-        end
-    end
-end
-
 local list = {}
 local total_rx_rate = 0
 local total_tx_rate = 0
@@ -7987,10 +7974,7 @@ for dev, stats in pairs(curr) do
         local p = prev[dev]
         local rx_rate = 0
         local tx_rate = 0
-        if bpf_rates[dev] then
-            rx_rate = bpf_rates[dev].rx_rate
-            tx_rate = bpf_rates[dev].tx_rate
-        elseif dt > 0 and p then
+        if dt > 0 and p then
             local drx = stats.rx_bytes - (tonumber(p.rx_bytes) or 0)
             local dtx = stats.tx_bytes - (tonumber(p.tx_bytes) or 0)
             if drx > 0 then rx_rate = drx / dt end
@@ -8020,11 +8004,17 @@ for dev, stats in pairs(curr) do
         }
 
         if role == "wan" then
-            wan_obj = shallow_copy(item)
-            total_rx_rate = total_rx_rate + rx_rate
-            total_tx_rate = total_tx_rate + tx_rate
-            total_rx_bytes = total_rx_bytes + stats.rx_bytes
-            total_tx_bytes = total_tx_bytes + stats.tx_bytes
+            local is_pppoe = dev:match("^pppoe") ~= nil
+            local cur_traffic = stats.rx_bytes + stats.tx_bytes
+            local prev_traffic = wan_obj and (wan_obj.rx_bytes + wan_obj.tx_bytes) or -1
+            local prev_is_pppoe = wan_obj and (wan_obj.name:match("^pppoe") ~= nil) or false
+            if not wan_obj or (is_pppoe and cur_traffic > 0 and not prev_is_pppoe) or (is_pppoe == prev_is_pppoe and cur_traffic > prev_traffic) then
+                wan_obj = shallow_copy(item)
+                total_rx_rate = rx_rate
+                total_tx_rate = tx_rate
+                total_rx_bytes = stats.rx_bytes
+                total_tx_bytes = stats.tx_bytes
+            end
         elseif role == "lan" then
             lan_obj = shallow_copy(item)
         end
