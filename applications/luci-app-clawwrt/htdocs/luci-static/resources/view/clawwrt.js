@@ -1552,7 +1552,7 @@ return view.extend({
             'class': 'cw-chat'
         });
 
-        // Categorized Quick Action Cards (Mode-Aware)
+        // Categorized Quick Action Cards (Aligned with LuCI Top-Level Menus: 状态 / 系统 / 服务 / 网络 / 流控 / VPN)
         function getQuickCategories(mode) {
             if (mode === "novice") {
                 return [
@@ -1560,61 +1560,85 @@ return view.extend({
                         id: "popular",
                         name: "🔥 常用精选",
                         cards: [
-                            { label: "⚡ 接口流速与实时网速", query: "查看当前网络接口的实时上下行流速和流量统计" },
-                            { label: "🌡️ 芯片发热与温度体检", query: "帮我查看一下当前路由器 CPU 和 5G/2.4G 无线芯片的实时温度与发热状况" },
-                            { label: "🛡️ 路由器安全体检", query: "帮我给这台路由器做一个全面的安全体检，排查外网端口暴露和密码安全隐患" },
-                            { label: "🔒 检查外网端口开关", query: "检查一下路由器外网访问管理端口（SSH/HTTP/HTTPS）的开放状态并指导我管理" },
+                            { label: "⚡ 实时网速与接口流量", query: "查看当前网络接口的实时上下行流速和流量统计" },
                             { label: "📊 我家网络怎么样？", query: "对这台路由器进行健康巡检，用通俗语言汇报网络好不好、运行稳不稳定" },
-                            { label: "🌐 测一下能不能上网", query: "帮我全面测试路由器当前能否正常上网，延迟高不高、看视频卡不卡" },
-                            { label: "📱 查查谁在连路由器", query: "当前局域网连接了哪些手机、电脑或电视？用通俗列表告诉我" },
+                            { label: "🩺 网络加速好不好用？", query: "深度检测智能分流 (xDNS) 与网络加速 (xkcptun) 的全链路运行健康度，排查分流与加速是否存在异常，并在界面生成全链路诊断卡片" },
+                            { label: "🛡️ 路由器安全体检", query: "帮我给这台路由器做一个全面的安全体检，排查外网端口暴露和密码安全隐患" },
+                            { label: "🌡️ 芯片发热与温度", query: "帮我查看一下当前路由器 CPU 和 5G/2.4G 无线芯片的实时温度与发热状况" },
                             { label: "📶 Wi-Fi 信号好不好？", query: "帮我全面体检家里 2.4G 和 5G Wi-Fi 信号，看看穿墙好不好，有没有受到邻居干扰" },
-                            { label: "🛠️ 为什么网页打不开？", query: "如果遇到部分网页打不开或网络卡顿，请帮我排查原因并给出简单的排查解决建议" },
-                            { label: "🚀 看看谁在悄悄占网速", query: "帮我看看当前哪台设备下载占网速最厉害，并告诉我怎么限速" },
-                            { label: "🩺 网络加速好不好用？", query: "帮我检查一下网络加速和分流是不是全绿正常运行" },
-                            { label: "🔑 查看或修改 WiFi 密码", query: "查看当前路由器的 WiFi 名称与密码配置" }
+                            { label: "📱 查查谁在连路由器", query: "当前局域网连接了哪些手机、电脑或电视？用通俗列表告诉我" },
+                            { label: "🚀 看看谁在占网速", query: "帮我看看当前哪台设备下载占网速最厉害，并告诉我怎么限速" }
                         ]
                     },
                     {
-                        id: "security",
-                        name: "🛡️ 安全与外网防护",
+                        id: "status",
+                        name: "📊 状态",
                         cards: [
-                            { label: "🛡️ 路由器全方位安全体检", query: "帮我给这台路由器做一个全面的安全体检，排查外网端口暴露和密码安全隐患" },
-                            { label: "🔒 检查外网端口与开关", query: "查看当前路由器 WAN 口管理端口（SSH 22、HTTP 80、HTTPS 443）的开关状态，我想管理外网访问权限" },
+                            { label: "⚡ 实时网速与接口流量", query: "查看当前网络接口的实时上下行流速和流量统计" },
+                            { label: "📊 路由器综合健康巡检", query: "对这台路由器进行健康巡检，用通俗语言汇报网络好不好、运行稳不稳定" },
+                            { label: "🌐 测一下能不能上网", query: "帮我全面测试路由器当前能否正常上网，延迟高不高、看视频卡不卡" },
+                            { label: "🌡️ CPU 与无线芯片温度", query: "帮我查看一下当前路由器 CPU 和 5G/2.4G 无线芯片的实时温度与发热状况" },
+                            { label: "📱 在线设备列表", query: "当前局域网连接了哪些手机、电脑或电视？用通俗列表告诉我" },
+                            { label: "🔍 周边 Wi-Fi 信道避堵", query: "扫描周边邻居的 Wi-Fi 信道占用情况，帮我推荐最干净不卡顿的无线信道" },
+                            { label: "🛠️ 为什么网页打不开？", query: "如果遇到部分网页打不开或网络卡顿，请帮我排查原因并给出简单的排查解决建议" }
+                        ]
+                    },
+                    {
+                        id: "system",
+                        name: "⚙️ 系统",
+                        cards: [
+                            { label: "🛡️ 全方位安全体检", query: "帮我给这台路由器做一个全面的安全体检，排查外网端口暴露和密码安全隐患" },
+                            { label: "🔒 外网管理端口开关", query: "查看当前路由器 WAN 口管理端口（SSH 22、HTTP 80、HTTPS 443）的开关状态，我想管理外网访问权限" },
                             { label: "🚫 一键关闭所有外网端口", query: "为了安全，帮我把外网暴露的 SSH、HTTP、HTTPS 管理端口全部关闭" },
+                            { label: "🛡️ 检查后台 Root 密码", query: "帮我检查当前路由器的超级管理员 Root 密码设置是否安全" },
+                            { label: "🔑 查看免密授权命令", query: "查看路由器专属的 SSH 免密公钥与一键授权命令，教我怎么在 VPS 终端完成授权" },
+                            { label: "🖥️ 纳管远程 VPS 服务器", query: "查看已纳管的远程免密服务器（VPS）列表与连通性状态，并指导我如何添加新的 VPS" }
+                        ]
+                    },
+                    {
+                        id: "services",
+                        name: "🧩 服务",
+                        cards: [
+                            { label: "🩺 检查网络加速与分流", query: "深度检测智能分流 (xDNS) 与网络加速 (xkcptun) 的全链路运行健康度，排查分流与加速是否存在异常，并在界面生成全链路诊断卡片" },
+                            { label: "🛠️ 一键自愈加速链路", query: "网络加速好像不太灵，帮我一键自愈并重建网络加速链路" },
+                            { label: "🔀 卡顿换个端口优化", query: "网络加速遇到轻微丢包或限速，帮我执行 UDP 端口跳跃优化换个新端口" },
+                            { label: "🚀 教我配置加速与 VPS", query: "我想配置上网加速和智能分流，请一步步教我怎么配置，包括如何授权我的 VPS 服务器并一键部署" },
+                            { label: "➕ 添加加速网站 (Claude/GitHub)", query: "帮我把常用网站（如 claude.ai 和 github.com）添加到智能分流加速列表中" },
+                            { label: "🌍 检查内网穿透状态", query: "我想在外网也能安全访问这台路由器，帮我看看远程内网穿透状态" },
                             { label: "🛑 停用内网穿透服务", query: "帮我停掉内网穿透服务，关闭外网穿透连接" },
                             { label: "🚀 启动内网穿透服务", query: "帮我启动内网穿透服务，恢复远程访问" },
-                            { label: "🌐 什么时候开启外网端口？", query: "请告诉我路由器的外网管理端口什么时候该开启、什么时候该关闭？有什么安全风险？" },
-                            { label: "🔑 检查 WiFi 密码安全", query: "查看当前路由器的 WiFi 名称与密码配置，帮我检查密码是否安全、是否存在弱口令" },
-                            { label: "🛡️ 检查后台 Root 密码", query: "帮我检查当前路由器的超级管理员 Root 密码设置是否安全" }
+                            { label: "🛡️ 门户认证与白名单", query: "查看当前门户认证 wifidogx 的运行状态、云端连接、在线用户及免认证 MAC 白名单" }
                         ]
                     },
                     {
-                        id: "wifi_mesh",
-                        name: "📡 信号与全屋WiFi",
+                        id: "network",
+                        name: "🌐 网络",
                         cards: [
-                            { label: "📶 为什么 5G 信号穿墙变弱？", query: "帮我排查 5G 信号穿墙弱或搜不到的原因，并帮我优化调优" },
-                            { label: "🚀 一键开启全屋无缝漫游", query: "我想在家里走动时 Wi-Fi 不卡不断网，帮我开启 802.11k/v/r 快速漫游" },
+                            { label: "📶 为什么 5G 穿墙变弱？", query: "帮我排查 5G 信号穿墙弱或搜不到的原因，并帮我优化调优" },
+                            { label: "🔄 开启全屋无缝漫游", query: "我想在家里走动时 Wi-Fi 不卡不断网，帮我开启 802.11k/v/r 快速漫游" },
                             { label: "🕸️ 全屋一键 Mesh 组网", query: "我想把这台路由器作为主路由组建全屋 Mesh 网络，请帮我开启" },
                             { label: "➕ 扫描并配对子路由", query: "我想给这台主路由添加一台新的子路由器扩展信号，请帮我扫描并配对" },
-                            { label: "🔍 周边 Wi-Fi 避堵调优", query: "扫描周边邻居的 Wi-Fi 信道占用情况，帮我推荐最干净不卡顿的无线信道" },
                             { label: "🔑 查看当前 WiFi 密码", query: "查看当前路由器的 WiFi 名称与密码配置" },
                             { label: "🔧 修改 WiFi 密码", query: "帮我把 WiFi 密码修改为 12345678" }
                         ]
                     },
                     {
-                        id: "speed_accel",
-                        name: "⚡ 网速与加速优化",
+                        id: "qos",
+                        name: "🚀 流控",
                         cards: [
-                            { label: "🌡️ 芯片发热与温度", query: "帮我查看一下当前路由器 CPU 和 5G/2.4G 无线芯片的实时温度与发热状况" },
-                            { label: "🚀 一步步教我配置网络加速与分流", query: "我想配置上网加速和智能分流，请一步步教我怎么配置，包括如何授权我的 VPS 服务器并一键部署" },
-                            { label: "🔑 查看路由器免密授权命令", query: "查看路由器专属的 SSH 免密公钥与一键授权命令，教我怎么在 VPS 终端完成授权" },
-                            { label: "➕ 添加加速网站 (如 Claude/GitHub)", query: "帮我把常用网站（如 claude.ai 和 github.com）添加到智能分流加速列表中" },
+                            { label: "📊 谁在占用宽带网速？", query: "查看当前局域网各终端设备的实时上下行网速与智能流控限速状态" },
+                            { label: "🛑 给高占用设备限速", query: "帮我把当前占用带宽的主机设置智能限速" },
+                            { label: "📱 看看大家都在用什么应用", query: "查看当前路由器各 L7 应用协议的实时流速排行榜（如 SSH、HTTP、WebRTC、微信等）以及访问最多的域名 Top 10" },
                             { label: "🚀 开启千兆极速直通", query: "帮我开启路由器的硬件加速功能，降低发热并让千兆宽带跑满" },
-                            { label: "🛑 给占用大网速的设备限速", query: "帮我把当前占用带宽的主机设置智能限速" },
-                            { label: "🩺 检查网络加速状态", query: "帮我深度检查网络加速与分流链路是否通畅" },
-                            { label: "🛠️ 一键自愈加速链路", query: "网络加速好像不太灵，帮我一键自愈并重建网络加速链路" },
-                            { label: "🔀 遇到卡顿换个端口优化", query: "网络加速遇到轻微丢包或限速，帮我执行 UDP 端口跳跃优化换个新端口" },
-                            { label: "🌍 路由器远程访问状态", query: "我想在外网也能安全访问这台路由器，帮我看看远程内网穿透状态" }
+                            { label: "🛑 关闭硬件加速", query: "帮我关闭硬件加速功能，让所有流量走标准协议栈与 eBPF 处理" }
+                        ]
+                    },
+                    {
+                        id: "vpn",
+                        name: "🔐 VPN",
+                        cards: [
+                            { label: "🔐 查看 IPsec VPN 状态", query: "查看 StrongSwan IPsec VPN 的配置与对端网关" },
+                            { label: "🛡️ 查看 WireGuard 隧道流量", query: "查看当前网络接口的实时上下行流速和流量统计，重点关注 wg0/wg1 等 VPN 隧道状态" }
                         ]
                     }
                 ];
@@ -1624,100 +1648,92 @@ return view.extend({
                         id: "popular",
                         name: "🔥 专家精选",
                         cards: [
+                            { label: "⚡ 接口流速与流量遥测", query: "查看当前网络接口的实时上下行流速和流量统计" },
+                            { label: "🩺 xDNS+xkcptun 全链路体检", query: "深度检测智能分流 (xDNS) 与网络加速 (xkcptun) 的全链路运行健康度，排查分流与加速是否存在异常，并在界面生成全链路诊断卡片" },
+                            { label: "🛡️ 路由器安全基线体检", query: "对路由器进行全方位安全体检，检查 WAN 口管理面暴露、SSH 凭据策略、HTTPS 加密与系统隔离" },
                             { label: "🌡️ CPU与双频射频硬件温度", query: "查看当前路由器 CPU 核心及 2.4G/5G 射频前端 (MT7976) 硬件温度与散热状态" },
-                            { label: "🛡️ 路由器安全基线体检", query: "对路由器进行全方位安全体检，检查 WAN 口管理面暴露、SSH 凭据策略、HTTPS 加密与系统隔离" },
-                            { label: "🔒 WAN 远程管理端口开关", query: "查看当前 WAN 侧远程管理端口（SSH 22、HTTP 80、HTTPS 443）放行状态并进行开关控制" },
-                            { label: "🩺 xDNS+xkcptun 全链路健康体检", query: "深度检测智能分流 (xDNS) 与网络加速 (xkcptun) 的全链路运行健康度，排查分流与加速是否存在异常，并在界面生成全链路诊断卡片" },
                             { label: "⚡ PPE 硬件加速与内核流表", query: "查看当前路由器的硬件加速（MediaTek PPE 硬件流量分流）运行状态与硬件流表" },
-                            { label: "📊 L7 DPI 协议实时流速 Top 10", query: "查看当前路由器各 L7 应用协议的实时流速排行榜（如 SSH、HTTP、WebRTC、微信等）以及访问最多的域名 Top 10" },
+                            { label: "📊 L7 DPI 协议流速 Top 10", query: "查看当前路由器各 L7 应用协议的实时流速排行榜（如 SSH、HTTP、WebRTC、微信等）以及访问最多的域名 Top 10" },
                             { label: "🔍 穿透套接字 ESTABLISHED 检测", query: "帮我深度检测内网穿透当前是否正常运行，检查 xfrpc 是否已经真正连上了远端 frps 服务端，查看连接套接字、日志与公网访问链接" },
-                            { label: "📡 2.4G/5G 射频功率与DFS雷达体检", query: "帮我全面体检 2.4G 和 5G 无线信号与射频配置，排查是否存在 Country 00 功率锁死、DFS 雷达信道冲突、频宽错配与信道干扰，并给出满血调优建议" },
-                            { label: "🕸️ 802.11s Mesh 拓扑与 HWMP 路由", query: "查看当前路由器的 802.11s 无线 Mesh 骨干网运行状态、回程信道、HWMP 路由跳数及已纳管的所有子节点在线状态" },
-                            { label: "🔀 UDP 端口跳跃优化 (抗抖动防丢包)", query: "当前网络加速疑似遭遇运营商单端口 QoS 限速或 UDP 异常丢包，请帮我执行 UDP 端口跳跃，切换一个全新的通信端口优化链路" },
-                            { label: "🚀 eBPF 动态令牌桶智能限速", query: "帮我把当前占用带宽的主机设置智能限速" },
-                            { label: "🔄 开启 802.11k/v/r 漫游与 usteer", query: "查看当前 Wi-Fi 802.11k/v/r 无缝漫游配置，帮我开启满血 15ms 快速漫游与 usteer 调度" }
+                            { label: "📡 2.4G/5G 射频与 DFS 体检", query: "帮我全面体检 2.4G 和 5G 无线信号与射频配置，排查是否存在 Country 00 功率锁死、DFS 雷达信道冲突、频宽错配与信道干扰，并给出满血调优建议" }
                         ]
                     },
                     {
-                        id: "security",
-                        name: "🛡️ 安全基线与WAN防护",
-                        cards: [
-                            { label: "🛡️ 路由器安全基线体检", query: "对路由器进行全方位安全体检，检查 WAN 口管理面暴露、SSH 凭据策略、HTTPS 加密与系统隔离" },
-                            { label: "🔒 WAN 远程管理端口开关", query: "查看当前 WAN 侧远程管理端口（SSH 22、HTTP 80、HTTPS 443）放行状态并进行开关控制" },
-                            { label: "🚫 关闭所有 WAN 侧管理端口", query: "帮我把 WAN 口放行的 SSH 22、HTTP 80、HTTPS 443 远程管理端口全部关闭，保持外网零暴露" },
-                            { label: "🔑 SSH 认证策略加固排查", query: "检查当前 SSH Dropbear 认证策略，排查是否允许密码登录，并给出仅限密钥认证的加固方案" },
-                            { label: "🔐 Web 强制 HTTPS 跳转排查", query: "检查当前 Web 控制台 uhttpd 传输安全策略，排查是否开启了强制 HTTPS 重定向" },
-                            { label: "🛡️ ujail 守护进程沙箱隔离审计", query: "审计当前系统核心守护进程 (dnsmasq, hostapd, ntpd) 的 ujail 沙箱隔离与 Linux 权能约束状态" },
-                            { label: "🌐 DNS 防跨站重绑定防御审计", query: "审计当前 dnsmasq 的 RFC1918 局部私网地址防重绑定保护机制与安全状态" }
-                        ]
-                    },
-                    {
-                        id: "wifi_mesh",
-                        name: "📡 射频与802.11s Mesh",
-                        cards: [
-                            { label: "📡 2.4G/5G 满血信号调优", query: "帮我全面体检 2.4G 和 5G 无线信号与射频配置，排查是否存在 Country 00 功率锁死、DFS 雷达信道冲突、频宽错配与信道干扰，并给出满血调优建议" },
-                            { label: "📶 5G 穿墙与 DFS 罚站排查", query: "帮我排查 5G 信号穿墙弱或搜不到的原因，排查是否掉进 Country 00 功率黑洞或遇到 DFS 雷达罚站，并给出满血优化方案" },
-                            { label: "🚀 一键创建 802.11s Mesh 骨干网", query: "我想将这台路由器配置为全屋 802.11s Mesh 组网的 Master 主路由网关，回程信道设为 44，Mesh ID 设为 chawrt_mesh_5g，请帮我生成 Mesh 启用配置卡片" },
-                            { label: "➕ 添加配对 Mesh Node 子节点", query: "我想给这台 Master 主机添加并配对一台新的子路由器作为 Mesh Node 分身节点，请帮我扫描局域网待配对设备并准备一键配对" },
-                            { label: "🕸️ 查看 Mesh 拓扑与子节点状态", query: "查看当前路由器的 802.11s 无线 Mesh 骨干网运行状态、回程信道、HWMP 路由跳数及已纳管的所有子节点在线状态" },
-                            { label: "🔄 802.11k/v/r 漫游与 usteer 调度", query: "查看当前 Wi-Fi 802.11k/v/r 无缝漫游配置，帮我开启满血 15ms 快速漫游与 usteer 调度，解决房间走动断网与丢包" },
-                            { label: "🔍 周边 Wi-Fi 信道扫描与避堵", query: "扫描周边邻居的 Wi-Fi 信道占用情况，分析 2.4G 和 5G 干扰程度，并为我推荐最干净的黄金信道" },
-                            { label: "🔑 查看或修改 WiFi 密码", query: "查看当前路由器的 WiFi 名称与密码配置" }
-                        ]
-                    },
-                    {
-                        id: "qos_ppe",
-                        name: "🚀 eBPF流控与硬件PPE",
+                        id: "status",
+                        name: "📊 状态",
                         cards: [
                             { label: "⚡ 接口流速与流量遥测", query: "查看当前网络接口的实时上下行流速和流量统计" },
-                            { label: "⚡ 硬件加速状态与流表", query: "查看当前路由器的硬件加速（MediaTek PPE 硬件流量分流）运行状态与硬件流表" },
+                            { label: "🌡️ CPU与双频射频硬件温度", query: "查看当前路由器 CPU 核心及 2.4G/5G 射频前端 (MT7976) 硬件温度与散热状态" },
+                            { label: "📊 系统摘要与健康状态", query: "查看当前路由器的系统运行摘要、CPU 负载、内存占用与在线客户端概况" },
+                            { label: "🔍 周边 Wi-Fi 信道扫描", query: "扫描周边邻居的 Wi-Fi 信道占用情况，分析 2.4G 和 5G 干扰程度，并为我推荐最干净的黄金信道" },
+                            { label: "🌐 外网连通性与延迟测试", query: "帮我全面测试路由器当前能否正常上网，检查网关连通性、DNS 解析与往返延迟" }
+                        ]
+                    },
+                    {
+                        id: "system",
+                        name: "⚙️ 系统",
+                        cards: [
+                            { label: "🛡️ 路由器安全基线体检", query: "对路由器进行全方位安全体检，检查 WAN 口管理面暴露、SSH 凭据策略、HTTPS 加密与系统隔离" },
+                            { label: "🔒 WAN 远程管理端口开关", query: "查看当前 WAN 侧远程管理端口（SSH 22、HTTP 80、HTTPS 443）放行状态并进行开关控制" },
+                            { label: "🚫 关闭所有 WAN 管理端口", query: "帮我把 WAN 口放行的 SSH 22、HTTP 80、HTTPS 443 远程管理端口全部关闭，保持外网零暴露" },
+                            { label: "🔑 SSH 认证策略加固排查", query: "检查当前 SSH Dropbear 认证策略，排查是否允许密码登录，并给出仅限密钥认证的加固方案" },
+                            { label: "🔐 Web 强制 HTTPS 审计", query: "检查当前 Web 控制台 uhttpd 传输安全策略，排查是否开启了强制 HTTPS 重定向" },
+                            { label: "🛡️ ujail 沙箱隔离审计", query: "审计当前系统核心守护进程 (dnsmasq, hostapd, ntpd) 的 ujail 沙箱隔离与 Linux 权能约束状态" },
+                            { label: "🔑 查看 Ed25519 免密公钥", query: "查看路由器专属的 Ed25519 SSH 免密公钥与一键授权命令，指导我如何配置 VPS 免密访问" },
+                            { label: "🖥️ 纳管远程免密 VPS", query: "查看已纳管的远程免密服务器（VPS）列表与连通性状态，并指导我如何添加新的 VPS" }
+                        ]
+                    },
+                    {
+                        id: "services",
+                        name: "🧩 服务",
+                        cards: [
+                            { label: "🩺 xDNS+xkcptun 全链路体检", query: "深度检测智能分流 (xDNS) 与网络加速 (xkcptun) 的全链路运行健康度，排查分流与加速是否存在异常，并在界面生成全链路诊断卡片" },
+                            { label: "🛠️ 一键自愈加速链路", query: "帮我一键自愈并重建智能分流与网络加速链路，清理陈旧 BPF Map 并重启加速服务" },
+                            { label: "🔀 UDP 端口跳跃优化", query: "当前网络加速疑似遭遇运营商单端口 QoS 限速或 UDP 异常丢包，请帮我执行 UDP 端口跳跃，切换一个全新的通信端口优化链路" },
+                            { label: "🚀 部署 VPS xkcptun 服务端", query: "我想在我的远程 Linux VPS 上通过官方 deb 包自动安装并部署 xkcptun 加速服务端，并建立网络加速" },
+                            { label: "⚡ xkcptun 隧道详情", query: "查看网络加速 xkcptun 当前连接的加速节点、模式、往返延迟以及所有活跃加速隧道与连接" },
+                            { label: "🔀 xDNS 分流域名与统计", query: "查看智能分流 xdns 的运行状态、eBPF 拦截统计、动态劫持 IP 以及当前分流加速的域名列表" },
+                            { label: "➕ 分流添加域名", query: "帮我把 claude.ai 添加到智能分流加速域名名单中" },
+                            { label: "🔄 刷新分流缓存并重载", query: "帮我清空内核 eBPF 动态分流 IP 缓存并重新加载分流域名规则" },
+                            { label: "🔍 透明代理活跃会话", query: "查看当前智能分流透明代理重定向的所有活跃 TCP 会话跟踪" },
+                            { label: "🔍 穿透套接字检测 (xfrpc)", query: "帮我深度检测内网穿透当前是否正常运行，检查 xfrpc 是否已经真正连上了远端 frps 服务端，查看连接套接字、日志与公网访问链接" },
+                            { label: "🌐 VPS 一键部署 frps 穿透", query: "我想把这台路由器穿透到我自己的 VPS 上，请帮我通过 SSH 免密方式在 VPS 上自动部署服务端并连通" },
+                            { label: "📋 穿透映射规则清单", query: "查看当前配置的所有内网穿透映射规则及对应的公网访问链接" },
+                            { label: "➕ 新建内网穿透映射", query: "帮我新增一条内网穿透映射规则，将本地 80 端口映射到公网" },
+                            { label: "🛡️ 门户认证与白名单", query: "查看当前门户认证 wifidogx 的运行状态、云端连接、在线用户及免认证 MAC 白名单" }
+                        ]
+                    },
+                    {
+                        id: "network",
+                        name: "🌐 网络",
+                        cards: [
+                            { label: "📡 2.4G/5G 射频与 DFS 体检", query: "帮我全面体检 2.4G 和 5G 无线信号与射频配置，排查是否存在 Country 00 功率锁死、DFS 雷达信道冲突、频宽错配与信道干扰，并给出满血调优建议" },
+                            { label: "🔄 802.11k/v/r 与 usteer", query: "查看当前 Wi-Fi 802.11k/v/r 无缝漫游配置，帮我开启满血 15ms 快速漫游与 usteer 调度，解决房间走动断网与丢包" },
+                            { label: "🕸️ 802.11s Mesh 拓扑与路由", query: "查看当前路由器的 802.11s 无线 Mesh 骨干网运行状态、回程信道、HWMP 路由跳数及已纳管的所有子节点在线状态" },
+                            { label: "🚀 一键创建 Mesh 主路由", query: "我想将这台路由器配置为全屋 802.11s Mesh 组网的 Master 主路由网关，回程信道设为 44，Mesh ID 设为 chawrt_mesh_5g，请帮我生成 Mesh 启用配置卡片" },
+                            { label: "➕ 添加配对 Mesh 子节点", query: "我想给这台 Master 主机添加并配对一台新的子路由器作为 Mesh Node 分身节点，请帮我扫描局域网待配对设备并准备一键配对" },
+                            { label: "🔑 查看或修改 WiFi 密码", query: "查看当前路由器的 WiFi 名称与密码配置" },
+                            { label: "🌐 DNS 防重绑定审计", query: "审计当前 dnsmasq 的 RFC1918 局部私网地址防重绑定保护机制与安全状态" }
+                        ]
+                    },
+                    {
+                        id: "qos",
+                        name: "🚀 流控",
+                        cards: [
+                            { label: "⚡ PPE 硬件加速与流表", query: "查看当前路由器的硬件加速（MediaTek PPE 硬件流量分流）运行状态与硬件流表" },
                             { label: "🚀 开启硬件加速", query: "帮我开启路由器的硬件加速功能，提升千兆转发吞吐并降低 CPU 占用" },
                             { label: "🛑 关闭硬件加速", query: "帮我关闭硬件加速功能，让所有流量走标准协议栈与 eBPF 处理" },
-                            { label: "🚀 实时流量与流控", query: "查看当前局域网各终端设备的实时上下行网速与智能流控限速状态" },
-                            { label: "📊 Top 10 应用与流速排行", query: "查看当前路由器各 L7 应用协议的实时流速排行榜（如 SSH、HTTP、WebRTC、微信等）以及访问最多的域名 Top 10" },
+                            { label: "📊 L7 DPI 协议流速 Top 10", query: "查看当前路由器各 L7 应用协议的实时流速排行榜（如 SSH、HTTP、WebRTC、微信等）以及访问最多的域名 Top 10" },
+                            { label: "🚀 eBPF 设备流量与限速", query: "查看当前局域网各终端设备的实时上下行网速与智能流控限速状态" },
                             { label: "🛑 设备智能限速", query: "帮我把当前占用带宽的主机设置智能限速" }
                         ]
                     },
                     {
-                        id: "accel_divert",
-                        name: "⚡ xDNS分流与KCP加速",
+                        id: "vpn",
+                        name: "🔐 VPN",
                         cards: [
-                            { label: "🔑 查看 Ed25519 公钥与免密授权命令", query: "查看路由器专属的 Ed25519 SSH 免密公钥与一键授权命令，指导我如何配置 VPS 免密访问" },
-                            { label: "🚀 部署 VPS xkcptun 服务端 (deb)", query: "我想在我的远程 Linux VPS 上通过官方 deb 包自动安装并部署 xkcptun 加速服务端，并建立网络加速" },
-                            { label: "🩺 全链路健康体检与诊断", query: "深度检测智能分流 (xDNS) 与网络加速 (xkcptun) 的全链路运行健康度，排查分流与加速是否存在异常，并在界面生成全链路诊断卡片" },
-                            { label: "🛠️ 一键自愈加速链路", query: "帮我一键自愈并重建智能分流与网络加速链路，清理陈旧 BPF Map 并重启加速服务" },
-                            { label: "🔀 端口跳跃优化 (抗抖动防丢包)", query: "当前网络加速疑似遭遇运营商单端口 QoS 限速或 UDP 异常丢包，请帮我执行 UDP 端口跳跃，切换一个全新的通信端口优化链路" },
-                            { label: "⚡ 网络加速与隧道", query: "查看网络加速 xkcptun 当前连接的加速节点、模式、往返延迟以及所有活跃加速隧道与连接" },
-                            { label: "🔀 智能分流与加速域名", query: "查看智能分流 xdns 的运行状态、eBPF 拦截统计、动态劫持 IP 以及当前分流加速的域名列表" },
-                            { label: "➕ 分流添加域名", query: "帮我把 claude.ai 添加到智能分流加速域名名单中" },
-                            { label: "🔄 刷新分流与重载", query: "帮我清空内核 eBPF 动态分流 IP 缓存并重新加载分流域名规则" },
-                            { label: "📈 分流拦截与统计", query: "查看当前智能分流 xdns 的实时 DNS 拦截与数据包转发统计" },
-                            { label: "🔍 透明代理活跃会话", query: "查看当前智能分流透明代理重定向的所有活跃 TCP 会话跟踪" }
-                        ]
-                    },
-                    {
-                        id: "penetration",
-                        name: "🌍 穿透与IPSec",
-                        cards: [
-                            { label: "🔍 穿透连通性深度检测", query: "帮我深度检测内网穿透当前是否正常运行，检查 xfrpc 是否已经真正连上了远端 frps 服务端，查看连接套接字、日志与公网访问链接" },
-                            { label: "🛑 停用内网穿透服务", query: "帮我停掉内网穿透服务，关闭外网穿透连接" },
-                            { label: "🚀 启动内网穿透服务", query: "帮我启动内网穿透服务，恢复远程访问" },
-                            { label: "🖥️ 纳管远程免密服务器", query: "查看已纳管的远程免密服务器（VPS）列表与连通性状态，并指导我如何添加新的 VPS" },
-                            { label: "🔑 查看路由器 SSH 公钥", query: "查看路由器专属的 SSH 免密公钥与一键授权命令" },
-                            { label: "🌐 VPS 一键内网穿透", query: "我想把这台路由器穿透到我自己的 VPS 上，请帮我通过 SSH 免密方式在 VPS 上自动部署服务端并连通" },
-                            { label: "📋 穿透映射规则清单", query: "查看当前配置的所有内网穿透映射规则及对应的公网访问链接" },
-                            { label: "➕ 新建内网穿透映射", query: "帮我新增一条内网穿透映射规则，将本地 80 端口映射到公网" },
-                            { label: "🔐 IPsec VPN 状态", query: "查看 StrongSwan IPsec VPN 的配置与对端网关" }
-                        ]
-                    },
-                    {
-                        id: "portal",
-                        name: "🛡️ 门户认证与门禁",
-                        cards: [
-                            { label: "🛡️ 门户认证与白名单", query: "查看当前门户认证 wifidogx 的运行状态、云端连接、在线用户及免认证 MAC 白名单" },
-                            { label: "🚪 门禁规则与在线终端", query: "查询当前门户认证在线认证客户端、黑白名单与免认证放行域名" },
-                            { label: "➕ 免认证放行域名", query: "帮我把 autoupdate.example.com 添加到门户免认证放行域名中" },
-                            { label: "➕ 添加免认证 MAC", query: "帮我把 MAC 地址 00:11:22:33:44:55 添加到免认证通行白名单中" }
+                            { label: "🔐 StrongSwan IPsec 状态", query: "查看 StrongSwan IPsec VPN 的配置与对端网关" },
+                            { label: "🛡️ WireGuard 隧道状态", query: "查看当前网络接口的实时上下行流速和流量统计，重点关注 wg0/wg1 等 VPN 隧道状态" }
                         ]
                     }
                 ];
@@ -1752,9 +1768,10 @@ return view.extend({
         // Quick action chips container (Collapsible drawer above input)
         const quickChips = E('div', {
             'id': 'quick-chips',
-            'style': (isChipsCollapsed ? 'display: none; ' : 'display: flex; ') + 'flex-direction: column; gap: 8px; margin-bottom: 8px; background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 12px; padding: 10px 12px;'
+            'class': 'cw-quick-drawer',
+            'style': (isChipsCollapsed ? 'display: none; ' : 'display: flex; ') + 'flex-direction: column; gap: 10px; margin-bottom: 8px; background: var(--cw-bg-card); border: 1px solid var(--cw-border); border-radius: 14px; padding: 12px 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.06);'
         }, [
-            E('div', { 'style': 'display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px dashed var(--cw-border); padding-bottom: 6px;' }, [
+            E('div', { 'style': 'display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--cw-border); padding-bottom: 8px;' }, [
                 categoryTabsContainer,
                 toggleBtn
             ]),
@@ -1825,6 +1842,9 @@ return view.extend({
                 currentCategory = categories[0].id;
             }
             categories.forEach(cat => {
+                const countBadge = E('span', {
+                    'class': 'quick-cat-count'
+                }, String((cat.cards && cat.cards.length) || 0));
                 const tabBtn = E('button', {
                     'class': 'quick-cat-tab' + (cat.id === currentCategory ? ' active' : ''),
                     'type': 'button',
@@ -1833,7 +1853,7 @@ return view.extend({
                         e.preventDefault();
                         renderCategoryDeck(cat.id, true);
                     }
-                }, cat.name);
+                }, [cat.name, countBadge]);
                 categoryTabsContainer.appendChild(tabBtn);
             });
             renderCategoryDeck(currentCategory, false);
@@ -2109,17 +2129,29 @@ return view.extend({
 
             .quick-cat-tab {
                 background: var(--cw-bg-secondary);
-                color: var(--cw-text-muted);
+                color: var(--cw-text-sub);
                 border: 1px solid var(--cw-border);
-                border-radius: 6px;
-                padding: 3px 9px;
-                font-size: 11.5px;
+                border-radius: 999px;
+                padding: 4px 10px;
+                font-size: 12px;
                 cursor: pointer;
-                transition: all 0.2s;
+                transition: all 0.18s ease;
                 white-space: nowrap;
                 user-select: none;
                 font-weight: 500;
                 line-height: 1.4;
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+            }
+            .quick-cat-count {
+                font-size: 10px;
+                font-weight: 700;
+                padding: 0 5px;
+                border-radius: 999px;
+                background: rgba(100,116,139,0.14);
+                color: var(--cw-text-muted);
+                line-height: 1.5;
             }
             .quick-cat-tab:hover {
                 color: var(--cw-text-main);
@@ -2131,15 +2163,35 @@ return view.extend({
                 border-color: #2563eb !important;
                 color: #ffffff !important;
                 font-weight: 600;
-                box-shadow: 0 2px 6px rgba(37,99,235,0.25);
+                box-shadow: 0 2px 8px rgba(37,99,235,0.28);
+            }
+            .quick-cat-tab.active .quick-cat-count {
+                background: rgba(255,255,255,0.22);
+                color: #ffffff;
             }
             .quick-toggle-btn:hover {
                 color: #3b82f6 !important;
             }
 
+            .quick-chip-item {
+                background: var(--cw-chip-bg);
+                color: var(--cw-chip-text);
+                border: 1px solid var(--cw-chip-border);
+                border-radius: 10px;
+                padding: 6px 12px;
+                font-size: 12px;
+                font-weight: 500;
+                cursor: pointer;
+                transition: all 0.18s ease;
+                user-select: none;
+                line-height: 1.35;
+                box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+            }
             .quick-chip-item:hover {
                 background: var(--cw-chip-hover-bg) !important;
                 border-color: #3b82f6 !important;
+                transform: translateY(-1px);
+                box-shadow: 0 3px 8px rgba(37,99,235,0.12);
             }
 
             /* Custom Modal Styles for Dark Mode Compatibility */
@@ -2420,7 +2472,7 @@ return view.extend({
         // Helper: Chip
         function renderChip(label, query) {
             return E('div', {
-                'class': 'quick-chip-item', 'style': 'background: var(--cw-chip-bg); color: var(--cw-chip-text); border: 1px solid var(--cw-chip-border); border-radius: 20px; padding: 5px 12px; font-size: 12px; cursor: pointer; transition: all 0.2s; user-select: none;',
+                'class': 'quick-chip-item',
                 'click': function() {
                     const input = document.getElementById('chat-input');
                     if (input) {
