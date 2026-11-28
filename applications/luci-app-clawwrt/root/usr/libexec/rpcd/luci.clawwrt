@@ -8795,17 +8795,45 @@ if df_f then
 end
 
 local cmd
+local desc_cmd
 if installed_only then
     if query ~= "" then
         cmd = string.format("apk list -I '*%s*' 2>/dev/null", query)
+        desc_cmd = string.format("apk info -d '*%s*' 2>/dev/null", query)
     else
         cmd = "apk list -I 2>/dev/null"
+        desc_cmd = "apk info -d 2>/dev/null"
     end
 else
+    local has_idx = os.execute("ls /var/cache/apk/APKINDEX* >/dev/null 2>&1")
+    if has_idx ~= 0 and has_idx ~= true then
+        os.execute("apk update >/dev/null 2>&1")
+    end
     if query ~= "" then
         cmd = string.format("apk list '*%s*' 2>/dev/null", query)
+        desc_cmd = string.format("apk info -d '*%s*' 2>/dev/null", query)
     else
-        cmd = "apk list -I 'luci-app-*' 2>/dev/null"
+        cmd = "apk list 'luci-app-*' 2>/dev/null"
+        desc_cmd = "apk info -d 'luci-app-*' 2>/dev/null"
+    end
+end
+
+local desc_map = {}
+if desc_cmd then
+    local df = io.popen(desc_cmd)
+    if df then
+        local cur_nv = nil
+        for line in df:lines() do
+            local nv_hdr = line:match("^(%S+)%s+description:$")
+            if nv_hdr then
+                cur_nv = nv_hdr
+            elseif cur_nv and line ~= "" and not desc_map[cur_nv] then
+                desc_map[cur_nv] = line
+            elseif line == "" then
+                cur_nv = nil
+            end
+        end
+        df:close()
     end
 end
 
@@ -8818,7 +8846,7 @@ if f then
         local nv, arch, rest = line:match("^(%S+)%s+(%S+)%s+(.*)$")
         if nv then
             total = total + 1
-            if #pkgs < 60 then
+            if #pkgs < 200 then
                 local name, ver = nv:match("^(.+)%-([0-9][^%-]*%-r%d+)$")
                 if not name then
                     name, ver = nv:match("^(.+)%-([0-9].*)$")
@@ -8832,7 +8860,8 @@ if f then
                     version = ver,
                     arch = arch,
                     installed = is_inst,
-                    origin = origin
+                    origin = origin,
+                    description = desc_map[nv] or ""
                 })
             end
         end

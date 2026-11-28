@@ -1446,18 +1446,18 @@
     "type": "function",
     "function": {
       "name": "list_apk_packages",
-      "description": "使用 OpenWrt apk 包管理器查询已安装或软件源中的插件/软件包，并检查路由器剩余存储空间 (MB)。当用户想查看已安装插件、搜索某个插件是否可用时调用",
+      "description": "使用 OpenWrt apk 包管理器查询社区支持的所有 LuCI 应用插件或指定软件包（含每个应用的功能简介、版本与安装状态），并检查路由器剩余存储空间 (MB)。当用户想知道 OpenWrt 支持哪些应用/插件、查看已安装插件或搜索插件时调用",
       "parameters": {
         "type": "object",
         "properties": {
           "query": {
             "type": "string",
-            "description": "可选搜索关键字，如 ttyd、htop、tcpdump、luci-app；留空则列出已安装的 luci-app-* 插件"
+            "description": "可选搜索关键字，如 ttyd、htop、adguard；留空且 installed_only=0 时列出社区支持的所有 luci-app-* 应用及简介"
           },
           "installed_only": {
             "type": "string",
             "enum": ["1", "0"],
-            "description": "1 仅查已安装，0 搜索仓库与已安装（默认 0）"
+            "description": "1 仅查已安装，0 列出社区所有支持的应用/仓库搜索结果（默认 0）"
           }
         }
       }

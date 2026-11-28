@@ -499,12 +499,12 @@ const routerTools = [
         type: 'function',
         function: {
             name: 'list_apk_packages',
-            description: '使用 OpenWrt apk 包管理器查询已安装或软件源中的插件/软件包，并检查路由器剩余存储空间 (MB)',
+            description: '使用 OpenWrt apk 包管理器查询社区支持的所有 LuCI 应用插件或指定软件包（含每个应用的功能简介、版本与安装状态），并检查路由器剩余存储空间 (MB)',
             parameters: {
                 type: 'object',
                 properties: {
-                    query: { type: 'string', description: '可选搜索关键字，如 ttyd、htop、luci-app' },
-                    installed_only: { type: 'string', enum: ['1', '0'], description: '1 仅查已安装，0 搜索仓库与已安装' }
+                    query: { type: 'string', description: '可选搜索关键字，如 ttyd、htop；留空且 installed_only=0 时列出社区所有支持的应用及简介' },
+                    installed_only: { type: 'string', enum: ['1', '0'], description: '1 仅查已安装，0 列出社区所有支持的应用/仓库搜索结果（默认 0）' }
                 }
             }
         }
@@ -1739,6 +1739,7 @@ return view.extend({
                             { label: "🔑 查看免密授权命令", query: "查看路由器专属的 SSH 免密公钥与一键授权命令，教我怎么在 VPS 终端完成授权" },
                             { label: "🖥️ 纳管远程 VPS 服务器", query: "查看已纳管的远程免密服务器（VPS）列表与连通性状态，并指导我如何添加新的 VPS" },
                             { label: "📦 搜索/安装插件 (apk)", query: "帮我检查路由器剩余存储空间，并列出当前已安装的 LuCI 插件，指导我如何用 apk 安装新插件（如 ttyd 网页终端）" },
+                            { label: "🛍️ OpenWrt 支持的所有应用", query: "查看当前 OpenWrt 社区支持的所有 LuCI 应用插件列表，并给出每个应用的功能简介" },
                             { label: "🔄 更新 apk 软件源索引", query: "帮我准备执行 apk update 更新路由器软件源索引" }
                         ]
                     },
@@ -1832,6 +1833,7 @@ return view.extend({
                             { label: "🔑 查看 Ed25519 免密公钥", query: "查看路由器专属的 Ed25519 SSH 免密公钥与一键授权命令，指导我如何配置 VPS 免密访问" },
                             { label: "🖥️ 纳管远程免密 VPS", query: "查看已纳管的远程免密服务器（VPS）列表与连通性状态，并指导我如何添加新的 VPS" },
                             { label: "📦 apk 插件查询与安装", query: "使用 apk 查询当前已安装的 LuCI 插件与剩余 Flash 存储空间，并指导我安装常用工具（如 luci-app-ttyd、htop）" },
+                            { label: "🛍️ OpenWrt 支持的所有应用", query: "查看当前 OpenWrt 社区支持的所有 LuCI 应用插件列表（含每个应用的功能简介和安装状态）" },
                             { label: "🔄 更新 apk 软件源索引", query: "帮我准备执行 apk update 更新路由器软件源索引" }
                         ]
                     },
@@ -4237,23 +4239,90 @@ return view.extend({
             const res = (data && data.result) ? data.result : (data || {});
             const pkgs = res.packages || [];
             const freeMb = res.free_mb !== undefined ? res.free_mb : '?';
+            let filterText = '';
+            let onlyInstalled = false;
+
+            const listContainer = E('div', { 'style': 'max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;' });
+
+            function renderRows() {
+                while (listContainer.firstChild) listContainer.removeChild(listContainer.firstChild);
+                const q = filterText.trim().toLowerCase();
+                const filtered = pkgs.filter(p => {
+                    if (onlyInstalled && !p.installed) return false;
+                    if (!q) return true;
+                    return (p.name && p.name.toLowerCase().includes(q)) ||
+                           (p.description && p.description.toLowerCase().includes(q));
+                });
+
+                if (filtered.length === 0) {
+                    listContainer.appendChild(E('div', { 'style': 'font-size: 12.5px; color: var(--cw-text-muted); padding: 8px 0;' },
+                        pkgs.length === 0 ? '未查询到匹配的软件包，可尝试先执行 apk update 更新软件源索引。' : '没有符合筛选条件的应用。'));
+                    return;
+                }
+
+                filtered.forEach(p => {
+                    listContainer.appendChild(E('div', { 'style': 'display: flex; justify-content: space-between; align-items: flex-start; padding: 8px 10px; background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 8px; font-size: 12px; gap: 10px;' }, [
+                        E('div', { 'style': 'min-width: 0; flex: 1;' }, [
+                            E('div', { 'style': 'display: flex; align-items: center; gap: 6px; flex-wrap: wrap;' }, [
+                                E('span', { 'style': 'font-family: monospace; font-weight: 700; color: var(--cw-text-main);' }, p.name),
+                                E('span', { 'style': 'font-size: 10.5px; color: var(--cw-text-muted);' }, `${p.version || ''} (${p.arch || ''})`),
+                                p.installed ? E('span', { 'style': 'font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: rgba(22,163,74,0.12); color: #16a34a;' }, '已安装') : ''
+                            ]),
+                            p.description ? E('div', { 'style': 'font-size: 11.5px; color: var(--cw-text-sub); margin-top: 3px; line-height: 1.4;' }, p.description) : ''
+                        ]),
+                        E('button', {
+                            'class': 'btn cbi-button',
+                            'type': 'button',
+                            'style': `padding: 3px 10px; font-size: 11px; border-radius: 6px; cursor: pointer; flex-shrink: 0; border: 1px solid ${p.installed ? '#fca5a5' : '#93c5fd'}; background: ${p.installed ? 'rgba(220,38,38,0.08)' : 'rgba(2,132,199,0.08)'}; color: ${p.installed ? '#dc2626' : '#0284c7'}; font-weight: 600;`,
+                            'click': function() {
+                                appendApkProposalCard({
+                                    action: p.installed ? 'remove' : 'install',
+                                    package: p.name,
+                                    explanation: p.description || (p.installed ? `卸载已安装的 ${p.name}` : `通过 apk 安装 ${p.name}`)
+                                });
+                            }
+                        }, p.installed ? '卸载' : '安装')
+                    ]));
+                });
+            }
+
+            const searchInput = E('input', {
+                'type': 'text',
+                'placeholder': '🔍 输入关键字过滤应用名或功能简介 (如 ttyd、adguard、ddns)...',
+                'style': 'flex: 1; min-width: 180px; padding: 5px 10px; font-size: 12px; border: 1px solid var(--cw-border); border-radius: 8px; background: var(--cw-bg-subtle); color: var(--cw-text-main); outline: none;',
+                'input': function(e) {
+                    filterText = e.target.value || '';
+                    renderRows();
+                }
+            });
+
+            const instBtn = E('button', {
+                'type': 'button',
+                'class': 'btn cbi-button',
+                'style': 'padding: 5px 10px; font-size: 11.5px; border-radius: 8px; border: 1px solid var(--cw-border); background: var(--cw-bg-secondary); color: var(--cw-text-main); cursor: pointer;',
+                'click': function(e) {
+                    onlyInstalled = !onlyInstalled;
+                    e.target.style.background = onlyInstalled ? '#16a34a' : 'var(--cw-bg-secondary)';
+                    e.target.style.color = onlyInstalled ? '#fff' : 'var(--cw-text-main)';
+                    renderRows();
+                }
+            }, '仅看已安装');
+
+            renderRows();
+
             const card = E('div', {
                 'class': 'apk-list-card',
                 'style': 'background: var(--cw-bg-card); border: 2px solid #0284c7; border-radius: 12px; padding: 16px 18px; margin: 12px 0; box-shadow: var(--cw-card-shadow);'
             }, [
                 E('div', { 'style': 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid var(--cw-border); padding-bottom: 8px; flex-wrap: wrap; gap: 8px;' }, [
-                    E('div', { 'style': 'font-weight: 700; font-size: 15px; color: var(--cw-text-main);' }, `📦 apk 软件包列表 (${pkgs.length}/${res.total_matched || pkgs.length})`),
+                    E('div', { 'style': 'font-weight: 700; font-size: 15px; color: var(--cw-text-main);' }, `📦 OpenWrt 应用插件列表 (${pkgs.length}/${res.total_matched || pkgs.length})`),
                     E('span', { 'style': `font-size: 11.5px; font-weight: 700; padding: 2px 10px; border-radius: 999px; ${freeMb < 5 ? 'background: rgba(220,38,38,0.12); color: #dc2626;' : 'background: rgba(22,163,74,0.12); color: #16a34a;'}` }, `可用 Flash 空间: ${freeMb} MB`)
                 ]),
-                pkgs.length > 0 ? E('div', { 'style': 'max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;' },
-                    pkgs.map(p => E('div', { 'style': 'display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 8px; font-size: 12px; gap: 8px;' }, [
-                        E('div', { 'style': 'min-width: 0;' }, [
-                            E('span', { 'style': 'font-family: monospace; font-weight: 700; color: var(--cw-text-main);' }, p.name),
-                            E('span', { 'style': 'margin-left: 8px; font-size: 11px; color: var(--cw-text-muted);' }, `${p.version || ''} (${p.arch || ''})`)
-                        ]),
-                        E('span', { 'style': `font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; flex-shrink: 0; ${p.installed ? 'background: rgba(22,163,74,0.12); color: #16a34a;' : 'background: var(--cw-bg-secondary); color: var(--cw-text-muted);'}` }, p.installed ? '已安装' : '未安装')
-                    ]))
-                ) : E('div', { 'style': 'font-size: 12.5px; color: var(--cw-text-muted); padding: 8px 0;' }, '未查询到匹配的软件包，可尝试先执行 apk update 更新软件源索引。')
+                E('div', { 'style': 'display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center;' }, [
+                    searchInput,
+                    instBtn
+                ]),
+                listContainer
             ]);
             chatWindow.appendChild(card);
             chatWindow.scrollTop = chatWindow.scrollHeight;
