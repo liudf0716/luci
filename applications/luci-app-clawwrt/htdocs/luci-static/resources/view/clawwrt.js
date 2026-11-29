@@ -1446,7 +1446,7 @@ return view.extend({
         // Container
         const container = E('div', {
             'class': 'cbi-map clawwrt-container',
-            'style': 'max-width: 1080px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;'
+            'style': 'max-width: 1080px; width: 100%; min-width: 0; box-sizing: border-box; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;'
         });
 
         // Top Header
@@ -1466,7 +1466,7 @@ return view.extend({
                     ])
                 ])
             ]),
-            E('div', { 'class': 'cw-header-actions', 'style': 'display: flex; align-items: center; gap: 8px;' }, [
+            E('div', { 'class': 'cw-header-actions' }, [
                 E('div', {
                     'class': 'cw-mode-segmented',
                     'style': 'display: inline-flex; background: var(--cw-bg-secondary); border: 1px solid var(--cw-border); border-radius: 8px; padding: 2px; user-select: none;'
@@ -1524,7 +1524,7 @@ return view.extend({
                     }),
                     E('span', { 'id': 'pill-internet-text', 'style': 'font-weight: 600; color: var(--cw-text-main);' }, '检测外网中...')
                 ]),
-                E('span', { 'style': 'color: var(--cw-border-strong); opacity: 0.6;' }, '|'),
+                E('span', { 'class': 'cw-telemetry-sep', 'style': 'color: var(--cw-border-strong); opacity: 0.6;' }, '|'),
                 E('div', {
                     'id': 'pill-devices',
                     'class': 'cw-telemetry-pill',
@@ -1541,7 +1541,7 @@ return view.extend({
                     E('span', {}, '📱'),
                     E('span', { 'id': 'pill-devices-text' }, '- 台在线')
                 ]),
-                E('span', { 'style': 'color: var(--cw-border-strong); opacity: 0.6;' }, '|'),
+                E('span', { 'class': 'cw-telemetry-sep', 'style': 'color: var(--cw-border-strong); opacity: 0.6;' }, '|'),
                 E('div', {
                     'id': 'pill-hardware',
                     'class': 'cw-telemetry-pill',
@@ -1558,7 +1558,7 @@ return view.extend({
                     E('span', {}, '🖥️'),
                     E('span', { 'id': 'pill-hardware-text' }, 'CPU -°C')
                 ]),
-                E('span', { 'style': 'color: var(--cw-border-strong); opacity: 0.6;' }, '|'),
+                E('span', { 'class': 'cw-telemetry-sep', 'style': 'color: var(--cw-border-strong); opacity: 0.6;' }, '|'),
                 E('div', {
                     'id': 'pill-security',
                     'class': 'cw-telemetry-pill',
@@ -1575,7 +1575,7 @@ return view.extend({
                     E('span', {}, '🛡️'),
                     E('span', { 'id': 'pill-security-text' }, '安全良好')
                 ]),
-                E('span', { 'style': 'color: var(--cw-border-strong); opacity: 0.6;' }, '|'),
+                E('span', { 'class': 'cw-telemetry-sep', 'style': 'color: var(--cw-border-strong); opacity: 0.6;' }, '|'),
                 E('div', {
                     'id': 'pill-traffic',
                     'class': 'cw-telemetry-pill',
@@ -1903,7 +1903,7 @@ return view.extend({
 
         const categoryTabsContainer = E('div', {
             'class': 'quick-cat-tabs-bar',
-            'style': 'display: flex; gap: 6px; align-items: center; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 2px 0;'
+            'style': 'display: flex; gap: 6px; align-items: center; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 2px 0; min-width: 0; flex: 1;'
         });
 
         const chipsDeck = E('div', {
@@ -1927,7 +1927,7 @@ return view.extend({
         const quickChips = E('div', {
             'id': 'quick-chips',
             'class': 'cw-quick-drawer',
-            'style': (isChipsCollapsed ? 'display: none; ' : 'display: flex; ') + 'flex-direction: column; gap: 10px; margin-bottom: 8px; background: var(--cw-bg-card); border: 1px solid var(--cw-border); border-radius: 14px; padding: 12px 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.06);'
+            'style': (isChipsCollapsed ? 'display: none; ' : 'display: flex; ') + 'flex-direction: column; gap: 10px; margin-bottom: 8px; background: var(--cw-bg-card); border: 1px solid var(--cw-border); border-radius: 14px; padding: 12px 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.06); max-width: 100%; min-width: 0; box-sizing: border-box;'
         }, [
             E('div', { 'style': 'display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--cw-border); padding-bottom: 8px;' }, [
                 categoryTabsContainer,
@@ -2248,12 +2248,16 @@ return view.extend({
                 --cw-modal-text: #cccccc;
             }
 
-            .chat-bubble { max-width: 85%; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.6; word-break: break-word; }
+            .chat-bubble { max-width: 82%; min-width: 0; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.6; word-break: break-word; overflow-wrap: anywhere; box-sizing: border-box; }
+            .cw-msg-col { max-width: 82%; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+            .cw-msg-col .chat-bubble { max-width: 100%; }
             .chat-bubble.assistant-bubble { background: var(--cw-bg-ai-msg); color: var(--cw-text-main); border: 1px solid var(--cw-border); border-top-left-radius: 2px; box-shadow: var(--cw-card-shadow); }
             .chat-bubble.user-bubble { background: #2563eb; color: #ffffff; border-top-right-radius: 2px; box-shadow: 0 2px 6px rgba(37,99,235,0.2); }
             .chat-bubble.user-bubble * { color: #ffffff !important; }
             
             /* Table Styling */
+            .cw-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0; border-radius: 8px; }
+            .cw-table-wrap > table { margin: 0; }
             .chat-bubble table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; background: var(--cw-table-bg); border: 1px solid var(--cw-border); border-radius: 8px; overflow: hidden; box-shadow: var(--cw-card-shadow); }
             .chat-bubble th { background: var(--cw-table-th-bg); color: var(--cw-text-main); font-weight: 700; text-align: left; padding: 10px 14px; border-bottom: 2px solid var(--cw-border); border-right: 1px solid var(--cw-border); }
             .chat-bubble th:last-child { border-right: none; }
@@ -2344,6 +2348,9 @@ return view.extend({
                 user-select: none;
                 line-height: 1.35;
                 box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+                max-width: 100%;
+                white-space: normal;
+                text-align: left;
             }
             .quick-chip-item:hover {
                 background: var(--cw-chip-hover-bg) !important;
@@ -2380,7 +2387,7 @@ return view.extend({
             .cw-title { font-size: 16px; font-weight: 700; letter-spacing: 0; line-height: 1.2; }
             .cw-subtitle { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 11.5px; color: var(--cw-text-muted); }
             .cw-status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #10b981; flex: 0 0 auto; }
-            .cw-header-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+            .cw-header-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; flex-wrap: wrap; }
             .cw-header-btn {
                 background: var(--cw-bg-secondary) !important;
                 color: var(--cw-text-main) !important;
@@ -2489,6 +2496,8 @@ return view.extend({
                 display: flex;
                 flex-direction: column;
                 gap: 6px;
+                min-width: 0;
+                max-width: 100%;
             }
             .cw-composer-box {
                 background: var(--cw-bg-card);
@@ -2588,10 +2597,45 @@ return view.extend({
             .quick-cat-tab { border-radius: 999px; padding: 4px 10px; font-size: 12px; }
             #metrics-bar .metric-tile { min-height: 88px; }
             @media (max-width: 720px) {
-                .cw-header { align-items: flex-start; flex-direction: column; padding: 10px 12px; }
-                .cw-chat { height: calc(100vh - 210px); min-height: 440px; padding: 12px 14px; }
-                .cw-telemetry-bar { font-size: 11px; padding: 5px 10px; }
-                #metrics-bar { grid-template-columns: 1fr !important; }
+                .main-right > #maincontent > .container:has(.clawwrt-container) { margin: 0 6px 8px 6px !important; padding: 0 !important; }
+                .cbi-map.clawwrt-container { padding: 0 2px; overflow-x: hidden; }
+                .cw-header { align-items: stretch; flex-direction: column; padding: 10px 12px; gap: 8px; max-width: 100%; box-sizing: border-box; }
+                .cw-header-actions { width: 100%; max-width: 100%; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+                .cw-mode-segmented { flex: 1 1 180px; min-width: 0; max-width: 100%; display: inline-flex; }
+                .cw-mode-pill { flex: 1; text-align: center; padding: 5px 6px !important; font-size: 11.5px !important; white-space: nowrap; }
+                .cw-header-btn { padding: 5px 9px !important; font-size: 11.5px !important; white-space: nowrap; flex: 0 0 auto; }
+                .cw-telemetry-bar { flex-wrap: nowrap; font-size: 11px; padding: 6px 8px; gap: 6px; }
+                .cw-telemetry-left { flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch; flex: 1; min-width: 0; gap: 6px !important; scrollbar-width: none; }
+                .cw-telemetry-left::-webkit-scrollbar { display: none; }
+                .cw-telemetry-sep { display: none !important; }
+                .cw-telemetry-pill { flex-shrink: 0; white-space: nowrap; background: var(--cw-bg-secondary); border: 1px solid var(--cw-border); border-radius: 6px; padding: 3px 8px; font-size: 11px; }
+                .cw-telemetry-right { flex-shrink: 0; gap: 4px !important; }
+                #btn-toggle-metrics { padding: 4px 8px !important; white-space: nowrap; }
+                #metrics-bar { grid-template-columns: 1fr !important; gap: 8px !important; }
+                #metric-internet { flex-wrap: wrap; gap: 10px; padding: 12px 14px !important; }
+                #metrics-bar .metric-tile { min-height: auto; padding: 12px 14px !important; }
+                .cw-chat { height: calc(100vh - 245px); height: calc(100dvh - 245px); min-height: 260px; padding: 12px 10px; gap: 12px; border-radius: 12px; }
+                .cw-msg-row { gap: 8px !important; }
+                .cw-avatar { width: 28px !important; height: 28px !important; font-size: 15px !important; border-radius: 7px !important; }
+                .chat-bubble { max-width: calc(100% - 36px) !important; padding: 10px 12px !important; font-size: 14px !important; }
+                .cw-msg-col { max-width: calc(100% - 36px) !important; }
+                .cw-msg-col .chat-bubble { max-width: 100% !important; }
+                .chat-bubble th, .chat-bubble td { padding: 7px 10px; font-size: 12.5px; white-space: nowrap; }
+                #cw-starter-grid { grid-template-columns: 1fr !important; gap: 8px !important; }
+                .cw-starter-card { padding: 10px 12px; }
+                .cw-quick-drawer { padding: 10px !important; max-height: 40vh; overflow-y: auto; touch-action: pan-y; }
+                #quick-chips-deck { gap: 10px !important; }
+                .quick-chip-item { padding: 9px 12px; font-size: 13px; min-height: 36px; display: inline-flex; align-items: center; touch-action: manipulation; }
+                .cw-composer-box { padding: 8px 10px 6px 10px; border-radius: 14px; }
+                .cw-input { font-size: 16px !important; min-height: 36px; padding: 6px 2px; }
+                .cw-send { padding: 8px 14px !important; min-height: 36px; }
+                .cw-input-hint { display: none; }
+                .cw-chat input, .cw-chat select, .cw-chat textarea, .modal input, .modal select, .modal textarea { font-size: 16px !important; }
+                .cw-grid-2, .cw-grid-4-auto { grid-template-columns: 1fr !important; }
+                .cw-grid-4 { grid-template-columns: 1fr 1fr !important; }
+            }
+            @media (max-width: 480px) {
+                .cw-grid-4 { grid-template-columns: 1fr !important; }
             }
         `);
         container.appendChild(mdStyle);
@@ -2635,11 +2679,19 @@ return view.extend({
                     const input = document.getElementById('chat-input');
                     if (input) {
                         input.value = query;
+                        input.style.height = 'auto';
+                        input.style.height = Math.min(input.scrollHeight, 140) + 'px';
                         // Auto-collapse quick chips to maximize chat space
                         isChipsCollapsed = true;
                         localStorage.setItem('clawwrt_quick_collapsed', 'collapsed');
                         updateChipsVisibility();
-                        sendMessage();
+                        const isMobileTouch = window.matchMedia && window.matchMedia('(max-width: 720px), (pointer: coarse)').matches;
+                        if (isMobileTouch) {
+                            // On mobile, pre-fill input instead of auto-sending to prevent accidental taps while scrolling
+                            input.focus();
+                        } else {
+                            sendMessage();
+                        }
                     }
                 }
             }, label);
@@ -2727,16 +2779,18 @@ return view.extend({
         function appendMessage(role, text, shouldSave) {
             const isUser = (role === 'user');
             const wrapper = E('div', {
+                'class': 'cw-msg-row',
                 'style': `display: flex; gap: 12px; ${isUser ? 'justify-content: flex-end;' : 'justify-content: flex-start;'}`
             });
 
             const avatar = E('div', {
+                'class': 'cw-avatar',
                 'style': `width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; ${isUser ? 'background: #3b82f6; color: white; order: 2;' : 'background: #0f172a; color: white;'}`
             }, isUser ? '👤' : '🍵');
 
             const bubble = E('div', {
                 'class': 'chat-bubble ' + (isUser ? 'user-bubble' : 'assistant-bubble'),
-                'style': `max-width: 80%; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.6; word-break: break-word; ${isUser ? 'background: #2563eb; color: #ffffff; border-top-right-radius: 2px;' : 'background: var(--cw-bg-ai-msg); color: var(--cw-text-main); border-top-left-radius: 2px; border: 1px solid var(--cw-border);'}`
+                'style': `padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.6; word-break: break-word; ${isUser ? 'background: #2563eb; color: #ffffff; border-top-right-radius: 2px;' : 'background: var(--cw-bg-ai-msg); color: var(--cw-text-main); border-top-left-radius: 2px; border: 1px solid var(--cw-border);'}`
             });
 
             bubble.innerHTML = formatMarkdown(text);
@@ -3358,7 +3412,7 @@ return view.extend({
                 ]) : '',
 
                 // Dual-Engine Health HUD Grid (2 Columns on Desktop, 1 on Mobile)
-                E('div', { 'style': 'display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 14px;' }, [
+                E('div', { 'style': 'display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; margin-bottom: 14px;' }, [
                     // Engine 1: xDNS eBPF
                     E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 8px; padding: 12px 14px;' }, [
                         E('div', { 'style': 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dashed var(--cw-border);' }, [
@@ -5003,7 +5057,7 @@ return view.extend({
                 E('div', { 'style': 'font-size: 13px; color: var(--cw-text-sub); margin-bottom: 12px;' }, param.explanation || '用户请求修改当前无线网络配置。'),
                 
                 // Form Fields
-                E('div', { 'style': 'display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;' }, [
+                E('div', { 'class': 'cw-grid-2', 'style': 'display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;' }, [
                     E('div', {}, [
                         E('label', { 'style': 'display: block; font-size: 12px; font-weight: 600; color: var(--cw-text-main); margin-bottom: 4px;' }, 'WiFi 名称 (SSID):'),
                         E('input', {
@@ -5101,7 +5155,7 @@ return view.extend({
                 E('div', { 'style': 'font-size: 13px; color: var(--cw-text-sub); margin-bottom: 12px;' }, param.explanation || '启用 802.11k/v/r 协议栈与 usteer 智能协同，使手机/电脑在多频段或多 AP 间移动时实现 15ms 零感瞬移，彻底消除游戏丢包与语音卡顿。'),
                 
                 // Form Fields
-                E('div', { 'style': 'display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;' }, [
+                E('div', { 'class': 'cw-grid-2', 'style': 'display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;' }, [
                     E('div', {}, [
                         E('label', { 'style': 'display: block; font-size: 12px; font-weight: 600; color: var(--cw-text-main); margin-bottom: 4px;' }, '漫游协议模式:'),
                         E('select', {
@@ -5137,7 +5191,7 @@ return view.extend({
                 ]),
                 
                 // Mobility Domain & usteer row
-                E('div', { 'style': 'display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;' }, [
+                E('div', { 'class': 'cw-grid-2', 'style': 'display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;' }, [
                     E('div', {
                         'id': 'roam-md-group',
                         'style': (initialMode === 'full_kvr') ? 'display: block;' : 'display: none;'
@@ -5247,7 +5301,7 @@ return view.extend({
                 ]),
                 E('div', { 'style': 'font-size: 13px; color: var(--cw-text-sub); margin-bottom: 12px;' }, param.explanation || '启用 IEEE 802.11s 国际标准无线网格骨干网，支持 6 地址纯二层透明透传与 HWMP 动态秒级自愈，彻底杜绝 NAT 割裂局域网。'),
                 
-                E('div', { 'style': 'display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;' }, [
+                E('div', { 'class': 'cw-grid-2', 'style': 'display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;' }, [
                     E('div', {}, [
                         E('label', { 'style': 'display: block; font-size: 12px; font-weight: 600; color: var(--cw-text-main); margin-bottom: 4px;' }, 'Mesh 骨干网状态:'),
                         E('select', {
@@ -5405,7 +5459,7 @@ return view.extend({
                 ]),
                 E('div', { 'style': 'font-size: 13px; color: var(--cw-text-sub); margin-bottom: 12px;' }, param.explanation || '检测到新 ChaWrt 路由器接入！小茶助手将自动向其注入 Master 的 Ed25519 免密密钥，将其自动配置为纯二层 AP，并无感下发 802.11s 骨干与 802.11k/v/r 漫游参数。'),
                 
-                E('div', { 'style': 'display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;' }, [
+                E('div', { 'class': 'cw-grid-2', 'style': 'display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;' }, [
                     E('div', {}, [
                         E('label', { 'style': 'display: block; font-size: 12px; font-weight: 600; color: var(--cw-text-main); margin-bottom: 4px;' }, '子路由当前临时 IP:'),
                         E('input', {
@@ -5619,7 +5673,7 @@ return view.extend({
                 ]),
                 
                 // Form Fields
-                E('div', { 'style': 'display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;' }, [
+                E('div', { 'class': 'cw-grid-2', 'style': 'display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;' }, [
                     E('div', {}, [
                         E('label', { 'style': 'display: block; font-size: 12px; font-weight: 600; color: var(--cw-text-main); margin-bottom: 4px;' }, '下行限速 (下载带宽 Mbps，0为不限速):'),
                         E('input', {
@@ -6079,7 +6133,7 @@ return view.extend({
                             ])
                         ])
                     ]),
-                    E('div', { 'style': 'display: grid; grid-template-columns: 1.8fr 1.2fr 1fr 1fr; gap: 10px;' }, [
+                    E('div', { 'class': 'cw-grid-4', 'style': 'display: grid; grid-template-columns: 1.8fr 1.2fr 1fr 1fr; gap: 10px;' }, [
                         E('div', {}, [
                             E('label', { 'style': 'display: block; font-size: 12px; font-weight: 600; color: var(--cw-text-main); margin-bottom: 4px;' }, 'VPS 公网 IP 地址:'),
                             E('input', {
@@ -6767,7 +6821,7 @@ return view.extend({
                             ])
                         ])
                     ]),
-                    E('div', { 'style': 'display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px; align-items: end;' }, [
+                    E('div', { 'class': 'cw-grid-4-auto', 'style': 'display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px; align-items: end;' }, [
                         E('div', {}, [
                             E('label', { 'style': 'display: block; font-size: 11px; color: var(--cw-text-muted); margin-bottom: 2px;' }, 'VPS IP:'),
                             E('input', {
@@ -7303,13 +7357,15 @@ return view.extend({
 
         function beginLiveReply() {
             const wrapper = E('div', {
+                'class': 'cw-msg-row',
                 'style': 'display: flex; gap: 12px; justify-content: flex-start;'
             });
             const avatar = E('div', {
+                'class': 'cw-avatar',
                 'style': 'width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; background: #0f172a; color: white;'
             }, '🍵');
             const column = E('div', {
-                'style': 'max-width: 80%; display: flex; flex-direction: column; gap: 6px;'
+                'class': 'cw-msg-col'
             });
             const reason = E('details', {
                 'style': 'display: none; font-size: 12px; color: var(--cw-text-muted);'
@@ -7635,8 +7691,18 @@ return view.extend({
                                 appendPortForwardProposalCard(fnArgs);
                                 toolResult = { status: 'proposed_to_user', message: '防火墙端口转发确认卡片已在界面生成，等待用户点击授权执行。' };
                             } else if (fnName === 'list_apk_packages') {
-                                toolResult = await callListApkPackages(fnArgs.query || '', fnArgs.installed_only || '0');
-                                appendApkListCard(toolResult);
+                                const fullApkRes = await callListApkPackages(fnArgs.query || '', fnArgs.installed_only || '0');
+                                appendApkListCard(fullApkRes);
+                                const apkPkgs = (fullApkRes && fullApkRes.packages) ? fullApkRes.packages : [];
+                                const instCount = apkPkgs.filter(p => p.installed).length;
+                                toolResult = {
+                                    success: !!(fullApkRes && fullApkRes.success),
+                                    free_mb: fullApkRes ? fullApkRes.free_mb : 0,
+                                    total_matched: fullApkRes ? (fullApkRes.total_matched || apkPkgs.length) : apkPkgs.length,
+                                    installed_count: instCount,
+                                    sample: apkPkgs.slice(0, 8).map(p => ({ name: p.name, installed: p.installed })),
+                                    ui_note: '已在界面渲染完整交互式应用列表卡片（含搜索框、简介与一键安装按钮），请简短回复引导用户在卡片中操作即可，无需重复输出全部列表以节省 Token。'
+                                };
                             } else if (fnName === 'propose_apk_action') {
                                 appendApkProposalCard(fnArgs);
                                 toolResult = { status: 'proposed_to_user', message: 'apk 软件管理确认卡片已在界面生成，等待用户点击授权执行。' };
@@ -7822,7 +7888,9 @@ return view.extend({
             const safe = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             try {
                 if (typeof marked !== 'undefined' && marked && marked.parse) {
-                    return marked.parse(safe).replace(/href="\s*javascript:[^"]*"/gi, 'href="#"');
+                    return marked.parse(safe)
+                        .replace(/href="\s*javascript:[^"]*"/gi, 'href="#"')
+                        .replace(/<table([\s\S]*?)<\/table>/gi, '<div class="cw-table-wrap"><table$1</table></div>');
                 }
             } catch (e) {
                 console.error('Marked error:', e);
@@ -8038,7 +8106,7 @@ return view.extend({
 
                 ui.showModal('⚙️ 配置小茶助手 (DeepSeek AI 官方规范)', [
                     content,
-                    E('div', { 'class': 'right', 'style': 'margin-top: 18px; display: flex; justify-content: space-between; align-items: center;' }, [
+                    E('div', { 'class': 'right', 'style': 'margin-top: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;' }, [
                         E('button', {
                             'class': 'btn cbi-button',
                             'style': 'background: var(--cw-bg-secondary); color: var(--cw-text-main); border: 1px solid var(--cw-border); padding: 7px 14px; border-radius: 6px; font-size: 12px; cursor: pointer;',
