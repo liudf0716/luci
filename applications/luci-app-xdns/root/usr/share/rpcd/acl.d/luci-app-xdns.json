@@ -5,7 +5,8 @@
 			"file": {
 				"/usr/bin/xdns-ctl": [ "exec" ],
 				"/etc/xdns/proxy_domains.txt": [ "read" ],
-				"/etc/xdns/static_ips.txt": [ "read" ]
+				"/etc/xdns/static_ips.txt": [ "read" ],
+				"/proc/net/nf_conntrack": [ "read" ]
 			},
 			"ubus": {
 				"service": [ "list" ]

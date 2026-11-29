@@ -23,7 +23,9 @@ function parseStats(statsText) {
 		dnsFailed: 0,
 		dnsLearned: 0,
 		tcpConns: 0,
-		tcpBytes: 0
+		tcpBytes: 0,
+		udpPackets: 0,
+		udpBytes: 0
 	};
 	if (!statsText) return res;
 
@@ -33,6 +35,8 @@ function parseStats(statsText) {
 	res.dnsLearned = pickStat(statsText, ['DNS A Records Learned', 'DNS Responses Learned']);
 	res.tcpConns = pickStat(statsText, ['TCP Connections Steered', 'TCP Connections Proxied']);
 	res.tcpBytes = pickStat(statsText, ['TCP Bytes Steered']);
+	res.udpPackets = pickStat(statsText, ['UDP Packets Steered']);
+	res.udpBytes = pickStat(statsText, ['UDP Bytes Steered']);
 	if (!res.dnsProxied)
 		res.dnsProxied = pickStat(statsText, ['DNS Queries Intercepted']);
 	return res;
@@ -44,6 +48,21 @@ function formatBytes(n) {
 	if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
 	if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
 	return (n / 1073741824).toFixed(2) + ' GB';
+}
+
+function rememberText(sec) {
+	if (sec === 'permanent' || sec === -1)
+		return _('永久 (静态)');
+	var n = parseInt(sec, 10);
+	if (isNaN(n) || n > 86400 * 365)
+		return _('永久 (静态)');
+	if (n <= 0)
+		return _('即将重新查询');
+	if (n < 60)
+		return n + _(' 秒');
+	if (n < 3600)
+		return Math.round(n / 60) + _(' 分钟');
+	return Math.round(n / 3600) + _(' 小时');
 }
 
 function formatRate(bps) {
@@ -63,6 +82,79 @@ function isIpv4(s) {
 			return false;
 	}
 	return true;
+}
+
+function isIpv4OrCidr(s) {
+	if (!s) return false;
+	var idx = s.indexOf('/');
+	if (idx === -1) return isIpv4(s);
+	var ip = s.slice(0, idx);
+	var pfx = s.slice(idx + 1);
+	if (!/^\d{1,2}$/.test(pfx)) return false;
+	var n = parseInt(pfx, 10);
+	return isIpv4(ip) && n >= 0 && n <= 32;
+}
+
+function isPrivateOrSpecialIpv4(ip) {
+	if (!isIpv4(ip)) return true;
+	var p = ip.split('.').map(function(x) { return parseInt(x, 10); });
+	if (p[0] === 10 || p[0] === 127 || p[0] === 0 || p[0] >= 224) return true;
+	if (p[0] === 192 && p[1] === 168) return true;
+	if (p[0] === 172 && p[1] >= 16 && p[1] <= 31) return true;
+	if (p[0] === 169 && p[1] === 254) return true;
+	if (p[0] === 100 && p[1] >= 64 && p[1] <= 127) return true;
+	return false;
+}
+
+function parseDirectUdpConntrack(rawText) {
+	var byDst = {};
+	var ignorePorts = { '53': 1, '5353': 1, '67': 1, '68': 1, '123': 1, '1900': 1, '500': 1, '4500': 1 };
+	if (!rawText) return [];
+	var lines = rawText.split('\n');
+	for (var i = 0; i < lines.length; i++) {
+		var line = lines[i];
+		if (line.indexOf('ipv4') !== 0 || line.indexOf(' udp ') === -1) continue;
+		var mSrc = line.match(/src=([0-9.]+)/);
+		var mDst = line.match(/dst=([0-9.]+)/);
+		var mDport = line.match(/dport=(\d+)/);
+		var mPkts = line.match(/packets=(\d+)/);
+		var mBytes = line.match(/bytes=(\d+)/);
+		var allDsts = line.match(/dst=([0-9.]+)/g);
+		if (!mSrc || !mDst || !mDport) continue;
+		var src = mSrc[1], dst = mDst[1], dport = mDport[1];
+		var replyDst = (allDsts && allDsts.length >= 2) ? allDsts[1].slice(4) : '';
+		if (replyDst && src === replyDst) continue; // skip router-originated flows (e.g. xkcptun/wg)
+		if (!isPrivateOrSpecialIpv4(src)) continue; // only LAN client -> WAN
+		if (isPrivateOrSpecialIpv4(dst)) continue;
+		if (ignorePorts[dport]) continue;
+		var pkts = mPkts ? parseInt(mPkts[1], 10) : 0;
+		var bytes = mBytes ? parseInt(mBytes[1], 10) : 0;
+		var unreplied = (line.indexOf('[UNREPLIED]') !== -1);
+		if (!byDst[dst]) {
+			byDst[dst] = { ip: dst, ports: {}, clients: {}, packets: 0, bytes: 0, unreplied: false };
+		}
+		byDst[dst].ports[dport] = true;
+		byDst[dst].clients[src] = true;
+		byDst[dst].packets += pkts;
+		byDst[dst].bytes += bytes;
+		if (unreplied) byDst[dst].unreplied = true;
+	}
+	var list = Object.keys(byDst).map(function(k) {
+		var e = byDst[k];
+		return {
+			ip: e.ip,
+			ports: Object.keys(e.ports).slice(0, 4).join(', '),
+			clients: Object.keys(e.clients).slice(0, 3).join(', '),
+			packets: e.packets,
+			bytes: e.bytes,
+			unreplied: e.unreplied
+		};
+	});
+	list.sort(function(a, b) {
+		if (a.unreplied !== b.unreplied) return a.unreplied ? -1 : 1;
+		return b.packets - a.packets;
+	});
+	return list;
 }
 
 function parseDomains(domainsText) {
@@ -212,21 +304,6 @@ return view.extend({
 		var sites = Object.keys(bySite).map(function(k) { return bySite[k]; });
 		sites.sort(function(a, b) { return b.bytes - a.bytes; });
 
-		function rememberText(sec) {
-			if (sec === 'permanent' || sec === -1)
-				return _('永久 (静态)');
-			var n = parseInt(sec, 10);
-			if (isNaN(n) || n > 86400 * 365)
-				return _('永久 (静态)');
-			if (n <= 0)
-				return _('即将重新查询');
-			if (n < 60)
-				return n + _(' 秒');
-			if (n < 3600)
-				return Math.round(n / 60) + _(' 分钟');
-			return Math.round(n / 3600) + _(' 小时');
-		}
-
 		function siteCell(site) {
 			var isStatic = (site.domain === '[static]');
 			var title = isStatic ? (site.ips && site.ips.length ? site.ips[0] : _('静态重定向')) : (site.domain || (site.ips && site.ips.length ? site.ips[0] : _('还没记到网站名')));
@@ -348,7 +425,8 @@ return view.extend({
 		].join('\n'));
 
 		var kpiRow = E('div', { 'class': 'xdns-kpi-grid' }, [
-			createKpiCard(_('加速通道总流量'), '🚀', formatBytes(stats.tcpBytes), '#0891b2', _('eBPF 双向累计吞吐'), true),
+			createKpiCard(_('加速通道总流量'), '🚀', formatBytes(stats.tcpBytes + stats.udpBytes), '#0891b2',
+				'TCP: ' + formatBytes(stats.tcpBytes) + ' · UDP: ' + formatBytes(stats.udpBytes), true),
 			createKpiCard(_('走加速通道查询'), '⚡', String(stats.dnsProxied), '#10b981', _('命中规则定向分流')),
 			createKpiCard(_('直接上网查询'), '🌐', String(stats.dnsPassed), '#3b82f6', _('常规本地 DNS 解析')),
 			createKpiCard(_('正在加速的网站'), '🎯', String(sites.length), '#f59e0b', _('内核动态劫持中')),
@@ -679,7 +757,7 @@ return view.extend({
 		var quickAddIpInput = E('input', {
 			'type': 'text',
 			'class': 'cbi-input-text',
-			'placeholder': _('输入 IPv4 地址，例如 8.8.8.8 或 104.21.5.12'),
+			'placeholder': _('输入 IPv4 或 CIDR 网段，例如 8.8.8.8 或 172.64.0.0/13'),
 			'style': 'width: 320px; margin-right: 8px;'
 		});
 
@@ -695,8 +773,8 @@ return view.extend({
 			'click': function(ev) {
 				var ipVal = quickAddIpInput.value.trim();
 				var ttlVal = quickAddTtlInput.value.trim();
-				if (!isIpv4(ipVal)) {
-					ui.addNotification(null, E('p', _('请输入有效的 IPv4 地址！')), 'warning');
+				if (!isIpv4OrCidr(ipVal)) {
+					ui.addNotification(null, E('p', _('请输入有效的 IPv4 地址或 CIDR 网段！')), 'warning');
 					return;
 				}
 				var b = ev.target.closest('button');
@@ -747,7 +825,7 @@ return view.extend({
 				if (!line || line.indexOf('#') === 0) continue;
 				var parts = line.split(/\s+/);
 				var ip = parts[0];
-				if (isIpv4(ip)) {
+				if (isIpv4OrCidr(ip)) {
 					staticIpsList.push({
 						ip: ip,
 						type: '静态持久化',
@@ -874,8 +952,94 @@ return view.extend({
 			}
 		}, [ '💾 ', _('保存并加载至内核') ]);
 
+		var probeResultBox = E('div', { 'style': 'margin-top: 12px;' }, [
+			E('em', { 'style': 'color: #888;' }, _('点击右侧按钮实时扫描路由器直出 UDP 连接，快速定位 X Space / 语音通话等未走 DNS 的裸 IP。'))
+		]);
+
+		function addStaticRuleQuick(targetIpOrCidr, btnEl) {
+			if (btnEl) {
+				btnEl.disabled = true;
+				btnEl.textContent = _('添加中...');
+			}
+			fs.exec_direct('/usr/bin/xdns-ctl', ['add-ip', targetIpOrCidr, '0', '/etc/xdns/static_ips.txt']).then(function() {
+				ui.addTimeLimitedNotification(null, E('p', _('已将「%s」加入静态分流并立即生效！').format(targetIpOrCidr)), 3000, 'info');
+				location.reload();
+			}).catch(function(err) {
+				if (btnEl) btnEl.disabled = false;
+				ui.addNotification(null, E('p', _('添加失败: %s').format(err.message || err)), 'error');
+			});
+		}
+
+		var probeUdpBtn = E('button', {
+			'class': 'btn cbi-button cbi-button-action',
+			'click': function(ev) {
+				var btn = ev.target.closest('button');
+				btn.disabled = true;
+				btn.textContent = _('探测中...');
+				fs.read_direct('/proc/net/nf_conntrack').then(function(raw) {
+					btn.disabled = false;
+					btn.textContent = '🔍 ' + _('重新探测直出 UDP');
+					var flows = parseDirectUdpConntrack(raw);
+					if (flows.length === 0) {
+						dom.content(probeResultBox, E('p', { 'style': 'color: #888; margin: 8px 0;' }, _('当前未发现异常直出 UDP 媒体流（请先在手机/电脑上开启 X Space 语音或目标应用后再点探测）。')));
+						return;
+					}
+					var rows = [
+						E('tr', { 'class': 'tr table-titles' }, [
+							E('th', { 'class': 'th left' }, _('目标 IP')),
+							E('th', { 'class': 'th left' }, _('目标端口')),
+							E('th', { 'class': 'th left' }, _('来源设备')),
+							E('th', { 'class': 'th center' }, _('连接状态')),
+							E('th', { 'class': 'th left' }, _('发包 / 流量')),
+							E('th', { 'class': 'th center' }, _('一键加入静态分流'))
+						])
+					];
+					flows.slice(0, 20).forEach(function(f) {
+						var octs = f.ip.split('.');
+						var cidr16 = octs[0] + '.' + octs[1] + '.0.0/16';
+						var statusBadge = f.unreplied
+							? E('span', { 'class': 'badge', 'style': 'color: #721c24; background: #f8d7da; border: 1px solid #f5c6cb; padding: 2px 8px; border-radius: 3px;' }, _('有去无回 (UNREPLIED)'))
+							: E('span', { 'class': 'badge', 'style': 'color: #0c5460; background: #d1ecf1; border: 1px solid #bee5eb; padding: 2px 8px; border-radius: 3px;' }, _('直出通信中'));
+						rows.push(E('tr', { 'class': 'tr' }, [
+							E('td', { 'class': 'td' }, E('strong', {}, f.ip)),
+							E('td', { 'class': 'td', 'style': 'font-family: monospace;' }, f.ports),
+							E('td', { 'class': 'td', 'style': 'font-family: monospace; font-size: 12px;' }, f.clients),
+							E('td', { 'class': 'td center' }, statusBadge),
+							E('td', { 'class': 'td' }, f.packets + ' pkts / ' + formatBytes(f.bytes)),
+							E('td', { 'class': 'td center', 'style': 'white-space: nowrap;' }, [
+								E('button', {
+									'class': 'btn cbi-button cbi-button-apply',
+									'style': 'padding: 2px 8px; font-size: 85%; margin-right: 6px;',
+									'click': function(e) { addStaticRuleQuick(f.ip, e.target.closest('button')); }
+								}, '+ ' + _('加此 IP')),
+								E('button', {
+									'class': 'btn cbi-button cbi-button-action',
+									'style': 'padding: 2px 8px; font-size: 85%;',
+									'title': _('加入整个 /16 网段: ') + cidr16,
+									'click': function(e) { addStaticRuleQuick(cidr16, e.target.closest('button')); }
+								}, '+ ' + cidr16)
+							])
+						]));
+					});
+					dom.content(probeResultBox, E('table', { 'class': 'table' }, rows));
+				}).catch(function(err) {
+					btn.disabled = false;
+					btn.textContent = '🔍 ' + _('探测当前直出 UDP');
+					dom.content(probeResultBox, E('p', { 'style': 'color: #dc3545;' }, _('读取连接表失败: %s').format(err.message || err)));
+				});
+			}
+		}, [ '🔍 ', _('探测当前直出 UDP') ]);
+
 		return E('div', {}, [
 			E('div', { 'class': 'cbi-section' }, [
+				E('div', { 'style': 'display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;' }, [
+					E('h3', { 'style': 'margin: 0;' }, _('🔍 直出 UDP 探测（快速定位 X Space / 语音裸 IP）')),
+					probeUdpBtn
+				]),
+				probeResultBox
+			]),
+
+			E('div', { 'class': 'cbi-section', 'style': 'margin-top: 24px;' }, [
 				E('h3', {}, [ _('🎯 静态重定向 IP 管理'), ' (', String(staticIpsList.length), ')' ]),
 				E('p', { 'class': 'cbi-section-descr' }, [
 					_('直接将指定的 IPv4 地址写入内核 eBPF 重定向表 (xdns_ip_set)。访问这些目标 IP 的 TCP SYN 流量将直接通过加速隧道转发，无需等待 DNS 动态解析，适合特定 IP 连通性测试与纯 IP 业务场景。')
@@ -938,9 +1102,9 @@ return view.extend({
 		o.default = '192.168.8.1:5353';
 		o.rmempty = false;
 
-		// xkcp_tcp
-		o = s.option(form.Value, 'xkcp_tcp', _('透明代理 TCP 重定向目标地址'),
-			_('匹配自学习目标 IP 的业务 TCP 流量将被 eBPF 透明重定向至此地址（如 xkcptun 的 TCP 监听端口 192.168.8.1:12345）'));
+		// xkcp_tcp (unified TCP/UDP transparent proxy endpoint)
+		o = s.option(form.Value, 'xkcp_tcp', _('透明代理重定向目标地址 (TCP/UDP)'),
+			_('匹配分流域名及静态 IP/网段的业务 TCP 与 UDP 流量将被 eBPF 透明重定向至此地址（如 xkcptun 的 TCP+UDP 监听端口 192.168.8.1:12345）'));
 		o.default = '192.168.8.1:12345';
 		o.rmempty = false;
 

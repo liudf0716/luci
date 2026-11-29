@@ -6261,7 +6261,7 @@ fi
             local msg=""
             if [ "$ingress_ok" -eq 1 -a "$egress_ok" -eq 1 ]; then
                 # eBPF filters already active in kernel; sync config, reload rules and restart xkcptun
-                [ -x /usr/bin/xdns-ctl ] && /usr/bin/xdns-ctl set-config "$xkcp_dns" "$xkcp_tcp" 1 >/dev/null 2>&1
+                [ -x /usr/bin/xdns-ctl ] && /usr/bin/xdns-ctl set-config "$xkcp_dns" "$xkcp_tcp" 1 "$xkcp_tcp" >/dev/null 2>&1
                 [ -f "$domains_file" ] && [ -x /usr/bin/xdns-ctl ] && /usr/bin/xdns-ctl load-domains "$domains_file" >/dev/null 2>&1
                 /etc/init.d/xkcptun restart >/dev/null 2>&1
                 msg="已平滑同步内核 eBPF 分流配置与加速规则，并重启 xkcptun 加速客户端恢复透明重定向。"
