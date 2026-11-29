@@ -6470,13 +6470,18 @@ EOF
                 add_ip)
                     if [ -z "$ip" ]; then
                         msg="IP 地址不能为空"
-                    elif ! echo "$ip" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'; then
-                        msg="IPv4 地址格式无效: $ip"
+                    elif ! echo "$ip" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}(/[0-9]{1,2})?$'; then
+                        msg="IPv4 或 CIDR 网段格式无效: $ip"
                     elif [ -n "$ttl" ] && ! echo "$ttl" | grep -Eq '^[0-9]+$'; then
                         msg="TTL 参数无效，必须为非负整数 (秒)"
                     else
                         local valid_ip=1
-                        for octet in $(echo "$ip" | tr '.' ' '); do
+                        local ip_only="${ip%%/*}"
+                        local cidr_pfx="${ip#*/}"
+                        if [ "$ip_only" != "$ip" ] && [ "$cidr_pfx" -gt 32 ] 2>/dev/null; then
+                            valid_ip=0
+                        fi
+                        for octet in $(echo "$ip_only" | tr '.' ' '); do
                             if [ "$octet" -gt 255 ]; then
                                 valid_ip=0
                                 break
@@ -6662,6 +6667,82 @@ EOF
                     json_close_array
                     local total_sessions=$(/usr/bin/xdns-ctl list-sessions 2>/dev/null | grep -E '([0-9]{1,3}\.){3}[0-9]{1,3}:' | grep -v 'Client Endpoint' | wc -l)
                     json_add_int "total_sessions" "${total_sessions:-0}"
+                    json_close_object
+                    json_dump
+                    return
+                    ;;
+                probe_udp)
+                    json_init
+                    json_add_object "result"
+                    json_add_string "status" "success"
+                    json_add_boolean "success" "1"
+                    json_add_string "action" "probe_udp"
+                    json_add_array "direct_udp_targets"
+                    local probe_rows=$(awk '
+                        function is_priv(ip,   a) {
+                            split(ip, a, ".")
+                            if (a[1]==10 || a[1]==127 || a[1]==0 || a[1]>=224) return 1
+                            if (a[1]==192 && a[2]==168) return 1
+                            if (a[1]==172 && a[2]>=16 && a[2]<=31) return 1
+                            if (a[1]==169 && a[2]==254) return 1
+                            if (a[1]==100 && a[2]>=64 && a[2]<=127) return 1
+                            return 0
+                        }
+                        BEGIN {
+                            ign["53"]=1; ign["5353"]=1; ign["67"]=1; ign["68"]=1
+                            ign["123"]=1; ign["1900"]=1; ign["500"]=1; ign["4500"]=1
+                        }
+                        /^ipv4[[:space:]]+2[[:space:]]+udp[[:space:]]/ {
+                            src=""; dst=""; rdst=""; dport=""; pkts=0; bytes=0; unrep=0
+                            dst_cnt=0
+                            for (i=1; i<=NF; i++) {
+                                if ($i ~ /^src=/ && src=="") src=substr($i,5)
+                                else if ($i ~ /^dst=/) {
+                                    dst_cnt++
+                                    if (dst_cnt==1) dst=substr($i,5)
+                                    else if (dst_cnt==2) rdst=substr($i,5)
+                                }
+                                else if ($i ~ /^dport=/ && dport=="") dport=substr($i,7)
+                                else if ($i ~ /^packets=/ && pkts==0) pkts=substr($i,9)+0
+                                else if ($i ~ /^bytes=/ && bytes==0) bytes=substr($i,7)+0
+                                else if ($i == "[UNREPLIED]") unrep=1
+                            }
+                            if (src=="" || dst=="" || dport=="") next
+                            if (rdst!="" && src==rdst) next
+                            if (!is_priv(src) || is_priv(dst)) next
+                            if (ign[dport]) next
+                            p_sum[dst] += pkts
+                            b_sum[dst] += bytes
+                            if (unrep) u_flag[dst] = 1
+                            if (index(ports[dst], dport) == 0) ports[dst] = (ports[dst]=="" ? dport : ports[dst] "," dport)
+                            if (index(clients[dst], src) == 0) clients[dst] = (clients[dst]=="" ? src : clients[dst] "," src)
+                        }
+                        END {
+                            for (d in p_sum) {
+                                split(d, o, ".")
+                                cidr16 = o[1] "." o[2] ".0.0/16"
+                                printf "%d|%d|%s|%s|%s|%s|%d\n", (u_flag[d]+0), p_sum[d], d, cidr16, ports[d], clients[d], b_sum[d]
+                            }
+                        }
+                    ' /proc/net/nf_conntrack 2>/dev/null | sort -t'|' -k1,1nr -k2,2nr | head -n 20)
+                    local probe_cnt=0
+                    while IFS='|' read -r p_unrep p_pkts p_ip p_cidr16 p_ports p_clients p_bytes; do
+                        [ -z "$p_ip" ] && continue
+                        probe_cnt=$((probe_cnt + 1))
+                        json_add_object ""
+                        json_add_string "ip" "$p_ip"
+                        json_add_string "cidr16" "$p_cidr16"
+                        json_add_string "ports" "$p_ports"
+                        json_add_string "clients" "$p_clients"
+                        json_add_boolean "unreplied" "${p_unrep:-0}"
+                        json_add_int "packets" "${p_pkts:-0}"
+                        json_add_int "bytes" "${p_bytes:-0}"
+                        json_close_object
+                    done <<EOF
+$probe_rows
+EOF
+                    json_close_array
+                    json_add_int "total_count" "$probe_cnt"
                     json_close_object
                     json_dump
                     return
