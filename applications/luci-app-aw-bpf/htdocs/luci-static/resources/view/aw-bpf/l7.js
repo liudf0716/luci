@@ -23,6 +23,15 @@ var currentSortInfo = {
 	reverse: false
 };
 var sidLookupTable = {};
+
+function escapeTooltipHtml(val) {
+	return String(val == null ? '' : val)
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;')
+		.replace(/'/g, '&#39;');
+}
 var isPaused = false;
 var lastUpdated = null;
 var pollActive = false;
@@ -1171,15 +1180,16 @@ return view.extend({
 				borderColor: colors.tooltipBorder,
 				textStyle: { color: colors.tooltipText },
 				formatter: function(params) {
+					var safeName = escapeTooltipHtml(params.name);
 					if (valueFormatter) {
 						// 将 ECharts params 对象转换为自定义格式
 						return valueFormatter({
-							name: params.name,
+							name: safeName,
 							value: params.value,
 							percent: params.percent.toFixed(2)
 						});
 					}
-					return params.name + ': ' + params.value + ' (' + params.percent.toFixed(2) + '%)';
+					return safeName + ': ' + params.value + ' (' + params.percent.toFixed(2) + '%)';
 				}
 			},
 			series: [{
@@ -1667,11 +1677,11 @@ return view.extend({
 						if (!params || params.length === 0) {
 							return null;
 						}
-						var tooltipContent = params[0].axisValueLabel + '<br/>';
+						var tooltipContent = escapeTooltipHtml(params[0].axisValueLabel) + '<br/>';
 						params.sort(function(a, b) { return b.value - a.value; });
 						params.forEach(function(item) {
 							if (item.value > 0) {
-								tooltipContent += item.marker + ' ' + item.seriesName + ': ' + '%1024.2mbps'.format(item.value) + '<br/>';
+								tooltipContent += item.marker + ' ' + escapeTooltipHtml(item.seriesName) + ': ' + '%1024.2mbps'.format(item.value) + '<br/>';
 							}
 						});
 						return tooltipContent;
