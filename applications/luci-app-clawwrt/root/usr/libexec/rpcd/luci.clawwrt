@@ -1,6 +1,6 @@
 #!/bin/sh
 
-. /usr/share/libubox/jshn.sh
+. "${JSHN_SH:-/usr/share/libubox/jshn.sh}"
 [ -f /lib/functions.sh ] && . /lib/functions.sh
 
 shell_squote() {
@@ -12,8 +12,15 @@ is_port() {
     [ "$1" -ge 1 ] && [ "$1" -le 65535 ]
 }
 
-is_host() {
-    echo "$1" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9.:_-]{0,253}$'
+strip_host_brackets() {
+    local h="$1"
+    case "$h" in
+        \[*\])
+            h="${h#\[}"
+            h="${h%\]}"
+            ;;
+    esac
+    printf '%s' "$h"
 }
 
 is_user() {
@@ -30,6 +37,62 @@ is_ipv4() {
     [ "$o1" -le 255 ] && [ "$o2" -le 255 ] && [ "$o3" -le 255 ] && [ "$o4" -le 255 ]
 }
 
+is_ipv6() {
+    case "$1" in
+        ""|*[![:xdigit:]:.]*|*:::*) return 1 ;;
+        *:*) ;;
+        *) return 1 ;;
+    esac
+    awk -v s="$1" 'BEGIN {
+        if (length(s) < 2 || length(s) > 45) exit 1
+        tmp = s
+        dc = gsub(/::/, "::", tmp)
+        if (dc > 1) exit 1
+        if (s == "::") exit 0
+        if (s ~ /^:[^:]/ || s ~ /[^:]:$/) exit 1
+        if (s ~ /\./) {
+            if (s !~ /:[0-9]{1,3}(\.[0-9]{1,3}){3}$/) exit 1
+            sub(/:[0-9.]+$/, "", s)
+            v4 = substr(tmp, length(s) + 2)
+            n4 = split(v4, o, ".")
+            if (n4 != 4) exit 1
+            for (i = 1; i <= 4; i++) if (o[i] + 0 > 255) exit 1
+            max_g = 6
+            if (s == ":") s = "::"
+        } else {
+            max_g = 8
+        }
+        if (dc == 1) {
+            idx = index(s, "::")
+            left = substr(s, 1, idx - 1)
+            right = substr(s, idx + 2)
+            nl = (left == "") ? 0 : split(left, L, ":")
+            nr = (right == "") ? 0 : split(right, R, ":")
+            if (nl + nr >= max_g) exit 1
+            for (i = 1; i <= nl; i++) if (L[i] !~ /^[0-9A-Fa-f]{1,4}$/) exit 1
+            for (i = 1; i <= nr; i++) if (R[i] !~ /^[0-9A-Fa-f]{1,4}$/) exit 1
+            exit 0
+        } else {
+            ng = split(s, G, ":")
+            if (ng != max_g) exit 1
+            for (i = 1; i <= ng; i++) if (G[i] !~ /^[0-9A-Fa-f]{1,4}$/) exit 1
+            exit 0
+        }
+    }'
+}
+
+is_host() {
+    case "$1" in
+        ""|-*|*[[:space:]]*|*[[:cntrl:]]*) return 1 ;;
+    esac
+    if is_ipv4 "$1" || is_ipv6 "$1"; then
+        return 0
+    fi
+    printf '%s\n' "$1" | grep -Eq '^[0-9.]+$' && return 1
+    [ "${#1}" -le 253 ] || return 1
+    printf '%s\n' "$1" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9_-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9_-]{0,61}[A-Za-z0-9])?)*$'
+}
+
 is_private_ipv4() {
     is_ipv4 "$1" || return 1
     local o1 o2
@@ -42,11 +105,13 @@ is_private_ipv4() {
 }
 
 is_private_or_special_ip() {
-    local ip="$1"
+    local ip
+    ip=$(printf '%s' "$1" | tr 'A-Z' 'a-z')
+    ip="${ip%%%*}"
     case "$ip" in
-        ""|0.*|127.*|10.*|192.168.*|169.254.*|::1|::) return 0 ;;
+        ""|localhost|*.localhost|0.*|127.*|10.*|192.168.*|169.254.*|::1|::|0:0:0:0:0:0:0:1|0:0:0:0:0:0:0:0) return 0 ;;
         172.1[6-9].*|172.2[0-9].*|172.3[01].*) return 0 ;;
-        fc*|fd*|fe8*|fe9*|fea*|feb*|ff*|::ffff:*) return 0 ;;
+        fc*|fd*|fe8*|fe9*|fea*|feb*|ff*|::ffff:*|64:ff9b:*|100::*|2001:db8:*) return 0 ;;
     esac
     if echo "$ip" | grep -Eq '^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.'; then
         return 0
@@ -60,29 +125,46 @@ is_private_or_special_ip() {
 validate_api_url() {
     local url="$1"
     case "$url" in
-        *@*|"") return 1 ;;
-        https://*) ;;
+        *@*|*\\*|""|*[[:space:]]*|*[[:cntrl:]]*) return 1 ;;
+        https://?*) ;;
         *) return 1 ;;
     esac
 
     local rest="${url#https://}"
-    local hostport="${rest%%/*}"
-    local host=""
+    local hostport="${rest%%[/?#]*}"
+    local host="" port=""
 
     case "$hostport" in
-        \[*\]*)
+        \[*\]:*)
             host="${hostport#\[}"
+            port="${host#*\]}"
+            port="${port#:}"
             host="${host%%\]*}"
+            is_port "$port" || return 1
+            is_ipv6 "$host" || return 1
+            ;;
+        \[*\])
+            host="${hostport#\[}"
+            host="${host%\]}"
+            is_ipv6 "$host" || return 1
+            ;;
+        *\[*|*\]*)
+            return 1
             ;;
         *:*)
             host="${hostport%%:*}"
+            port="${hostport#*:}"
+            is_port "$port" || return 1
             ;;
         *)
             host="$hostport"
             ;;
     esac
 
-    [ -z "$host" ] && return 1
+    [ -n "$host" ] || return 1
+    if is_private_or_special_ip "$host"; then
+        return 1
+    fi
 
     local resolved_ips
     resolved_ips=$(resolveip -t 2 "$host" 2>/dev/null)
@@ -105,6 +187,93 @@ is_token() {
 is_ident() {
     [ -z "$1" ] && return 0
     echo "$1" | grep -Eq '^[A-Za-z0-9_]{1,32}$'
+}
+
+is_mac() {
+    printf '%s\n' "$1" | grep -Eq '^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$'
+}
+
+is_domain_or_wildcard() {
+    case "$1" in
+        ""|*[[:space:]]*|*[[:cntrl:]]*) return 1 ;;
+    esac
+    printf '%s\n' "$1" | grep -Eq '^(\*\.)?([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$'
+}
+
+url_host() {
+    local rest="${1#https://}"
+    rest="${rest#http://}"
+    local hp="${rest%%[/?#]*}"
+    local h="" p="443"
+    case "$hp" in
+        \[*\]:*)
+            h="${hp#\[}"
+            p="${h#*\]}"
+            p="${p#:}"
+            h="${h%%\]*}"
+            ;;
+        \[*\])
+            h="${hp#\[}"
+            h="${h%\]}"
+            ;;
+        *:*)
+            h="${hp%%:*}"
+            p="${hp#*:}"
+            ;;
+        *)
+            h="$hp"
+            ;;
+    esac
+    printf '%s:%s\n' "$(printf '%s' "$h" | tr 'A-Z' 'a-z')" "${p:-443}"
+}
+
+lua_b64_encode_file() {
+    lua - "$1" <<'EOF'
+local f = io.open(arg[1], "rb")
+if not f then os.exit(1) end
+local data = f:read("*a")
+f:close()
+if not data or #data == 0 then os.exit(1) end
+local ok, nixio = pcall(require, "nixio")
+if ok and nixio and nixio.bin and nixio.bin.b64encode then
+    io.write(nixio.bin.b64encode(data))
+else
+    local b = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    io.write((data:gsub(".", function(x)
+        local r, byte = "", x:byte()
+        for i = 8, 1, -1 do r = r .. (byte % 2^i - byte % 2^(i-1) > 0 and "1" or "0") end
+        return r
+    end) .. "0000"):gsub("%d%d%d?%d?%d?%d?", function(x)
+        if #x < 6 then return "" end
+        local c = 0
+        for i = 1, 6 do c = c + (x:sub(i,i) == "1" and 2^(6-i) or 0) end
+        return b:sub(c+1, c+1)
+    end) .. ({ "", "==", "=" })[#data % 3 + 1])
+end
+EOF
+}
+
+lua_b64_encode_stdin() {
+    lua -e '
+local data = io.read("*a")
+if not data or #data == 0 then os.exit(1) end
+local ok, nixio = pcall(require, "nixio")
+if ok and nixio and nixio.bin and nixio.bin.b64encode then
+    io.write(nixio.bin.b64encode(data))
+else
+    local b = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    io.write((data:gsub(".", function(x)
+        local r, byte = "", x:byte()
+        for i = 8, 1, -1 do r = r .. (byte % 2^i - byte % 2^(i-1) > 0 and "1" or "0") end
+        return r
+    end) .. "0000"):gsub("%d%d%d?%d?%d?%d?", function(x)
+        if #x < 6 then return "" end
+        local c = 0
+        for i = 1, 6 do c = c + (x:sub(i,i) == "1" and 2^(6-i) or 0) end
+        return b:sub(c+1, c+1)
+    end) .. ({ "", "==", "=" })[#data % 3 + 1])
+end
+'
 }
 
 claw_fail() {
@@ -283,6 +452,9 @@ case "$1" in
             json_add_string "bind_port"
             json_add_string "token"
             json_add_string "remote_web_port"
+            json_add_string "expose_web"
+            json_add_string "tls_enable"
+            json_add_string "async"
         json_close_object
         json_add_object "deploy_vps_xkcptun"
             json_add_string "vps_ip"
@@ -292,6 +464,10 @@ case "$1" in
             json_add_string "key"
             json_add_string "mode"
             json_add_string "fec"
+            json_add_string "async"
+        json_close_object
+        json_add_object "get_vps_deploy_status"
+            json_add_string "job_id"
         json_close_object
         json_add_object "uninstall_vps_service"
             json_add_string "id"
@@ -382,8 +558,9 @@ case "$1" in
         json_close_object
         json_add_object "get_security_check"
         json_close_object
-        json_add_object "manage_wan_access"
-            json_add_string "action"
+        json_add_object "get_wan_access"
+        json_close_object
+        json_add_object "set_wan_access"
             json_add_string "ssh"
             json_add_string "http"
             json_add_string "https"
@@ -809,7 +986,7 @@ case "$1" in
             
             local out=""
             if [ -n "$package" ]; then
-                # Redact sensitive options like key, password, token, api_key, secret
+                # Redact sensitive options like key, password, token, secret, psk, passphrase, pwd (including underscore prefixes)
                 out=$(uci -q show "$package" 2>&1 | sed -E 's/(\.([A-Za-z0-9_]*_)?(key|password|token|secret|psk|passphrase|pwd)=).*/\1"********"/g')
             fi
             
@@ -839,9 +1016,9 @@ case "$1" in
                     ;;
             esac
 
-            # Forbid editing sensitive credentials or dangerous control keys via generic uci_apply
+            # Forbid editing sensitive credentials or dangerous control/script keys via generic uci_apply
             case "$option" in
-                key|password|token|secret|api_key|psk|auth_key|auth_token|api_url|*_key|*_secret|*_token|*_password|*_psk|dhcpscript|script|path|updown|confdir|serversfile|addnhosts)
+                key|password|token|secret|api_key|psk|auth_key|auth_token|api_url|*_key|*_secret|*_token|*_password|*_psk|*_passphrase|*_pwd|dhcpscript|script|updown|path|confdir|serversfile|addnhosts|leasefile|resolvfile|command|cmd|exec|hook|chroot|user|group|pidfile|conffile|log_facility|on_*|*_script|*_cmd|*_path)
                     claw_fail "Direct mutation of credential/restricted option '$option' is forbidden"
                     return
                     ;;
@@ -852,6 +1029,27 @@ case "$1" in
                 claw_fail "Invalid section or option identifier"
                 return
             fi
+
+            # Explicit (package, option) allowlist
+            case "${package}:${option}" in
+                clawwrt:log_level|clawwrt:enabled|clawwrt:debug|\
+                xkcptun:enabled|xkcptun:remote_addr|xkcptun:remote_port|xkcptun:local_port|xkcptun:local_interface|xkcptun:target_addr|xkcptun:target_port|xkcptun:proto|xkcptun:proxy_type|xkcptun:mode|xkcptun:fec|xkcptun:nodelay|xkcptun:nc|xkcptun:sndwnd|xkcptun:rcvwnd|xkcptun:datashard|xkcptun:parityshard|xkcptun:dscp|xkcptun:mtu|xkcptun:autoexpire|xkcptun:scavengettl|xkcptun:hop_start|xkcptun:hop_end|xkcptun:hop_interval|xkcptun:allow_legacy_udp|xkcptun:allow_legacy_unauth|xkcptun:disabled|\
+                xfrpc:enabled|xfrpc:server_addr|xfrpc:server_port|xfrpc:protocol|xfrpc:tcp_mux|xfrpc:tls_enable|xfrpc:local_ip|xfrpc:local_port|xfrpc:remote_port|xfrpc:subdomain|xfrpc:custom_domains|xfrpc:use_encryption|xfrpc:use_compression|xfrpc:type|xfrpc:disabled|\
+                xdns:enabled|xdns:proxy_port|xdns:dns_port|xdns:redir_port|xdns:log_level|xdns:ttl|xdns:interface|xdns:disabled|\
+                network:proto|network:ipaddr|network:netmask|network:gateway|network:dns|network:mtu|network:macaddr|network:disabled|network:vlan_filtering|network:ports|network:vlan|network:device|network:metric|network:peerdns|network:defaultroute|\
+                firewall:enabled|firewall:name|firewall:src|firewall:dest|firewall:src_dport|firewall:dest_ip|firewall:dest_port|firewall:proto|firewall:target|firewall:input|firewall:output|firewall:forward|firewall:masq|firewall:mtu_fix|firewall:flow_offloading|firewall:flow_offloading_hw|firewall:syn_flood|firewall:synflood_protect|firewall:drop_invalid|\
+                wireless:disabled|wireless:ssid|wireless:encryption|wireless:channel|wireless:hwmode|wireless:htmode|wireless:country|wireless:txpower|wireless:band|wireless:mode|wireless:network|wireless:device|wireless:hidden|wireless:isolate|wireless:wmm|wireless:disassoc_low_ack|wireless:ieee80211k|wireless:ieee80211v|wireless:ieee80211r|wireless:rrm_neighbor_report|wireless:rrm_beacon_report|wireless:bss_transition|wireless:wnm_sleep_mode|wireless:mobility_domain|wireless:ft_over_ds|wireless:ft_psk_generate_local|wireless:mesh_id|wireless:mesh_fwding|\
+                dhcp:interface|dhcp:start|dhcp:limit|dhcp:leasetime|dhcp:ignore|dhcp:ra|dhcp:dhcpv6|dhcp:ndp|dhcp:dns_service|dhcp:domainneeded|dhcp:boguspriv|dhcp:filterwin2k|dhcp:localise_queries|dhcp:rebind_protection|dhcp:rebind_localhost|dhcp:local|dhcp:domain|dhcp:expandhosts|dhcp:authoritative|dhcp:readethers|dhcp:nonwildcard|dhcp:localuse|dhcp:name|dhcp:mac|dhcp:ip|dhcp:dhcp_option|dhcp:server|\
+                wifidogx:enabled|wifidogx:auth_server_mode|wifidogx:disable_portal_auth|wifidogx:wired_passed|wifidogx:enable_anti_nat|wifidogx:gw_interface|wifidogx:gw_id|wifidogx:gw_port|wifidogx:gw_https_port|wifidogx:check_interval|wifidogx:client_timeout|wifidogx:trusted_macs|wifidogx:untrust_macs|wifidogx:trusted_domains|wifidogx:trusted_wildcard_domains|wifidogx:ttl_values|wifidogx:anti_nat_permit_macs|\
+                ipsec:enabled|ipsec:gateway|ipsec:keyexchange|ipsec:local_id|ipsec:remote_id|ipsec:local_subnet|ipsec:remote_subnet|ipsec:disabled|\
+                aw-bpf:enabled|aw-bpf:interface|aw-bpf:downrate|aw-bpf:uprate|aw-bpf:qdisc|aw-bpf:disabled|\
+                qos:enabled|qos:classgroup|qos:overhead|qos:download|qos:upload|qos:interface|qos:disabled)
+                    ;;
+                *)
+                    claw_fail "Option '$option' in package '$package' is not in the uci_apply allowlist"
+                    return
+                    ;;
+            esac
 
             # Validate reload_service
             if [ -n "$reload_service" ]; then
@@ -931,7 +1129,12 @@ case "$1" in
             json_get_var user_mode "user_mode"
             
             local old_key=$(uci -q get clawwrt.ai.api_key)
-            [ -z "$api_key" ] && api_key="$old_key"
+            local old_url=$(uci -q get clawwrt.ai.api_url)
+            [ -n "$old_url" ] || old_url="https://api.deepseek.com/chat/completions"
+            local old_model=$(uci -q get clawwrt.ai.model)
+            [ -n "$old_model" ] || old_model="deepseek-flash"
+            local old_temp=$(uci -q get clawwrt.ai.temperature)
+            [ -n "$old_temp" ] || old_temp="0.3"
             local old_user_mode=$(uci -q get clawwrt.ai.user_mode)
             [ -z "$user_mode" ] && user_mode="$old_user_mode"
             [ "$user_mode" != "expert" ] && user_mode="novice"
@@ -940,13 +1143,42 @@ case "$1" in
                 claw_fail "无效或受限的 API URL，仅支持公网 HTTPS 接口服务"
                 return
             fi
+
+            local target_url="${api_url:-$old_url}"
+            local target_model="${model:-$old_model}"
+            local target_temp="${temperature:-$old_temp}"
+            printf '%s\n' "$target_model" | grep -Eq '^[A-Za-z0-9_./:-]{1,64}$' || {
+                claw_fail "模型名称格式无效"
+                return
+            }
+            printf '%s\n' "$target_temp" | grep -Eq '^[0-9](\.[0-9]+)?$' || {
+                claw_fail "temperature 参数格式无效"
+                return
+            }
+
+            local old_host=$(url_host "$old_url")
+            local new_host=$(url_host "$target_url")
+            if [ -z "$api_key" ]; then
+                if [ -n "$api_url" ] && [ -n "$old_key" ] && [ "$old_host" != "$new_host" ]; then
+                    claw_fail "更换 API 服务地址时请重新输入对应的 API Key"
+                    return
+                fi
+                api_key="$old_key"
+            else
+                case "$api_key" in
+                    *\"*|*\\*|*[[:cntrl:]]*)
+                        claw_fail "API Key 包含非法控制字符或引号"
+                        return
+                        ;;
+                esac
+            fi
             
             uci -q delete clawwrt.ai
             uci -q set clawwrt.ai=ai
             [ -n "$api_key" ] && uci -q set clawwrt.ai.api_key="$api_key"
-            [ -n "$model" ] && uci -q set clawwrt.ai.model="$model" || uci -q set clawwrt.ai.model="deepseek-flash"
-            [ -n "$api_url" ] && uci -q set clawwrt.ai.api_url="$api_url" || uci -q set clawwrt.ai.api_url="https://api.deepseek.com/chat/completions"
-            [ -n "$temperature" ] && uci -q set clawwrt.ai.temperature="$temperature" || uci -q set clawwrt.ai.temperature="0.3"
+            uci -q set clawwrt.ai.model="$target_model"
+            uci -q set clawwrt.ai.api_url="$target_url"
+            uci -q set clawwrt.ai.temperature="$target_temp"
             uci -q set clawwrt.ai.user_mode="$user_mode"
             uci -q commit clawwrt
             
@@ -987,21 +1219,44 @@ case "$1" in
             local req_body="/tmp/deepseek_req_$$.json"
             local resp_body="/tmp/deepseek_resp_$$.json"
             trap 'rm -f "$in_file" "$msg_file" "$tools_file" "$req_body" "$resp_body" 2>/dev/null' EXIT INT TERM
-            cat > "$in_file"
+            head -c 1048577 > "$in_file"
+            local in_bytes=$(wc -c < "$in_file" | tr -cd '0-9')
+            if [ "${in_bytes:-0}" -gt 1048576 ]; then
+                rm -f "$in_file"
+                umask "$old_umask"
+                json_init
+                json_add_object "result"
+                json_add_boolean "error" "1"
+                json_add_string "message" "Request payload too large (>1 MiB)."
+                json_close_object
+                json_dump
+                return
+            fi
 
             local key=$(uci -q get clawwrt.ai.api_key)
-            local model=$(uci -q get clawwrt.ai.model || echo "deepseek-flash")
-            local api_url=$(uci -q get clawwrt.ai.api_url || echo "https://api.deepseek.com/chat/completions")
-            local temp=$(uci -q get clawwrt.ai.temperature || echo "0.3")
+            local model=$(uci -q get clawwrt.ai.model)
+            [ -n "$model" ] || model="deepseek-flash"
+            local api_url=$(uci -q get clawwrt.ai.api_url)
+            [ -n "$api_url" ] || api_url="https://api.deepseek.com/chat/completions"
+            local temp=$(uci -q get clawwrt.ai.temperature)
+            [ -n "$temp" ] || temp="0.3"
 
             # Validate api_url: must be a valid public HTTPS endpoint, strictly blocking private/loopback/cloud-metadata addresses
             if ! validate_api_url "$api_url"; then
-                api_url="https://api.deepseek.com/chat/completions"
+                rm -f "$in_file"
+                umask "$old_umask"
+                json_init
+                json_add_object "result"
+                json_add_boolean "error" "1"
+                json_add_string "message" "Invalid or restricted API URL."
+                json_close_object
+                json_dump
+                return
             fi
 
             # Sanitize model and temp
-            echo "$model" | grep -Eq '^[A-Za-z0-9_.-]{1,64}$' || model="deepseek-flash"
-            echo "$temp" | grep -Eq '^[0-9](\.[0-9]+)?$' || temp="0.3"
+            printf '%s\n' "$model" | grep -Eq '^[A-Za-z0-9_./:-]{1,64}$' || model="deepseek-flash"
+            printf '%s\n' "$temp" | grep -Eq '^[0-9](\.[0-9]+)?$' || temp="0.3"
 
             if [ -z "$key" ]; then
                 rm -f "$in_file"
@@ -1014,6 +1269,19 @@ case "$1" in
                 json_dump
                 return
             fi
+            case "$key" in
+                *\"*|*\\*|*[[:cntrl:]]*)
+                    rm -f "$in_file"
+                    umask "$old_umask"
+                    json_init
+                    json_add_object "result"
+                    json_add_boolean "error" "1"
+                    json_add_string "message" "Invalid API key characters."
+                    json_close_object
+                    json_dump
+                    return
+                    ;;
+            esac
 
             jsonfilter -i "$in_file" -e '@.messages_json' > "$msg_file" 2>/dev/null
             jsonfilter -i "$in_file" -e '@.tools_json' > "$tools_file" 2>/dev/null
@@ -1035,13 +1303,18 @@ case "$1" in
             } > "$req_body"
             rm -f "$msg_file" "$tools_file"
 
-            local http_code=$(curl -s -m 90 -o "$resp_body" -w "%{http_code}" -X POST "$api_url" \
-                -H "Content-Type: application/json" \
-                -H "Authorization: Bearer $key" \
-                --data-binary @"$req_body" 2>/dev/null)
+            local http_code=$(curl -g -s -m 90 -o "$resp_body" -w "%{http_code}" --proto '=https' --max-redirs 0 -X POST "$api_url" \
+                --config - --data-binary @"$req_body" 2>/dev/null <<EOF
+header = "Content-Type: application/json"
+header = "Authorization: Bearer ${key}"
+EOF
+)
             rm -f "$req_body"
 
-            local b64=$(openssl base64 -A -in "$resp_body" 2>/dev/null || true)
+            local b64=""
+            if [ -s "$resp_body" ]; then
+                b64=$(lua_b64_encode_file "$resp_body" 2>/dev/null || true)
+            fi
             rm -f "$resp_body"
             umask "$old_umask"
 
@@ -1795,7 +2068,7 @@ case "$1" in
                 auth_ok=1
             elif [ -n "$password" ] && which sshpass >/dev/null 2>&1; then
                 # 使用 sshpass 注入公钥
-                sshpass -p "$password" ssh -y -y -I 5 "root@${target_ip}" "$auth_inject_cmd" >/dev/null 2>&1
+                SSHPASS="$password" sshpass -e ssh -y -y -I 5 "root@${target_ip}" "$auth_inject_cmd" >/dev/null 2>&1
                 if [ $? -eq 0 ]; then
                     auth_ok=1
                 fi
@@ -2584,10 +2857,12 @@ EOF
                     json_add_boolean "connected_to_frps" "$conn"
                     json_add_string "socket_state" "${sock_state:-NONE}"
                     json_add_string "enabled" "$(uci -q get xfrpc.common.enabled || echo 0)"
+                    local x_tok=$(uci -q get xfrpc.common.token)
                     json_add_string "server_addr" "$(uci -q get xfrpc.common.server_addr)"
                     json_add_string "server_port" "$(uci -q get xfrpc.common.server_port)"
                     json_add_string "protocol" "$(uci -q get xfrpc.common.protocol || echo tcp)"
-                    json_add_string "token" "$(uci -q get xfrpc.common.token)"
+                    json_add_string "token" "$([ -n "$x_tok" ] && echo "********" || echo "")"
+                    json_add_boolean "has_token" "$([ -n "$x_tok" ] && echo 1 || echo 0)"
 
                     local diag="xfrpc 内网穿透已停用"
                     if [ "$run" -eq 1 ]; then
@@ -2682,7 +2957,8 @@ EOF
                     json_add_string "remote_addr" "$remote_addr"
                     json_add_string "remote_port" "$remote_port"
                     json_add_string "mode" "$mode"
-                    json_add_string "key" "$key"
+                    json_add_string "key" "$([ -n "$key" ] && echo "********" || echo "")"
+                    json_add_boolean "has_key" "$([ -n "$key" ] && echo 1 || echo 0)"
                     json_add_string "ping_ms" "$ping_ms"
                     json_add_string "fec" "$fec"
                     json_add_string "sndwnd" "$sndwnd"
@@ -2706,7 +2982,7 @@ EOF
                         local t_en=$(uci -q get xkcptun.${sec}.enabled || echo 1)
                         local t_proto=$(uci -q get xkcptun.${sec}.proto || echo tcp)
                         local t_type=$(uci -q get xkcptun.${sec}.proxy_type)
-                        [ -z "$t_type" ] && { [ "$t_proto" = "udp" ] && t_type="forward" || t_type="redir"; }
+                        [ -z "$t_type" ] && { [ -n "$(uci -q get xkcptun.${sec}.target_port)" ] && t_type="forward" || t_type="redir"; }
                         local t_lport=$(uci -q get xkcptun.${sec}.local_port)
                         local t_lif=$(uci -q get xkcptun.${sec}.local_interface || echo any)
                         local t_target_addr=$(uci -q get xkcptun.${sec}.target_addr)
@@ -3337,6 +3613,23 @@ print(json.stringify({
 '
         }
 
+        _aw_qos_exec() {
+            local table="$1" op="$2" t_arg="$3" dl_v="$4" ul_v="$5" wd="$6" ts="$7" te="$8"
+            set -- /usr/bin/aw-bpfctl "$table" "$op"
+            [ -n "$t_arg" ] && set -- "$@" "$t_arg"
+            set -- "$@" downrate "$dl_v" uprate "$ul_v"
+            if [ "$dl_v" -eq 0 ] && [ "$ul_v" -eq 0 ]; then
+                set -- "$@" --notime
+            elif [ -n "$wd" ] || [ -n "$ts" ] || [ -n "$te" ]; then
+                [ -n "$wd" ] && set -- "$@" --weekdays "$wd"
+                [ -n "$ts" ] && set -- "$@" --timestart "$ts"
+                [ -n "$te" ] && set -- "$@" --timestop "$te"
+            else
+                set -- "$@" --notime
+            fi
+            "$@" >/dev/null 2>&1
+        }
+
         set_qos_limit() {
             read -r input
             json_load "$input"
@@ -3348,34 +3641,37 @@ print(json.stringify({
             json_get_var timestop "timestop"
             
             [ -z "$target" ] && {
-                json_init
-                json_add_object "result"
-                json_add_boolean "success" "0"
-                json_add_string "message" "目标设备 (IP、MAC 或 'all') 不能为空"
-                json_close_object
-                json_dump
+                claw_fail "目标设备 (IP、MAC 或 'all') 不能为空"
                 return
             }
             
             [ -z "$dl_mbps" ] && dl_mbps=0
             [ -z "$ul_mbps" ] && ul_mbps=0
-            
+            printf '%s\n' "$dl_mbps" | grep -Eq '^[0-9]{1,6}$' || { claw_fail "下行限速 dl_mbps 必须为非负整数"; return; }
+            printf '%s\n' "$ul_mbps" | grep -Eq '^[0-9]{1,6}$' || { claw_fail "上行限速 ul_mbps 必须为非负整数"; return; }
+            if [ -n "$weekdays" ]; then
+                printf '%s\n' "$weekdays" | grep -Eq '^([0-7]([-,][0-7])*|(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(,(Mon|Tue|Wed|Thu|Fri|Sat|Sun))*|workdays|weekend|all)$' || {
+                    claw_fail "weekdays 格式无效"
+                    return
+                }
+            fi
+            if [ -n "$timestart" ]; then
+                printf '%s\n' "$timestart" | grep -Eq '^([0-9]|[01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$' || {
+                    claw_fail "timestart 时间格式无效 (HH:MM)"
+                    return
+                }
+            fi
+            if [ -n "$timestop" ]; then
+                printf '%s\n' "$timestop" | grep -Eq '^([0-9]|[01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$' || {
+                    claw_fail "timestop 时间格式无效 (HH:MM)"
+                    return
+                }
+            fi
+
             local dl_bps=0
             local ul_bps=0
-            [ "$dl_mbps" -gt 0 ] 2>/dev/null && dl_bps=$((dl_mbps * 1048576))
-            [ "$ul_mbps" -gt 0 ] 2>/dev/null && ul_bps=$((ul_mbps * 1048576))
-            
-            [ -n "$weekdays" ] && ! printf '%s' "$weekdays" | grep -Eq '^[0-7,-]+$' && { claw_fail "Invalid weekdays"; return; }
-            [ -n "$timestart" ] && ! printf '%s' "$timestart" | grep -Eq '^[0-2]?[0-9]:[0-5][0-9]$' && { claw_fail "Invalid timestart"; return; }
-            [ -n "$timestop" ] && ! printf '%s' "$timestop" | grep -Eq '^[0-2]?[0-9]:[0-5][0-9]$' && { claw_fail "Invalid timestop"; return; }
-
-            set --
-            if [ "$dl_mbps" -gt 0 ] || [ "$ul_mbps" -gt 0 ]; then
-                [ -n "$weekdays" ] && set -- "$@" --weekdays "$weekdays"
-                [ -n "$timestart" ] && set -- "$@" --timestart "$timestart"
-                [ -n "$timestop" ] && set -- "$@" --timestop "$timestop"
-            fi
-            [ "$#" -eq 0 ] && set -- --notime
+            [ "$dl_mbps" -gt 0 ] && dl_bps=$((dl_mbps * 1048576))
+            [ "$ul_mbps" -gt 0 ] && ul_bps=$((ul_mbps * 1048576))
             
             local success=0
             local msg=""
@@ -3383,29 +3679,30 @@ print(json.stringify({
             if [ "$target" = "all" ]; then
                 if [ -x "/usr/bin/aw-bpfctl" ]; then
                     if [ "$dl_mbps" -eq 0 ] && [ "$ul_mbps" -eq 0 ]; then
-                        /usr/bin/aw-bpfctl ipv4 update_all downrate 0 uprate 0 --notime >/dev/null 2>&1
-                        /usr/bin/aw-bpfctl mac update_all downrate 0 uprate 0 --notime >/dev/null 2>&1
+                        _aw_qos_exec ipv4 update_all "" 0 0 "" "" ""
+                        _aw_qos_exec mac update_all "" 0 0 "" "" ""
                         msg="已成功解除局域网所有在线设备的流控限速限制（恢复全速不限速）"
                     else
-                        /usr/bin/aw-bpfctl ipv4 update_all downrate "$dl_bps" uprate "$ul_bps" "$@" >/dev/null 2>&1
+                        _aw_qos_exec ipv4 update_all "" "$dl_bps" "$ul_bps" "$weekdays" "$timestart" "$timestop"
                         msg="已成功将局域网所有设备全局限速为：下行 ${dl_mbps} Mbps / 上行 ${ul_mbps} Mbps${weekdays:+ [生效星期: $weekdays]}${timestart:+ [生效时间: $timestart~$timestop]}"
                     fi
                     success=1
                 fi
-            elif echo "$target" | grep -q -E "^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$"; then
+            elif is_mac "$target"; then
                 # MAC address
-                local target_mac=$(echo "$target" | tr 'A-F' 'a-f')
-                local matched_ip=$(grep -i "$target_mac" /proc/net/arp 2>/dev/null | awk '{print $1}' | head -n1)
-                [ -z "$matched_ip" ] && matched_ip=$(grep -i "$target_mac" /tmp/dhcp.leases 2>/dev/null | awk '{print $3}' | head -n1)
+                local target_mac=$(printf '%s' "$target" | tr 'A-F' 'a-f')
+                local matched_ip=$(grep -iF -- "$target_mac" /proc/net/arp 2>/dev/null | awk '{print $1}' | head -n1)
+                [ -z "$matched_ip" ] && matched_ip=$(grep -iF -- "$target_mac" /tmp/dhcp.leases 2>/dev/null | awk '{print $3}' | head -n1)
+                [ -n "$matched_ip" ] && ! is_ipv4 "$matched_ip" && matched_ip=""
                 
                 if [ -x "/usr/bin/aw-bpfctl" ]; then
                     if [ "$dl_mbps" -eq 0 ] && [ "$ul_mbps" -eq 0 ]; then
-                        /usr/bin/aw-bpfctl mac update "$target_mac" downrate 0 uprate 0 --notime >/dev/null 2>&1
-                        [ -n "$matched_ip" ] && /usr/bin/aw-bpfctl ipv4 update "$matched_ip" downrate 0 uprate 0 --notime >/dev/null 2>&1
+                        _aw_qos_exec mac update "$target_mac" 0 0 "" "" ""
+                        [ -n "$matched_ip" ] && _aw_qos_exec ipv4 update "$matched_ip" 0 0 "" "" ""
                         msg="已成功解除设备 (MAC: $target_mac${matched_ip:+, IP: $matched_ip}) 的限速规则（恢复不限速）"
                     else
-                        /usr/bin/aw-bpfctl mac update "$target_mac" downrate "$dl_bps" uprate "$ul_bps" "$@" >/dev/null 2>&1
-                        [ -n "$matched_ip" ] && /usr/bin/aw-bpfctl ipv4 update "$matched_ip" downrate "$dl_bps" uprate "$ul_bps" "$@" >/dev/null 2>&1
+                        _aw_qos_exec mac update "$target_mac" "$dl_bps" "$ul_bps" "$weekdays" "$timestart" "$timestop"
+                        [ -n "$matched_ip" ] && _aw_qos_exec ipv4 update "$matched_ip" "$dl_bps" "$ul_bps" "$weekdays" "$timestart" "$timestop"
                         msg="已成功将设备 (MAC: $target_mac${matched_ip:+, IP: $matched_ip}) 限速为：下行 ${dl_mbps} Mbps / 上行 ${ul_mbps} Mbps${weekdays:+ [生效星期: $weekdays]}${timestart:+ [生效时间: $timestart~$timestop]}（内核 eBPF 实时生效）"
                     fi
                     success=1
@@ -3413,23 +3710,25 @@ print(json.stringify({
             elif is_ipv4 "$target"; then
                 # IPv4 address
                 local target_ip="$target"
-                local matched_mac=$(grep -w "$target_ip" /proc/net/arp 2>/dev/null | awk '{print $4}' | tr 'A-F' 'a-f' | head -n1)
-                [ -z "$matched_mac" -o "$matched_mac" = "00:00:00:00:00:00" ] && matched_mac=$(grep -w "$target_ip" /tmp/dhcp.leases 2>/dev/null | awk '{print $2}' | tr 'A-F' 'a-f' | head -n1)
+                local matched_mac=$(grep -wF -- "$target_ip" /proc/net/arp 2>/dev/null | awk '{print $4}' | tr 'A-F' 'a-f' | head -n1)
+                [ -z "$matched_mac" -o "$matched_mac" = "00:00:00:00:00:00" ] && matched_mac=$(grep -wF -- "$target_ip" /tmp/dhcp.leases 2>/dev/null | awk '{print $2}' | tr 'A-F' 'a-f' | head -n1)
+                [ -n "$matched_mac" ] && ! is_mac "$matched_mac" && matched_mac=""
                 
                 if [ -x "/usr/bin/aw-bpfctl" ]; then
                     if [ "$dl_mbps" -eq 0 ] && [ "$ul_mbps" -eq 0 ]; then
-                        /usr/bin/aw-bpfctl ipv4 update "$target_ip" downrate 0 uprate 0 --notime >/dev/null 2>&1
-                        [ -n "$matched_mac" ] && /usr/bin/aw-bpfctl mac update "$matched_mac" downrate 0 uprate 0 --notime >/dev/null 2>&1
+                        _aw_qos_exec ipv4 update "$target_ip" 0 0 "" "" ""
+                        [ -n "$matched_mac" ] && _aw_qos_exec mac update "$matched_mac" 0 0 "" "" ""
                         msg="已成功解除设备 $target_ip${matched_mac:+ (MAC: $matched_mac)} 的限速规则（恢复不限速）"
                     else
-                        /usr/bin/aw-bpfctl ipv4 update "$target_ip" downrate "$dl_bps" uprate "$ul_bps" "$@" >/dev/null 2>&1
-                        [ -n "$matched_mac" ] && /usr/bin/aw-bpfctl mac update "$matched_mac" downrate "$dl_bps" uprate "$ul_bps" "$@" >/dev/null 2>&1
+                        _aw_qos_exec ipv4 update "$target_ip" "$dl_bps" "$ul_bps" "$weekdays" "$timestart" "$timestop"
+                        [ -n "$matched_mac" ] && _aw_qos_exec mac update "$matched_mac" "$dl_bps" "$ul_bps" "$weekdays" "$timestart" "$timestop"
                         msg="已成功将设备 $target_ip${matched_mac:+ (MAC: $matched_mac)} 限速为：下行 ${dl_mbps} Mbps / 上行 ${ul_mbps} Mbps${weekdays:+ [生效星期: $weekdays]}${timestart:+ [生效时间: $timestart~$timestop]}（内核 eBPF 实时生效）"
                     fi
                     success=1
                 fi
             else
-                msg="非法的限速目标: $target"
+                claw_fail "目标设备地址无效，请传入合法 IPv4、MAC 地址或 'all'"
+                return
             fi
 
             json_init
@@ -3914,21 +4213,20 @@ print(json.stringify(output))
             json_get_var host "host"
             json_get_var port "port"
             json_get_var user "user"
-
-            port="${port:-22}"
-            user="${user:-root}"
+            [ -n "$host" ] && host=$(strip_host_brackets "$host")
 
             case "$action" in
                 add)
-                    [ -z "$host" ] && {
-                        json_init
-                        json_add_object "result"
-                        json_add_boolean "success" 0
-                        json_add_string "message" "缺少服务器 IP 或域名"
-                        json_close_object
-                        json_dump
+                    port="${port:-22}"
+                    user="${user:-root}"
+                    [ -z "$host" ] && { claw_fail "缺少服务器 IP 或域名"; return; }
+                    is_host "$host" || { claw_fail "VPS 地址无效"; return; }
+                    is_port "$port" || { claw_fail "SSH 端口无效"; return; }
+                    is_user "$user" || { claw_fail "SSH 用户名无效"; return; }
+                    if [ -n "$name" ] && printf '%s' "$name" | grep -q '[[:cntrl:]]'; then
+                        claw_fail "服务器名称含非法控制字符"
                         return
-                    }
+                    fi
                     local sid="vps_$(date +%s)_$((RANDOM % 1000))"
                     [ -z "$name" ] && name="$host"
 
@@ -3952,15 +4250,16 @@ print(json.stringify(output))
                     json_dump
                     ;;
                 update)
-                    [ -z "$id" ] && {
-                        json_init
-                        json_add_object "result"
-                        json_add_boolean "success" 0
-                        json_add_string "message" "缺少服务器 ID"
-                        json_close_object
-                        json_dump
+                    [ -z "$id" ] && { claw_fail "缺少服务器 ID"; return; }
+                    is_ident "$id" || { claw_fail "服务器 ID 格式无效"; return; }
+                    [ "$(uci -q get clawwrt."$id")" = "vps" ] || { claw_fail "目标服务器节点不存在"; return; }
+                    [ -n "$host" ] && ! is_host "$host" && { claw_fail "VPS 地址无效"; return; }
+                    [ -n "$port" ] && ! is_port "$port" && { claw_fail "SSH 端口无效"; return; }
+                    [ -n "$user" ] && ! is_user "$user" && { claw_fail "SSH 用户名无效"; return; }
+                    if [ -n "$name" ] && printf '%s' "$name" | grep -q '[[:cntrl:]]'; then
+                        claw_fail "服务器名称含非法控制字符"
                         return
-                    }
+                    fi
                     [ -n "$name" ] && uci set clawwrt."$id".name="$name"
                     [ -n "$host" ] && uci set clawwrt."$id".host="$host"
                     [ -n "$port" ] && uci set clawwrt."$id".port="$port"
@@ -3975,15 +4274,9 @@ print(json.stringify(output))
                     json_dump
                     ;;
                 delete)
-                    [ -z "$id" ] && {
-                        json_init
-                        json_add_object "result"
-                        json_add_boolean "success" 0
-                        json_add_string "message" "缺少服务器 ID"
-                        json_close_object
-                        json_dump
-                        return
-                    }
+                    [ -z "$id" ] && { claw_fail "缺少服务器 ID"; return; }
+                    is_ident "$id" || { claw_fail "服务器 ID 格式无效"; return; }
+                    [ "$(uci -q get clawwrt."$id")" = "vps" ] || { claw_fail "目标服务器节点不存在"; return; }
                     uci delete clawwrt."$id" 2>/dev/null
                     uci commit clawwrt
 
@@ -3995,12 +4288,7 @@ print(json.stringify(output))
                     json_dump
                     ;;
                 *)
-                    json_init
-                    json_add_object "result"
-                    json_add_boolean "success" 0
-                    json_add_string "message" "未知的管理动作: $action"
-                    json_close_object
-                    json_dump
+                    claw_fail "未知的管理动作: $action"
                     ;;
             esac
         }
@@ -4014,6 +4302,15 @@ print(json.stringify(output))
             json_get_var user "user"
 
             if [ -n "$id" ]; then
+                if ! is_ident "$id" || [ "$(uci -q get clawwrt."$id")" != "vps" ]; then
+                    json_init
+                    json_add_object "result"
+                    json_add_boolean "connected" 0
+                    json_add_string "message" "无效或不存在的 VPS 节点 ID"
+                    json_close_object
+                    json_dump
+                    return
+                fi
                 config_load clawwrt
                 config_get cfg_host "$id" host ""
                 config_get cfg_port "$id" port "22"
@@ -4035,15 +4332,17 @@ print(json.stringify(output))
 
             port="${port:-22}"
             user="${user:-root}"
+            host=$(strip_host_brackets "$host")
             if ! is_host "$host" || ! is_port "$port" || ! is_user "$user"; then
                 json_init
                 json_add_object "result"
                 json_add_boolean "connected" 0
-                json_add_string "message" "非法的 VPS 连接参数"
+                json_add_string "message" "VPS 连接参数 (host/port/user) 格式无效"
                 json_close_object
                 json_dump
                 return
             fi
+
             local key_file="/etc/clawwrt/id_dropbear"
             if [ ! -f "$key_file" ]; then
                 mkdir -p /etc/clawwrt
@@ -4097,8 +4396,8 @@ print(json.stringify(output))
                 fi
             fi
 
-            # Update UCI if ID was specified
-            if [ -n "$id" ] && uci get clawwrt."$id" >/dev/null 2>&1; then
+            # Update UCI if ID was specified and is a valid vps section
+            if [ -n "$id" ] && is_ident "$id" && [ "$(uci -q get clawwrt."$id")" = "vps" ]; then
                 local now_ts=$(date "+%Y-%m-%d %H:%M:%S")
                 uci set clawwrt."$id".last_check="$now_ts"
                 uci set clawwrt."$id".has_sudo="$sudo_ok"
@@ -4147,6 +4446,7 @@ print(json.stringify(output))
 
             vps_port="${vps_port:-22}"
             vps_user="${vps_user:-root}"
+            vps_ip=$(strip_host_brackets "$vps_ip")
 
             if ! is_host "$vps_ip"; then
                 json_init
@@ -4195,7 +4495,7 @@ print(json.stringify(output))
             local ret=1
             # Probe SSH connectivity and check whether user has root privilege or passwordless sudo
             local probe_cmd="echo CHAW_SSH_OK; if [ \$(id -u) -eq 0 ] || sudo -n true 2>/dev/null; then echo CHAW_PRIV_OK; else echo CHAW_NEED_SUDO; fi"
-            out=$(run_with_timeout 10 dbclient -y -o BatchMode=yes -i "$key_file" -p "$vps_port" "${vps_user}@${vps_ip}" "$probe_cmd" 2>&1)
+            out=$(run_with_timeout 10 dbclient -y -o BatchMode=yes -i "$key_file" -p "$vps_port" -l "$vps_user" -- "$vps_ip" "$probe_cmd" 2>&1)
             ret=$?
 
             local connected=0
@@ -4240,24 +4540,24 @@ print(json.stringify(output))
             json_get_var bind_port "bind_port"
             json_get_var token "token"
             json_get_var remote_web_port "remote_web_port"
+            json_get_var expose_web "expose_web"
+            json_get_var tls_enable "tls_enable"
+            json_get_var async_mode "async"
 
-            [ -z "$vps_ip" ] && {
-                json_init
-                json_add_object "result"
-                json_add_boolean "success" 0
-                json_add_string "message" "缺少 VPS IP 地址"
-                json_close_object
-                json_dump
-                return
-            }
+            [ -z "$vps_ip" ] && { claw_fail "缺少 VPS IP 地址"; return; }
+            vps_ip=$(strip_host_brackets "$vps_ip")
 
             vps_port="${vps_port:-22}"
             vps_user="${vps_user:-root}"
             bind_port="${bind_port:-7001}"
             remote_web_port="${remote_web_port:-18000}"
+            [ "$tls_enable" = "0" ] || tls_enable="1"
+            [ "$expose_web" = "1" ] || expose_web="0"
+            [ "$async_mode" = "0" ] || async_mode="1"
 
             if [ -z "$token" ]; then
-                token=$(hexdump -vn 16 -e '16/1 "%02x"' /dev/urandom 2>/dev/null || tr -dc 'a-zA-Z0-9' </dev/urandom | head -c 24)
+                token=$(hexdump -vn 16 -e '16/1 "%02x"' /dev/urandom 2>/dev/null || tr -dc 'a-zA-Z0-9' </dev/urandom 2>/dev/null | head -c 24)
+                [ -z "$token" ] && { claw_fail "未能安全生成随机 Token，请手动指定"; return; }
             fi
 
             is_host "$vps_ip" || { claw_fail "VPS 地址无效"; return; }
@@ -4266,21 +4566,26 @@ print(json.stringify(output))
             is_port "$bind_port" || { claw_fail "bind_port 无效"; return; }
             is_port "$remote_web_port" || { claw_fail "Web 端口无效"; return; }
             is_token "$token" || { claw_fail "token 含非法字符"; return; }
-            local q_token
-            q_token=$(shell_squote "$token")
 
-            local key_file="/etc/clawwrt/id_dropbear"
+            local key_file="${CLAWWRT_SSH_KEY_FILE:-/etc/clawwrt/id_dropbear}"
             if [ ! -f "$key_file" ]; then
-                mkdir -p /etc/clawwrt
+                mkdir -p "$(dirname "$key_file")"
                 dropbearkey -t ed25519 -f "$key_file" >/dev/null 2>&1
             fi
 
-            local remote_cmd="
+            local remote_cmd
+            remote_cmd=$(
+                printf 'VPS_HOST=%s\n' "$(shell_squote "$vps_ip")"
+                printf 'TLS_ENABLE=%s\n' "$(shell_squote "$tls_enable")"
+                printf 'BIND_PORT=%s\n' "$(shell_squote "$bind_port")"
+                printf 'AUTH_TOKEN=%s\n' "$(shell_squote "$token")"
+                printf 'REMOTE_WEB_PORT=%s\n' "$(shell_squote "$remote_web_port")"
+                printf 'EXPOSE_WEB=%s\n' "$(shell_squote "$expose_web")"
+                cat <<'EOF'
 set -e
 
-# Detect privilege level: root or sudo
 SUDO=''
-if [ \"\$(id -u)\" -ne 0 ]; then
+if [ "$(id -u)" -ne 0 ]; then
     if sudo -n true 2>/dev/null; then
         SUDO='sudo '
     else
@@ -4289,8 +4594,8 @@ if [ \"\$(id -u)\" -ne 0 ]; then
     fi
 fi
 
-ARCH=\$(uname -m 2>/dev/null || echo 'x86_64')
-case \"\$ARCH\" in
+ARCH=$(uname -m 2>/dev/null || echo 'x86_64')
+case "$ARCH" in
     x86_64) FRP_ARCH='amd64' ;;
     aarch64|arm64) FRP_ARCH='arm64' ;;
     armv7l|armhf) FRP_ARCH='arm' ;;
@@ -4299,32 +4604,45 @@ case \"\$ARCH\" in
 esac
 
 FRP_VER='0.61.1'
-\$SUDO mkdir -p /etc/frps /opt/frps
+FRPS_ETC_DIR="${FRPS_ETC_DIR:-/etc/frps}"
+FRPS_OPT_DIR="${FRPS_OPT_DIR:-/opt/frps}"
+$SUDO mkdir -p "$FRPS_ETC_DIR" "$FRPS_OPT_DIR"
 
 if ! command -v frps >/dev/null 2>&1 && [ ! -x /usr/local/bin/frps ]; then
-    TAR=\"frp_\${FRP_VER}_linux_\${FRP_ARCH}.tar.gz\"
-    ORIGIN=\"https://github.com/fatedier/frp/releases/download/v\${FRP_VER}/\${TAR}\"
-    DOWNLOADED=0
-    rm -f /tmp/frp.tar.gz
+    TAR="frp_${FRP_VER}_linux_${FRP_ARCH}.tar.gz"
+    ORIGIN="https://github.com/fatedier/frp/releases/download/v${FRP_VER}/${TAR}"
+    SUMS_URL="https://github.com/fatedier/frp/releases/download/v${FRP_VER}/frp_${FRP_VER}_sha256_checksums.txt"
+    EXPECTED_SHA256=''
+    rm -f /tmp/frp.tar.gz /tmp/frp_sha256.txt
 
-    # 1. First priority: try official GitHub directly (fastest & safest for overseas VPS)
-    if curl -fsSL --connect-timeout 6 -m 30 \"\$ORIGIN\" -o /tmp/frp.tar.gz 2>/dev/null || \
-       wget -q --timeout=6 -T 30 -O /tmp/frp.tar.gz \"\$ORIGIN\" 2>/dev/null; then
-        if tar -ztvf /tmp/frp.tar.gz >/dev/null 2>&1; then
+    if curl -fsSL --proto '=https' --connect-timeout 6 -m 15 "$SUMS_URL" -o /tmp/frp_sha256.txt 2>/dev/null || \
+       wget -q --timeout=6 -T 15 -O /tmp/frp_sha256.txt "$SUMS_URL" 2>/dev/null; then
+        EXPECTED_SHA256=$(awk -v f="$TAR" '$2 == f || $2 == ("*" f) { print $1; exit }' /tmp/frp_sha256.txt 2>/dev/null | tr 'A-F' 'a-f')
+    fi
+    rm -f /tmp/frp_sha256.txt
+
+    if ! printf '%s\n' "$EXPECTED_SHA256" | grep -Eq '^[0-9a-f]{64}$'; then
+        echo 'ERR_SHA256_MISSING'
+        exit 1
+    fi
+
+    DOWNLOADED=0
+    if curl -fsSL --proto '=https' --connect-timeout 6 -m 30 "$ORIGIN" -o /tmp/frp.tar.gz 2>/dev/null || \
+       wget -q --timeout=6 -T 30 -O /tmp/frp.tar.gz "$ORIGIN" 2>/dev/null; then
+        if printf '%s  %s\n' "$EXPECTED_SHA256" "/tmp/frp.tar.gz" | sha256sum -c - >/dev/null 2>&1; then
             DOWNLOADED=1
         else
             rm -f /tmp/frp.tar.gz
         fi
     fi
 
-    # 2. Fallback: only if direct GitHub failed (e.g. domestic VPS in mainland China), try acceleration mirrors
-    if [ \"\$DOWNLOADED\" -ne 1 ]; then
-        for MIRROR in \"https://ghfast.top\" \"https://gh-proxy.com\" \"https://mirror.ghproxy.com\"; do
+    if [ "$DOWNLOADED" -ne 1 ]; then
+        for MIRROR in "https://ghfast.top" "https://gh-proxy.com" "https://mirror.ghproxy.com"; do
             rm -f /tmp/frp.tar.gz
-            URL=\"\${MIRROR}/\${ORIGIN}\"
-            if curl -fsSL --connect-timeout 5 -m 25 \"\$URL\" -o /tmp/frp.tar.gz 2>/dev/null || \
-               wget -q --timeout=5 -T 25 -O /tmp/frp.tar.gz \"\$URL\" 2>/dev/null; then
-                if tar -ztvf /tmp/frp.tar.gz >/dev/null 2>&1; then
+            URL="${MIRROR}/${ORIGIN}"
+            if curl -fsSL --proto '=https' --connect-timeout 5 -m 25 "$URL" -o /tmp/frp.tar.gz 2>/dev/null || \
+               wget -q --timeout=5 -T 25 -O /tmp/frp.tar.gz "$URL" 2>/dev/null; then
+                if printf '%s  %s\n' "$EXPECTED_SHA256" "/tmp/frp.tar.gz" | sha256sum -c - >/dev/null 2>&1; then
                     DOWNLOADED=1
                     break
                 else
@@ -4333,35 +4651,123 @@ if ! command -v frps >/dev/null 2>&1 && [ ! -x /usr/local/bin/frps ]; then
             fi
         done
     fi
-    if [ \"\$DOWNLOADED\" -ne 1 ]; then
+    if [ "$DOWNLOADED" -ne 1 ]; then
+        rm -f /tmp/frp.tar.gz
         echo 'ERR_DOWNLOAD_FAILED'
         exit 1
     fi
+    if ! tar -ztvf /tmp/frp.tar.gz >/dev/null 2>&1; then
+        rm -f /tmp/frp.tar.gz
+        echo 'ERR_ARCHIVE_CORRUPT'
+        exit 1
+    fi
     tar -zxvf /tmp/frp.tar.gz -C /tmp/ >/dev/null 2>&1
-    \$SUDO cp /tmp/frp_\${FRP_VER}_linux_\${FRP_ARCH}/frps /usr/local/bin/frps
-    \$SUDO chmod +x /usr/local/bin/frps
+    $SUDO cp "/tmp/frp_${FRP_VER}_linux_${FRP_ARCH}/frps" /usr/local/bin/frps
+    $SUDO chmod +x /usr/local/bin/frps
     rm -rf /tmp/frp*
 fi
 
-[ -f /usr/local/bin/frps ] && [ ! -f /usr/bin/frps ] && \$SUDO ln -sf /usr/local/bin/frps /usr/bin/frps
+[ -f /usr/local/bin/frps ] && [ ! -f /usr/bin/frps ] && $SUDO ln -sf /usr/local/bin/frps /usr/bin/frps || true
 
-\$SUDO tee /etc/frps/frps.toml >/dev/null << TOML
-bindPort = ${bind_port}
-auth.token = ${q_token}
+EFFECTIVE_TLS='0'
+TLS_FALLBACK_REASON=''
+if [ "$TLS_ENABLE" = "1" ]; then
+    if command -v openssl >/dev/null 2>&1; then
+        CLEAN_HOST="${VPS_HOST#\[}"
+        CLEAN_HOST="${CLEAN_HOST%\]}"
+        if printf '%s\n' "$CLEAN_HOST" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'; then
+            SAN_ENTRY="IP:${CLEAN_HOST}"
+        else
+            case "$CLEAN_HOST" in
+                *:*) SAN_ENTRY="IP:${CLEAN_HOST}" ;;
+                *) SAN_ENTRY="DNS:${CLEAN_HOST}" ;;
+            esac
+        fi
+        CN_VAL=$(printf '%.63s' "$CLEAN_HOST")
+
+        TLS_TMP=$(umask 077 && mktemp -d /tmp/frps_tls.XXXXXX)
+        if ! $SUDO test -s "${FRPS_ETC_DIR}/ca.key" || ! $SUDO test -s "${FRPS_ETC_DIR}/ca.crt"; then
+            cat > "${TLS_TMP}/ca.cnf" <<CAEOF
+[req]
+distinguished_name = dn
+prompt = no
+[dn]
+CN = ChaWRT-FRPS-CA
+[v3_ca]
+basicConstraints = critical,CA:TRUE
+keyUsage = critical,keyCertSign,cRLSign
+subjectKeyIdentifier = hash
+CAEOF
+            $SUDO sh -c 'umask 077 && openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -sha256 -keyout "$1/ca.key" -out "$1/ca.crt" -config "$2/ca.cnf" -extensions v3_ca && chmod 600 "$1/ca.key" && chmod 644 "$1/ca.crt"' _ "$FRPS_ETC_DIR" "$TLS_TMP" >/dev/null 2>&1 || true
+        fi
+
+        NEED_SRV_CERT=1
+        if $SUDO test -s "${FRPS_ETC_DIR}/ca.crt" && $SUDO test -s "${FRPS_ETC_DIR}/server.crt" && $SUDO test -s "${FRPS_ETC_DIR}/server.key"; then
+            CUR_SAN=$($SUDO cat "${FRPS_ETC_DIR}/server.san" 2>/dev/null || true)
+            if [ "$CUR_SAN" = "$SAN_ENTRY" ] && \
+               $SUDO openssl x509 -in "${FRPS_ETC_DIR}/server.crt" -noout -checkend 2592000 >/dev/null 2>&1 && \
+               $SUDO openssl verify -CAfile "${FRPS_ETC_DIR}/ca.crt" "${FRPS_ETC_DIR}/server.crt" >/dev/null 2>&1; then
+                NEED_SRV_CERT=0
+            fi
+        fi
+
+        if [ "$NEED_SRV_CERT" -eq 1 ] && $SUDO test -s "${FRPS_ETC_DIR}/ca.crt" && $SUDO test -s "${FRPS_ETC_DIR}/ca.key"; then
+            cat > "${TLS_TMP}/srv.cnf" <<SRVEOF
+[req]
+distinguished_name = dn
+prompt = no
+[dn]
+CN = ${CN_VAL}
+SRVEOF
+            cat > "${TLS_TMP}/ext.cnf" <<EXTEOF
+[v3_req]
+basicConstraints = CA:FALSE
+keyUsage = critical,digitalSignature,keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = ${SAN_ENTRY}
+EXTEOF
+            if $SUDO sh -c 'umask 077 && openssl req -newkey rsa:2048 -nodes -keyout "$1/server.key" -out "$2/srv.csr" -config "$2/srv.cnf" && openssl x509 -req -in "$2/srv.csr" -CA "$1/ca.crt" -CAkey "$1/ca.key" -CAserial "$2/ca.srl" -CAcreateserial -out "$1/server.crt" -days 3650 -sha256 -extfile "$2/ext.cnf" -extensions v3_req && chmod 600 "$1/server.key" && chmod 644 "$1/server.crt"' _ "$FRPS_ETC_DIR" "$TLS_TMP" >/dev/null 2>&1; then
+                printf '%s\n' "$SAN_ENTRY" | $SUDO tee "${FRPS_ETC_DIR}/server.san" >/dev/null
+            fi
+        fi
+        $SUDO rm -rf "$TLS_TMP"
+
+        if $SUDO test -s "${FRPS_ETC_DIR}/ca.crt" && $SUDO test -s "${FRPS_ETC_DIR}/server.crt" && $SUDO test -s "${FRPS_ETC_DIR}/server.key"; then
+            EFFECTIVE_TLS='1'
+        else
+            EFFECTIVE_TLS='0'
+            TLS_FALLBACK_REASON='CERT_GEN_FAILED'
+        fi
+    else
+        EFFECTIVE_TLS='0'
+        TLS_FALLBACK_REASON='NO_OPENSSL'
+    fi
+fi
+
+{
+    printf 'bindPort = %s\n' "${BIND_PORT}"
+    printf 'auth.token = "%s"\n' "${AUTH_TOKEN}"
+    if [ "$EFFECTIVE_TLS" = "1" ]; then
+        printf 'transport.tls.certFile = "%s/server.crt"\n' "${FRPS_ETC_DIR}"
+        printf 'transport.tls.keyFile = "%s/server.key"\n' "${FRPS_ETC_DIR}"
+    fi
+    cat <<ALLOWEOF
 allowPorts = [
     { start = 10000, end = 30000 }
 ]
-TOML
+ALLOWEOF
+} | $SUDO tee "${FRPS_ETC_DIR}/frps.toml" >/dev/null
 
-if [ -d /etc/systemd/system ]; then
-    \$SUDO tee /etc/systemd/system/frps.service >/dev/null << SERVICE
+FRPS_BIN=$(command -v frps 2>/dev/null || echo '/usr/local/bin/frps')
+if [ -z "$FRPS_SKIP_SYSTEMD" ] && [ -d /etc/systemd/system ]; then
+    $SUDO tee /etc/systemd/system/frps.service >/dev/null << SERVICE
 [Unit]
 Description=FRP Server Service
 After=network.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/frps -c /etc/frps/frps.toml
+ExecStart=${FRPS_BIN} -c ${FRPS_ETC_DIR}/frps.toml
 Restart=on-failure
 RestartSec=5s
 
@@ -4369,97 +4775,212 @@ RestartSec=5s
 WantedBy=multi-user.target
 SERVICE
 
-    \$SUDO pkill -9 -x frps 2>/dev/null || true
-    \$SUDO systemctl daemon-reload >/dev/null 2>&1 || true
-    \$SUDO systemctl enable frps >/dev/null 2>&1 || true
-    \$SUDO systemctl restart frps >/dev/null 2>&1 || true
+    $SUDO pkill -9 -x frps 2>/dev/null || true
+    $SUDO systemctl daemon-reload >/dev/null 2>&1 || true
+    $SUDO systemctl enable frps >/dev/null 2>&1 || true
+    $SUDO systemctl restart frps >/dev/null 2>&1 || true
 else
-    \$SUDO pkill -9 -x frps 2>/dev/null || true
-    nohup \$SUDO /usr/local/bin/frps -c /etc/frps/frps.toml >/var/log/frps.log 2>&1 &
+    $SUDO pkill -9 -x frps 2>/dev/null || true
+    nohup $SUDO "$FRPS_BIN" -c "${FRPS_ETC_DIR}/frps.toml" >"${FRPS_LOG_FILE:-/var/log/frps.log}" 2>&1 &
 fi
 
-if command -v ufw >/dev/null 2>&1 && \$SUDO ufw status 2>/dev/null | grep -q 'active'; then
-    \$SUDO ufw allow ${bind_port}/tcp >/dev/null 2>&1 || true
-    \$SUDO ufw allow ${remote_web_port}/tcp >/dev/null 2>&1 || true
-elif command -v firewall-cmd >/dev/null 2>&1 && systemctl is-active --quiet firewalld 2>/dev/null; then
-    \$SUDO firewall-cmd --add-port=${bind_port}/tcp --permanent >/dev/null 2>&1 || true
-    \$SUDO firewall-cmd --add-port=${remote_web_port}/tcp --permanent >/dev/null 2>&1 || true
-    \$SUDO firewall-cmd --reload >/dev/null 2>&1 || true
-elif command -v iptables >/dev/null 2>&1; then
-    \$SUDO iptables -I INPUT -p tcp --dport ${bind_port} -j ACCEPT 2>/dev/null || true
-    \$SUDO iptables -I INPUT -p tcp --dport ${remote_web_port} -j ACCEPT 2>/dev/null || true
+if [ -z "$FRPS_SKIP_FIREWALL" ]; then
+    if command -v ufw >/dev/null 2>&1 && $SUDO ufw status 2>/dev/null | grep -q 'active'; then
+        $SUDO ufw allow "${BIND_PORT}/tcp" >/dev/null 2>&1 || true
+        [ "$EXPOSE_WEB" = "1" ] && $SUDO ufw allow "${REMOTE_WEB_PORT}/tcp" >/dev/null 2>&1 || true
+    elif command -v firewall-cmd >/dev/null 2>&1 && systemctl is-active --quiet firewalld 2>/dev/null; then
+        $SUDO firewall-cmd --add-port="${BIND_PORT}/tcp" --permanent >/dev/null 2>&1 || true
+        [ "$EXPOSE_WEB" = "1" ] && $SUDO firewall-cmd --add-port="${REMOTE_WEB_PORT}/tcp" --permanent >/dev/null 2>&1 || true
+        $SUDO firewall-cmd --reload >/dev/null 2>&1 || true
+    elif command -v iptables >/dev/null 2>&1; then
+        $SUDO iptables -I INPUT -p tcp --dport "${BIND_PORT}" -j ACCEPT 2>/dev/null || true
+        [ "$EXPOSE_WEB" = "1" ] && $SUDO iptables -I INPUT -p tcp --dport "${REMOTE_WEB_PORT}" -j ACCEPT 2>/dev/null || true
+    fi
 fi
 
 sleep 1
 if pgrep -x frps >/dev/null 2>&1; then
+    echo "FRPS_TLS_ACTIVE:${EFFECTIVE_TLS}"
+    [ -n "$TLS_FALLBACK_REASON" ] && echo "FRPS_TLS_FALLBACK:${TLS_FALLBACK_REASON}"
+    if [ "$EFFECTIVE_TLS" = "1" ]; then
+        echo 'FRPS_CA_CRT_BEGIN'
+        $SUDO cat "${FRPS_ETC_DIR}/ca.crt"
+        echo 'FRPS_CA_CRT_END'
+    fi
     echo 'FRPS_DEPLOY_SUCCESS'
 else
     echo 'FRPS_START_FAILED'
     exit 1
 fi
-"
+EOF
+            )
 
-            local out=""
-            local ret=1
-            out=$(run_with_timeout 150 dbclient -y -o BatchMode=yes -i "$key_file" -p "$vps_port" "${vps_user}@${vps_ip}" "$remote_cmd" 2>&1)
-            ret=$?
+            _run_frps_deploy_worker() {
+                local job_file="$1"
+                local out=""
+                local ret=1
+                out=$(run_with_timeout 150 dbclient -y -o BatchMode=yes -i "$key_file" -p "$vps_port" -l "$vps_user" -- "$vps_ip" "$remote_cmd" 2>&1)
+                ret=$?
 
-            local success=0
-            local msg=""
-            local web_url="http://${vps_ip}:${remote_web_port}"
-
-            if [ $ret -eq 0 ] && echo "$out" | grep -q "FRPS_DEPLOY_SUCCESS"; then
-                uci -q set xfrpc.common.enabled='1'
-                uci -q set xfrpc.common.server_addr="$vps_ip"
-                uci -q set xfrpc.common.server_port="$bind_port"
-                uci -q set xfrpc.common.token="$token"
-                uci -q set xfrpc.common.auth_method='token'
-                uci -q set xfrpc.common.protocol='tcp'
-                uci -q set xfrpc.common.tcp_mux='1'
-                uci -q set xfrpc.common.tls_enable='0'
-
-                if ! uci -q get xfrpc.aw_web_tcp >/dev/null; then
-                    uci -q set xfrpc.aw_web_tcp='tcp'
+                local success=0
+                local msg=""
+                local web_url=""
+                local clean_out
+                clean_out=$(printf '%s\n' "$out" | tr -d '\r')
+                if [ "$expose_web" = "1" ]; then
+                    case "$vps_ip" in
+                        \[*\]) web_url="http://${vps_ip}:${remote_web_port}" ;;
+                        *:*)   web_url="http://[${vps_ip}]:${remote_web_port}" ;;
+                        *)     web_url="http://${vps_ip}:${remote_web_port}" ;;
+                    esac
                 fi
-                uci -q set xfrpc.aw_web_tcp.enabled='1'
-                uci -q set xfrpc.aw_web_tcp.local_ip='127.0.0.1'
-                uci -q set xfrpc.aw_web_tcp.local_port='80'
-                uci -q set xfrpc.aw_web_tcp.remote_port="$remote_web_port"
 
-                uci commit xfrpc
-                /etc/init.d/xfrpc restart >/dev/null 2>&1
+                if [ $ret -eq 0 ] && printf '%s\n' "$clean_out" | grep -q "FRPS_DEPLOY_SUCCESS"; then
+                    local xfrpc_cert_dir="${CLAWWRT_XFRPC_CERT_DIR:-/etc/xfrpc}"
+                    local ca_saved_ok=1
+                    local tls_fallback=0
 
-                success=1
-                msg="VPS 服务端 frps 部署成功，路由器客户端已自动拉通！"
-            else
-                success=0
-                if echo "$out" | grep -q "ERR_SUDO_PASSWORD_REQUIRED"; then
-                    msg="VPS 当前登录用户 (${vps_user}) 执行 sudo 需要密码，无法免交互部署服务。请在 VPS 终端执行免密提权: echo '\$USER ALL=(ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/\$USER 或改用 root 用户。"
-                elif echo "$out" | grep -q "ERR_DOWNLOAD_FAILED"; then
-                    msg="远程 VPS 下载 frps 安装包失败或超时。提示：若 VPS 处于极端无外网隔离环境，可在 VPS 手动下载 frps 放入 /usr/local/bin/frps，系统将自动检测并跳过下载直接部署。"
-                elif echo "$out" | grep -q "ERR_UNSUPPORTED_ARCH"; then
-                    msg="VPS 体系架构不受支持。"
-                elif echo "$out" | grep -qi "permission denied\|auth.*fail\|no auth methods"; then
-                    msg="SSH 免密登录失败（用户: ${vps_user}）：公钥尚未在该用户的 ~/.ssh/authorized_keys 中生效。"
-                elif echo "$out" | grep -q "FRPS_START_FAILED"; then
-                    msg="frps 服务在 VPS 上启动失败，可能是端口 ${bind_port} 已被占用。"
+                    if printf '%s\n' "$clean_out" | grep -q "FRPS_TLS_ACTIVE:1"; then
+                        tls_enable="1"
+                        local ca_pem=""
+                        ca_pem=$(printf '%s\n' "$clean_out" | awk '/^FRPS_CA_CRT_BEGIN$/{flag=1;next} /^FRPS_CA_CRT_END$/{flag=0;exit} flag{print}')
+                        local ca_len
+                        ca_len=$(printf '%s' "$ca_pem" | wc -c | tr -dc '0-9')
+                        if [ -n "$ca_pem" ] && [ "${ca_len:-0}" -le 16384 ] && \
+                           printf '%s\n' "$ca_pem" | grep -Fq -- "-----BEGIN CERTIFICATE-----" && \
+                           printf '%s\n' "$ca_pem" | grep -Fq -- "-----END CERTIFICATE-----" && \
+                           ! printf '%s\n' "$ca_pem" | grep -Eq '[^A-Za-z0-9+/=[:space:]-]'; then
+                            mkdir -p "$xfrpc_cert_dir" && chmod 0755 "$xfrpc_cert_dir"
+                            if printf '%s\n' "$ca_pem" > "${xfrpc_cert_dir}/frps_ca.crt.tmp.$$" && \
+                               chmod 0644 "${xfrpc_cert_dir}/frps_ca.crt.tmp.$$" && \
+                               mv -f "${xfrpc_cert_dir}/frps_ca.crt.tmp.$$" "${xfrpc_cert_dir}/frps_ca.crt"; then
+                                ca_saved_ok=1
+                            else
+                                rm -f "${xfrpc_cert_dir}/frps_ca.crt.tmp.$$"
+                                ca_saved_ok=0
+                            fi
+                        else
+                            ca_saved_ok=0
+                        fi
+                    else
+                        [ "$tls_enable" = "1" ] && tls_fallback=1
+                        tls_enable="0"
+                    fi
+
+                    if [ "$ca_saved_ok" -eq 0 ]; then
+                        success=0
+                        msg="VPS 端 frps 已启动，但未能提取或写入有效的 TLS CA 证书，请检查路由器存储空间或重试部署。"
+                    else
+                        uci -q get xfrpc.common >/dev/null || uci -q set xfrpc.common='xfrpc'
+                        uci -q set xfrpc.common.enabled='1'
+                        uci -q set xfrpc.common.server_addr="$vps_ip"
+                        uci -q set xfrpc.common.server_port="$bind_port"
+                        uci -q set xfrpc.common.token="$token"
+                        uci -q set xfrpc.common.auth_method='token'
+                        uci -q set xfrpc.common.protocol='tcp'
+                        uci -q set xfrpc.common.tcp_mux='1'
+                        uci -q set xfrpc.common.tls_enable="$tls_enable"
+                        if [ "$tls_enable" = "1" ]; then
+                            uci -q set xfrpc.common.tls_trusted_ca_file="${xfrpc_cert_dir}/frps_ca.crt"
+                        else
+                            uci -q delete xfrpc.common.tls_trusted_ca_file 2>/dev/null || true
+                        fi
+
+                        if [ "$expose_web" = "1" ]; then
+                            if ! uci -q get xfrpc.aw_web_tcp >/dev/null; then
+                                uci -q set xfrpc.aw_web_tcp='tcp'
+                            fi
+                            uci -q set xfrpc.aw_web_tcp.enabled='1'
+                            uci -q set xfrpc.aw_web_tcp.local_ip='127.0.0.1'
+                            uci -q set xfrpc.aw_web_tcp.local_port='80'
+                            uci -q set xfrpc.aw_web_tcp.remote_port="$remote_web_port"
+                        fi
+
+                        uci commit xfrpc
+                        [ -z "$CLAWWRT_SKIP_SERVICE_RESTART" ] && [ -x /etc/init.d/xfrpc ] && /etc/init.d/xfrpc restart >/dev/null 2>&1 || true
+
+                        success=1
+                        if [ "$tls_enable" = "1" ]; then
+                            if [ "$expose_web" = "1" ]; then
+                                msg="VPS 服务端 frps 部署成功（已签发 SAN 证书并启用双向可信 TLS 传输加密），路由器客户端已自动拉通！"
+                            else
+                                msg="VPS 服务端 frps 部署成功，路由器 xfrpc 已自动信任 VPS 证书并启用 TLS 加密连接！出于安全策略默认未公网暴露 80 管理后台，可按需手动添加穿透规则。"
+                            fi
+                        elif [ "$tls_fallback" -eq 1 ]; then
+                            msg="VPS 服务端 frps 部署成功！因远程 VPS 未安装 openssl，已自动回退为非 TLS 模式（tls_enable=0）以确保链路正常连通。"
+                        else
+                            msg="VPS 服务端 frps 部署成功（TLS 已按配置关闭），路由器客户端已自动拉通！"
+                        fi
+                    fi
                 else
-                    msg="远程部署失败: $(echo "$out" | tail -n 2 | tr '\n' ' ')"
+                    success=0
+                    if echo "$out" | grep -q "ERR_SUDO_PASSWORD_REQUIRED"; then
+                        msg="VPS 当前登录用户 (${vps_user}) 执行 sudo 需要密码，无法免交互部署服务。请在 VPS 终端执行免密提权: echo '\$USER ALL=(ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/\$USER 或改用 root 用户。"
+                    elif echo "$out" | grep -q "ERR_SHA256_MISSING"; then
+                        msg="无法从官方 GitHub 获取 frps SHA-256 校验清单，已拒绝从未验证镜像安装二进制文件。"
+                    elif echo "$out" | grep -q "ERR_DOWNLOAD_FAILED\|ERR_ARCHIVE_CORRUPT"; then
+                        msg="远程 VPS 下载或校验 frps 安装包失败（SHA-256 校验未通过或网络超时）。"
+                    elif echo "$out" | grep -q "ERR_UNSUPPORTED_ARCH"; then
+                        msg="VPS 体系架构不受支持。"
+                    elif echo "$out" | grep -qi "permission denied\|auth.*fail\|no auth methods"; then
+                        msg="SSH 免密登录失败（用户: ${vps_user}）：公钥尚未在该用户的 ~/.ssh/authorized_keys 中生效。"
+                    elif echo "$out" | grep -q "FRPS_START_FAILED"; then
+                        msg="frps 服务在 VPS 上启动失败，可能是端口 ${bind_port} 已被占用。"
+                    else
+                        msg="远程部署失败: $(echo "$out" | tail -n 2 | tr '\n' ' ')"
+                    fi
                 fi
+
+                json_init
+                json_add_object "result"
+                json_add_boolean "success" "$success"
+                json_add_boolean "done" 1
+                json_add_boolean "pending" 0
+                json_add_string "status" "$([ $success -eq 1 ] && echo "done" || echo "failed")"
+                json_add_string "vps_ip" "$vps_ip"
+                json_add_string "vps_user" "$vps_user"
+                json_add_string "server_port" "$bind_port"
+                json_add_string "remote_web_port" "$remote_web_port"
+                json_add_string "tls_enable" "$tls_enable"
+                json_add_string "web_url" "$web_url"
+                json_add_string "message" "$msg"
+                json_close_object
+                if [ -n "$job_file" ]; then
+                    ( umask 077 && json_dump > "${job_file}.tmp" ) && mv "${job_file}.tmp" "$job_file"
+                else
+                    json_dump
+                fi
+            }
+
+            if [ "$async_mode" = "0" ]; then
+                _run_frps_deploy_worker ""
+                return
             fi
 
+            local old_umask=$(umask)
+            umask 077
+            local job_id="vps_frps_$$_$(hexdump -vn 4 -e '4/1 "%02x"' /dev/urandom 2>/dev/null || date +%s)"
+            local job_file="/tmp/clawwrt_job_${job_id}.json"
             json_init
             json_add_object "result"
-            json_add_boolean "success" "$success"
+            json_add_boolean "success" 1
+            json_add_boolean "done" 0
+            json_add_boolean "pending" 1
+            json_add_string "status" "running"
+            json_add_string "job_id" "$job_id"
             json_add_string "vps_ip" "$vps_ip"
             json_add_string "vps_user" "$vps_user"
             json_add_string "server_port" "$bind_port"
-            json_add_string "remote_web_port" "$remote_web_port"
-            json_add_string "token" "$token"
-            json_add_string "web_url" "$web_url"
-            json_add_string "message" "$msg"
+            json_add_string "message" "已启动后台异步部署任务，正在连接 VPS 安装并配置 frps..."
             json_close_object
-            json_dump
+            json_dump > "$job_file"
+            umask "$old_umask"
+
+            (
+                _run_frps_deploy_worker "$job_file"
+            ) </dev/null >/dev/null 2>&1 &
+
+            cat "$job_file"
         }
 
         deploy_vps_xkcptun() {
@@ -4472,22 +4993,17 @@ fi
             json_get_var key "key"
             json_get_var mode "mode"
             json_get_var fec "fec"
+            json_get_var async_mode "async"
 
-            [ -z "$vps_ip" ] && {
-                json_init
-                json_add_object "result"
-                json_add_boolean "success" 0
-                json_add_string "message" "缺少 VPS IP 地址"
-                json_close_object
-                json_dump
-                return
-            }
+            [ -z "$vps_ip" ] && { claw_fail "缺少 VPS IP 地址"; return; }
+            vps_ip=$(strip_host_brackets "$vps_ip")
 
             vps_port="${vps_port:-22}"
             vps_user="${vps_user:-root}"
             listen_port="${listen_port:-9089}"
             mode="${mode:-fast3}"
             fec="${fec:-1}"
+            [ "$async_mode" = "0" ] || async_mode="1"
 
             if [ -z "$key" ]; then
                 key=$(hexdump -vn 16 -e '16/1 "%02x"' /dev/urandom 2>/dev/null || tr -dc 'a-f0-9' </dev/urandom 2>/dev/null | head -c 32)
@@ -4501,22 +5017,25 @@ fi
             is_token "$key" || { claw_fail "key 含非法字符"; return; }
             is_ident "$mode" || { claw_fail "mode 无效"; return; }
             echo "$fec" | grep -Eq '^[0-9]{1,3}$' || { claw_fail "fec 无效"; return; }
-            local q_key q_mode
-            q_key=$(shell_squote "$key")
-            q_mode=$(shell_squote "$mode")
 
-            local key_file="/etc/clawwrt/id_dropbear"
+            local key_file="${CLAWWRT_SSH_KEY_FILE:-/etc/clawwrt/id_dropbear}"
             if [ ! -f "$key_file" ]; then
-                mkdir -p /etc/clawwrt
+                mkdir -p "$(dirname "$key_file")"
                 dropbearkey -t ed25519 -f "$key_file" >/dev/null 2>&1
             fi
 
-            local remote_cmd="
+            local remote_cmd
+            remote_cmd=$(
+                printf 'LISTEN_PORT=%s\n' "$(shell_squote "$listen_port")"
+                printf 'XKCP_KEY=%s\n' "$(shell_squote "$key")"
+                printf 'XKCP_MODE=%s\n' "$(shell_squote "$mode")"
+                printf 'XKCP_FEC=%s\n' "$(shell_squote "$fec")"
+                cat <<'EOF'
 set -e
 export DEBIAN_FRONTEND=noninteractive
 
 SUDO=''
-if [ \"\$(id -u)\" -ne 0 ]; then
+if [ "$(id -u)" -ne 0 ]; then
     if sudo -n true 2>/dev/null; then
         SUDO='sudo '
     else
@@ -4528,9 +5047,9 @@ fi
 OS_ID=''
 if [ -f /etc/os-release ]; then
     . /etc/os-release
-    OS_ID=\"\$ID \$ID_LIKE\"
+    OS_ID="$ID $ID_LIKE"
 fi
-case \"\$OS_ID\" in
+case "$OS_ID" in
     *ubuntu*|*debian*) ;;
     *)
         if ! command -v dpkg >/dev/null 2>&1 || ! command -v apt-get >/dev/null 2>&1; then
@@ -4540,242 +5059,356 @@ case \"\$OS_ID\" in
         ;;
 esac
 
-ARCH=\$(dpkg --print-architecture 2>/dev/null || uname -m)
-case \"\$ARCH\" in
-    amd64|x86_64) PKG_ARCH='amd64' ;;
-    arm64|aarch64) PKG_ARCH='arm64' ;;
-    *) PKG_ARCH='amd64' ;;
+ARCH="${XKCP_ARCH_OVERRIDE:-$(dpkg --print-architecture 2>/dev/null || uname -m)}"
+EXPECTED_SHA256=''
+case "$ARCH" in
+    amd64|x86_64)
+        PKG_ARCH='amd64'
+        EXPECTED_SHA256='0ca10202dc468e76ccba5ce819fb728ae38bd31867ed111ee6075a5b27984992'
+        ;;
+    arm64|aarch64)
+        PKG_ARCH='arm64'
+        EXPECTED_SHA256=''
+        ;;
+    *)
+        echo 'ERR_UNSUPPORTED_ARCH'
+        exit 1
+        ;;
 esac
 
 XKCP_VER='1.10.566'
-DEB_NAME=\"xkcptun-server_\${XKCP_VER}_\${PKG_ARCH}.deb\"
-ORIGIN=\"https://github.com/liudf0716/xkcptun/releases/download/\${XKCP_VER}/\${DEB_NAME}\"
+DEB_NAME="xkcptun-server_${XKCP_VER}_${PKG_ARCH}.deb"
+ORIGIN="https://github.com/liudf0716/xkcptun/releases/download/${XKCP_VER}/${DEB_NAME}"
+XKCP_ETC_DIR="${XKCP_ETC_DIR:-/etc/xkcptun}"
 
-DOWNLOADED=0
-rm -f /tmp/xkcptun-server.deb
-
-# 1. First priority: try official GitHub directly (fastest & safest for overseas VPS)
-if curl -fsSL --connect-timeout 6 -m 30 \"\$ORIGIN\" -o /tmp/xkcptun-server.deb 2>/dev/null || \
-   wget -q --timeout=6 -T 30 -O /tmp/xkcptun-server.deb \"\$ORIGIN\" 2>/dev/null; then
-    if [ -s /tmp/xkcptun-server.deb ]; then
-        DOWNLOADED=1
-    else
-        rm -f /tmp/xkcptun-server.deb
+XKCP_BIN="${XKCP_BIN_OVERRIDE:-}"
+if [ -z "$XKCP_BIN" ]; then
+    if [ -x /usr/local/bin/xkcp_server ]; then
+        XKCP_BIN='/usr/local/bin/xkcp_server'
+    elif [ -x /usr/bin/xkcp_server ]; then
+        XKCP_BIN='/usr/bin/xkcp_server'
+    elif command -v xkcp_server >/dev/null 2>&1; then
+        XKCP_BIN=$(command -v xkcp_server)
     fi
 fi
 
-# 2. Fallback: only if direct GitHub failed, try acceleration mirrors
-if [ \"\$DOWNLOADED\" -ne 1 ]; then
-    for MIRROR in \"https://ghfast.top\" \"https://gh-proxy.com\" \"https://mirror.ghproxy.com\"; do
-        rm -f /tmp/xkcptun-server.deb
-        URL=\"\${MIRROR}/\${ORIGIN}\"
-        if curl -fsSL --connect-timeout 5 -m 25 \"\$URL\" -o /tmp/xkcptun-server.deb 2>/dev/null || \
-           wget -q --timeout=5 -T 25 -O /tmp/xkcptun-server.deb \"\$URL\" 2>/dev/null; then
-            if [ -s /tmp/xkcptun-server.deb ]; then
-                DOWNLOADED=1
-                break
-            else
-                rm -f /tmp/xkcptun-server.deb
-            fi
-        fi
-    done
-fi
+if [ -z "$XKCP_BIN" ] || [ ! -x "$XKCP_BIN" ]; then
+    if [ "$PKG_ARCH" = "arm64" ] && [ -z "$EXPECTED_SHA256" ]; then
+        echo 'ERR_ARM64_DEB_UNAVAILABLE'
+        exit 1
+    fi
+    if [ -z "$EXPECTED_SHA256" ]; then
+        echo 'ERR_SHA256_MISSING'
+        exit 1
+    fi
+    DOWNLOADED=0
+    rm -f /tmp/xkcptun-server.deb
 
-if [ \"\$DOWNLOADED\" -ne 1 ]; then
-    if [ ! -x /usr/local/bin/xkcp_server ] && [ ! -x /usr/bin/xkcp_server ]; then
+    if curl -fsSL --proto '=https' --connect-timeout 6 -m 30 "$ORIGIN" -o /tmp/xkcptun-server.deb 2>/dev/null || \
+       wget -q --timeout=6 -T 30 -O /tmp/xkcptun-server.deb "$ORIGIN" 2>/dev/null; then
+        if [ -s /tmp/xkcptun-server.deb ] && printf '%s  %s\n' "$EXPECTED_SHA256" "/tmp/xkcptun-server.deb" | sha256sum -c - >/dev/null 2>&1; then
+            DOWNLOADED=1
+        else
+            rm -f /tmp/xkcptun-server.deb
+        fi
+    fi
+
+    if [ "$DOWNLOADED" -ne 1 ]; then
+        for MIRROR in "https://ghfast.top" "https://gh-proxy.com" "https://mirror.ghproxy.com"; do
+            rm -f /tmp/xkcptun-server.deb
+            URL="${MIRROR}/${ORIGIN}"
+            if curl -fsSL --proto '=https' --connect-timeout 5 -m 25 "$URL" -o /tmp/xkcptun-server.deb 2>/dev/null || \
+               wget -q --timeout=5 -T 25 -O /tmp/xkcptun-server.deb "$URL" 2>/dev/null; then
+                if [ -s /tmp/xkcptun-server.deb ] && printf '%s  %s\n' "$EXPECTED_SHA256" "/tmp/xkcptun-server.deb" | sha256sum -c - >/dev/null 2>&1; then
+                    DOWNLOADED=1
+                    break
+                else
+                    rm -f /tmp/xkcptun-server.deb
+                fi
+            fi
+        done
+    fi
+
+    if [ "$DOWNLOADED" -ne 1 ]; then
         echo 'ERR_DOWNLOAD_FAILED'
         exit 1
     fi
-fi
 
-if [ -f /tmp/xkcptun-server.deb ]; then
-    if ! \$SUDO dpkg -i /tmp/xkcptun-server.deb >/dev/null 2>&1; then
-        \$SUDO apt-get update -qq >/dev/null 2>&1 || true
-        \$SUDO apt-get install -y -f -qq >/dev/null 2>&1 || true
-        \$SUDO dpkg -i /tmp/xkcptun-server.deb >/dev/null 2>&1 || true
+    if ! $SUDO dpkg -i /tmp/xkcptun-server.deb >/dev/null 2>&1; then
+        $SUDO apt-get update -qq >/dev/null 2>&1 || true
+        $SUDO apt-get install -y -f -qq >/dev/null 2>&1 || true
+        $SUDO dpkg -i /tmp/xkcptun-server.deb >/dev/null 2>&1 || true
     fi
     rm -f /tmp/xkcptun-server.deb
+    if [ -x /usr/local/bin/xkcp_server ]; then
+        XKCP_BIN='/usr/local/bin/xkcp_server'
+    elif [ -x /usr/bin/xkcp_server ]; then
+        XKCP_BIN='/usr/bin/xkcp_server'
+    else
+        XKCP_BIN=$(command -v xkcp_server 2>/dev/null || echo '/usr/local/bin/xkcp_server')
+    fi
 fi
 
-\$SUDO mkdir -p /etc/xkcptun
-\$SUDO tee /etc/xkcptun/server.toml >/dev/null << TOML
+$SUDO mkdir -p "$XKCP_ETC_DIR"
+$SUDO tee "${XKCP_ETC_DIR}/server.toml" >/dev/null << TOML
 [global]
 syslog = true
-mon_port = 9087
-local_port = ${listen_port}
-key = ${q_key}
-mode = ${q_mode}
-fec = ${fec}
+mon_port = ${XKCP_MON_PORT:-9087}
+local_port = ${LISTEN_PORT}
+key = "${XKCP_KEY}"
+mode = "${XKCP_MODE}"
+fec = ${XKCP_FEC}
 TOML
 
-if [ -d /etc/systemd/system ] || [ -d /lib/systemd/system ]; then
-    \$SUDO systemctl daemon-reload >/dev/null 2>&1 || true
-    \$SUDO systemctl enable xkcp_server >/dev/null 2>&1 || true
-    \$SUDO systemctl restart xkcp_server >/dev/null 2>&1 || true
+if [ -z "$XKCP_SKIP_SYSTEMD" ] && { [ -d /etc/systemd/system ] || [ -d /lib/systemd/system ]; }; then
+    $SUDO systemctl daemon-reload >/dev/null 2>&1 || true
+    $SUDO systemctl enable xkcp_server >/dev/null 2>&1 || true
+    $SUDO systemctl restart xkcp_server >/dev/null 2>&1 || true
 else
-    \$SUDO pkill -x xkcp_server 2>/dev/null || true
-    nohup \$SUDO /usr/local/bin/xkcp_server -c /etc/xkcptun/server.toml -f >/var/log/xkcp_server.log 2>&1 &
+    $SUDO pkill -x xkcp_server 2>/dev/null || true
+    nohup $SUDO "$XKCP_BIN" -c "${XKCP_ETC_DIR}/server.toml" -f >"${XKCP_LOG_FILE:-/var/log/xkcp_server.log}" 2>&1 &
 fi
 
 # Clean up any legacy broad 20000:30000 rules to avoid VPS port conflicts
-if command -v iptables >/dev/null 2>&1; then
-    \$SUDO iptables -t nat -D PREROUTING -p udp --dport 20000:30000 -j REDIRECT --to-ports ${listen_port} 2>/dev/null || true
-    \$SUDO iptables -D INPUT -p udp --dport 20000:30000 -j ACCEPT 2>/dev/null || true
+if [ -z "$XKCP_SKIP_FIREWALL" ] && command -v iptables >/dev/null 2>&1; then
+    $SUDO iptables -t nat -D PREROUTING -p udp --dport 20000:30000 -j REDIRECT --to-ports "${LISTEN_PORT}" 2>/dev/null || true
+    $SUDO iptables -D INPUT -p udp --dport 20000:30000 -j ACCEPT 2>/dev/null || true
 fi
 
 # Detect all active listening ports (TCP & UDP) on VPS to avoid collisions
-USED_PORTS=\$(\$SUDO ss -lntu 2>/dev/null | awk 'NR>1 {print \$5}' | sed -E 's/.*:([0-9]+)\$/\1/' | tr '\\n' ' ')
+USED_PORTS=$($SUDO ss -lntu 2>/dev/null | awk 'NR>1 {print $5}' | sed -E 's/.*:([0-9]+)$/\1/' | tr '\n' ' ')
 
-# Find a conflict-free contiguous 50-port range (50 ports is safe & completely sufficient)
+# Find a conflict-free contiguous 50-port range
 HOP_SPAN=50
 CANDIDATE_START=29050
-if [ \"${listen_port}\" -ge 29000 ] && [ \"${listen_port}\" -le 29150 ]; then
+if [ "$LISTEN_PORT" -ge 29000 ] && [ "$LISTEN_PORT" -le 29150 ]; then
     CANDIDATE_START=39050
 fi
 
 HOP_START=0
 HOP_END=0
-S=\$CANDIDATE_START
-while [ \"\$S\" -le 64000 ]; do
+S=$CANDIDATE_START
+while [ "$S" -le 64000 ]; do
     CONFLICT=0
-    E=\$((S + HOP_SPAN - 1))
-    for P in \$(seq \$S \$E); do
-        case \" \$USED_PORTS \" in
-            *\" \$P \"*) CONFLICT=1; S=\$((P + 1)); break ;;
+    E=$((S + HOP_SPAN - 1))
+    for P in $(seq "$S" "$E"); do
+        case " $USED_PORTS " in
+            *" $P "*) CONFLICT=1; S=$((P + 1)); break ;;
         esac
     done
-    if [ \"\$CONFLICT\" -eq 0 ]; then
-        HOP_START=\$S
-        HOP_END=\$E
+    if [ "$CONFLICT" -eq 0 ]; then
+        HOP_START=$S
+        HOP_END=$E
         break
     fi
 done
 
-[ \"\$HOP_START\" -eq 0 ] && { HOP_START=29050; HOP_END=29099; }
+[ "$HOP_START" -eq 0 ] && { HOP_START=29050; HOP_END=29099; }
 
-if command -v ufw >/dev/null 2>&1 && \$SUDO ufw status 2>/dev/null | grep -q 'active'; then
-    \$SUDO ufw allow ${listen_port}/udp >/dev/null 2>&1 || true
-    \$SUDO ufw allow \${HOP_START}:\${HOP_END}/udp >/dev/null 2>&1 || true
-elif command -v firewall-cmd >/dev/null 2>&1 && systemctl is-active --quiet firewalld 2>/dev/null; then
-    \$SUDO firewall-cmd --add-port=${listen_port}/udp --permanent >/dev/null 2>&1 || true
-    \$SUDO firewall-cmd --add-port=\${HOP_START}-\${HOP_END}/udp --permanent >/dev/null 2>&1 || true
-    \$SUDO firewall-cmd --reload >/dev/null 2>&1 || true
-elif command -v iptables >/dev/null 2>&1; then
-    \$SUDO iptables -I INPUT -p udp --dport ${listen_port} -j ACCEPT 2>/dev/null || true
-    \$SUDO iptables -I INPUT -p udp --dport \${HOP_START}:\${HOP_END} -j ACCEPT 2>/dev/null || true
-fi
-
-# Enable UDP Port Hopping redirect (HOP_START:HOP_END -> listen_port) for anti-jitter and QoS optimization
-if command -v iptables >/dev/null 2>&1; then
-    \$SUDO iptables -I INPUT -p udp --dport \${HOP_START}:\${HOP_END} -j ACCEPT 2>/dev/null || true
-    if ! \$SUDO iptables -t nat -C PREROUTING -p udp --dport \${HOP_START}:\${HOP_END} -j REDIRECT --to-ports ${listen_port} 2>/dev/null; then
-        \$SUDO iptables -t nat -A PREROUTING -p udp --dport \${HOP_START}:\${HOP_END} -j REDIRECT --to-ports ${listen_port} 2>/dev/null || true
+if [ -z "$XKCP_SKIP_FIREWALL" ]; then
+    if command -v ufw >/dev/null 2>&1 && $SUDO ufw status 2>/dev/null | grep -q 'active'; then
+        $SUDO ufw allow "${LISTEN_PORT}/udp" >/dev/null 2>&1 || true
+        $SUDO ufw allow "${HOP_START}:${HOP_END}/udp" >/dev/null 2>&1 || true
+    elif command -v firewall-cmd >/dev/null 2>&1 && systemctl is-active --quiet firewalld 2>/dev/null; then
+        $SUDO firewall-cmd --add-port="${LISTEN_PORT}/udp" --permanent >/dev/null 2>&1 || true
+        $SUDO firewall-cmd --add-port="${HOP_START}-${HOP_END}/udp" --permanent >/dev/null 2>&1 || true
+        $SUDO firewall-cmd --reload >/dev/null 2>&1 || true
+    elif command -v iptables >/dev/null 2>&1; then
+        $SUDO iptables -I INPUT -p udp --dport "${LISTEN_PORT}" -j ACCEPT 2>/dev/null || true
+        $SUDO iptables -I INPUT -p udp --dport "${HOP_START}:${HOP_END}" -j ACCEPT 2>/dev/null || true
     fi
 
-    # Persistent Port Hopping service across VPS reboots
-    \$SUDO tee /etc/systemd/system/xkcptun-port-hop.service >/dev/null << HOPEOF
+    # Enable UDP Port Hopping redirect (HOP_START:HOP_END -> listen_port)
+    if command -v iptables >/dev/null 2>&1; then
+        $SUDO iptables -I INPUT -p udp --dport "${HOP_START}:${HOP_END}" -j ACCEPT 2>/dev/null || true
+        if ! $SUDO iptables -t nat -C PREROUTING -p udp --dport "${HOP_START}:${HOP_END}" -j REDIRECT --to-ports "${LISTEN_PORT}" 2>/dev/null; then
+            $SUDO iptables -t nat -A PREROUTING -p udp --dport "${HOP_START}:${HOP_END}" -j REDIRECT --to-ports "${LISTEN_PORT}" 2>/dev/null || true
+        fi
+
+        $SUDO tee /etc/systemd/system/xkcptun-port-hop.service >/dev/null << HOPEOF
 [Unit]
-Description=xkcptun UDP Port Hopping (\${HOP_START}-\${HOP_END} -> ${listen_port})
+Description=xkcptun UDP Port Hopping (${HOP_START}-${HOP_END} -> ${LISTEN_PORT})
 After=network.target
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/bin/sh -c 'iptables -I INPUT -p udp --dport \${HOP_START}:\${HOP_END} -j ACCEPT 2>/dev/null || true; iptables -t nat -C PREROUTING -p udp --dport \${HOP_START}:\${HOP_END} -j REDIRECT --to-ports ${listen_port} 2>/dev/null || iptables -t nat -A PREROUTING -p udp --dport \${HOP_START}:\${HOP_END} -j REDIRECT --to-ports ${listen_port} 2>/dev/null || true'
+ExecStart=/bin/sh -c 'iptables -I INPUT -p udp --dport ${HOP_START}:${HOP_END} -j ACCEPT 2>/dev/null || true; iptables -t nat -C PREROUTING -p udp --dport ${HOP_START}:${HOP_END} -j REDIRECT --to-ports ${LISTEN_PORT} 2>/dev/null || iptables -t nat -A PREROUTING -p udp --dport ${HOP_START}:${HOP_END} -j REDIRECT --to-ports ${LISTEN_PORT} 2>/dev/null || true'
 
 [Install]
 WantedBy=multi-user.target
 HOPEOF
-    \$SUDO systemctl daemon-reload >/dev/null 2>&1 || true
-    \$SUDO systemctl enable xkcptun-port-hop.service >/dev/null 2>&1 || true
+        $SUDO systemctl daemon-reload >/dev/null 2>&1 || true
+        $SUDO systemctl enable xkcptun-port-hop.service >/dev/null 2>&1 || true
+    fi
+fi
+
+XKCP_UDP_VER=1
+if [ -n "$XKCP_BIN" ] && [ -r "$XKCP_BIN" ] && grep -qa 'allow_legacy_udp' "$XKCP_BIN" 2>/dev/null; then
+    XKCP_UDP_VER=2
 fi
 
 sleep 1
 if pgrep -x xkcp_server >/dev/null 2>&1; then
-    echo \"XKCP_HOP_RANGE:\${HOP_START}:\${HOP_END}\"
+    echo "XKCP_HOP_RANGE:${HOP_START}:${HOP_END}"
+    echo "XKCP_SERVER_UDP_VER:${XKCP_UDP_VER}"
     echo 'XKCP_DEPLOY_SUCCESS'
 else
     echo 'XKCP_START_FAILED'
     exit 1
 fi
-"
+EOF
+            )
 
-            local out=""
-            local ret=1
-            out=$(run_with_timeout 150 dbclient -y -o BatchMode=yes -i "$key_file" -p "$vps_port" "${vps_user}@${vps_ip}" "$remote_cmd" 2>&1)
-            ret=$?
+            _run_xkcp_deploy_worker() {
+                local job_file="$1"
+                local out=""
+                local ret=1
+                out=$(run_with_timeout 150 dbclient -y -o BatchMode=yes -i "$key_file" -p "$vps_port" -l "$vps_user" -- "$vps_ip" "$remote_cmd" 2>&1)
+                ret=$?
 
-            local success=0
-            local msg=""
+                local success=0
+                local msg=""
 
-            if [ $ret -eq 0 ] && echo "$out" | grep -q "XKCP_DEPLOY_SUCCESS"; then
-                local hop_s=$(echo "$out" | sed -n 's/.*XKCP_HOP_RANGE:\([0-9]*\):\([0-9]*\).*/\1/p')
-                local hop_e=$(echo "$out" | sed -n 's/.*XKCP_HOP_RANGE:\([0-9]*\):\([0-9]*\).*/\2/p')
-                [ -z "$hop_s" ] && hop_s="29050"
-                [ -z "$hop_e" ] && hop_e=$((hop_s + 49))
-                uci -q set xkcptun.client.hop_start="$hop_s"
-                uci -q set xkcptun.client.hop_end="$hop_e"
-                uci -q set xkcptun.client.enabled='1'
-                uci -q set xkcptun.client.remote_addr="$vps_ip"
-                uci -q set xkcptun.client.remote_port="$listen_port"
-                uci -q set xkcptun.client.key="$key"
-                uci -q set xkcptun.client.mode="$mode"
-                uci -q set xkcptun.client.fec="$fec"
-                uci -q set xkcptun.client.nodelay='1'
-                uci -q set xkcptun.client.nc='1'
-                uci commit xkcptun
-                /etc/init.d/xkcptun restart >/dev/null 2>&1 || true
+                local clean_out
+                clean_out=$(printf '%s\n' "$out" | tr -d '\r')
 
-                for sid in $(uci -q show clawwrt | grep '=vps' | cut -d. -f2 | cut -d= -f1); do
-                    local s_host=$(uci -q get clawwrt.${sid}.host)
-                    if [ "$s_host" = "$vps_ip" ]; then
-                        uci -q set clawwrt.${sid}.xkcptun_status="running"
-                        uci -q set clawwrt.${sid}.xkcptun_port="$listen_port"
-                        uci -q set clawwrt.${sid}.hop_start="$hop_s"
-                        uci -q set clawwrt.${sid}.hop_end="$hop_e"
-                        uci commit clawwrt
-                        break
+                if [ $ret -eq 0 ] && printf '%s\n' "$clean_out" | grep -q "XKCP_DEPLOY_SUCCESS"; then
+                    local hop_s=$(printf '%s\n' "$clean_out" | sed -n 's/.*XKCP_HOP_RANGE:\([0-9]*\):\([0-9]*\).*/\1/p')
+                    local hop_e=$(printf '%s\n' "$clean_out" | sed -n 's/.*XKCP_HOP_RANGE:\([0-9]*\):\([0-9]*\).*/\2/p')
+                    local srv_udp_ver=$(printf '%s\n' "$clean_out" | sed -n 's/.*XKCP_SERVER_UDP_VER:\([0-9]*\).*/\1/p')
+                    [ -z "$hop_s" ] && hop_s="29050"
+                    [ -z "$hop_e" ] && hop_e=$((hop_s + 49))
+                    uci -q get xkcptun.client >/dev/null || uci -q set xkcptun.client='global'
+                    uci -q set xkcptun.client.hop_start="$hop_s"
+                    uci -q set xkcptun.client.hop_end="$hop_e"
+                    uci -q set xkcptun.client.enabled='1'
+                    uci -q set xkcptun.client.remote_addr="$vps_ip"
+                    uci -q set xkcptun.client.remote_port="$listen_port"
+                    uci -q set xkcptun.client.key="$key"
+                    uci -q set xkcptun.client.mode="$mode"
+                    uci -q set xkcptun.client.fec="$fec"
+                    uci -q set xkcptun.client.nodelay='1'
+                    uci -q set xkcptun.client.nc='1'
+                    if [ "$srv_udp_ver" = "2" ]; then
+                        uci -q set xkcptun.client.allow_legacy_udp='0'
+                    else
+                        uci -q set xkcptun.client.allow_legacy_udp='1'
                     fi
-                done
+                    uci commit xkcptun
+                    [ -z "$CLAWWRT_SKIP_SERVICE_RESTART" ] && [ -x /etc/init.d/xkcptun ] && /etc/init.d/xkcptun restart >/dev/null 2>&1 || true
 
-                success=1
-                msg="已成功在 VPS 上安装并启动 xkcptun-server，自动检测并开通了 ${hop_s}~${hop_e}（共 50 个无冲突端口）的 UDP 跳跃池，路由器加速客户端已自动连通！"
-            else
-                success=0
-                if echo "$out" | grep -q "ERR_SUDO_PASSWORD_REQUIRED"; then
-                    msg="VPS 当前登录用户 (${vps_user}) 执行 sudo 需要密码，无法免交互部署 deb。请在 VPS 终端执行免密提权: echo '\$USER ALL=(ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/\$USER 或改用 root 用户。"
-                elif echo "$out" | grep -q "ERR_NOT_UBUNTU_DEBIAN\|ERR_NOT_DEBIAN_BASED"; then
-                    msg="目标 VPS 系统不受支持。当前 xkcptun 服务端 (deb) 仅支持 Ubuntu 或 Debian 操作系统。"
-                elif echo "$out" | grep -q "ERR_DOWNLOAD_FAILED"; then
-                    msg="远程 VPS 从 GitHub 下载 xkcptun deb 安装包失败或超时。请检查 VPS 网络。"
-                elif echo "$out" | grep -qi "permission denied\|auth.*fail\|no auth methods"; then
-                    msg="SSH 免密登录失败（用户: ${vps_user}）：公钥尚未在该用户的 ~/.ssh/authorized_keys 中生效。"
-                elif echo "$out" | grep -q "XKCP_START_FAILED"; then
-                    msg="xkcp_server 服务在 VPS 上启动失败，可能是 UDP 端口 ${listen_port} 已被占用。"
+                    for sid in $(uci -q show clawwrt | grep '=vps' | cut -d. -f2 | cut -d= -f1); do
+                        local s_host=$(uci -q get clawwrt.${sid}.host)
+                        if [ "$s_host" = "$vps_ip" ]; then
+                            uci -q set clawwrt.${sid}.xkcptun_status="running"
+                            uci -q set clawwrt.${sid}.xkcptun_port="$listen_port"
+                            uci -q set clawwrt.${sid}.hop_start="$hop_s"
+                            uci -q set clawwrt.${sid}.hop_end="$hop_e"
+                            uci commit clawwrt
+                            break
+                        fi
+                    done
+
+                    success=1
+                    msg="已成功在 VPS 上安装并启动 xkcptun-server，自动检测并开通了 ${hop_s}~${hop_e}（共 50 个无冲突端口）的 UDP 跳跃池，路由器加速客户端已自动连通！"
                 else
-                    msg="远程部署失败: $(echo "$out" | tail -n 2 | tr '\n' ' ')"
+                    success=0
+                    if echo "$out" | grep -q "ERR_SUDO_PASSWORD_REQUIRED"; then
+                        msg="VPS 当前登录用户 (${vps_user}) 执行 sudo 需要密码，无法免交互部署 deb。请在 VPS 终端执行免密提权: echo '\$USER ALL=(ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/\$USER 或改用 root 用户。"
+                    elif echo "$out" | grep -q "ERR_NOT_UBUNTU_DEBIAN\|ERR_NOT_DEBIAN_BASED"; then
+                        msg="目标 VPS 系统不受支持。当前 xkcptun 服务端 (deb) 仅支持 Ubuntu 或 Debian 操作系统。"
+                    elif echo "$out" | grep -q "ERR_ARM64_DEB_UNAVAILABLE"; then
+                        msg="当前 xkcptun-server 官方预编译版本 (${XKCP_VER:-1.10.566}) 暂未发布已签名的 arm64/aarch64 deb 安装包。请先在 ARM64 VPS 上从源码编译安装 /usr/local/bin/xkcp_server 后重试一键配置，或改用 x86_64/amd64 VPS。"
+                    elif echo "$out" | grep -q "ERR_SHA256_MISSING"; then
+                        msg="当前 VPS 架构未内置已验证的 deb SHA-256 校验值，已拒绝从远程下载安装未签名软件包的请求。"
+                    elif echo "$out" | grep -q "ERR_UNSUPPORTED_ARCH"; then
+                        msg="VPS 体系架构不受支持。"
+                    elif echo "$out" | grep -q "ERR_DOWNLOAD_FAILED"; then
+                        msg="远程 VPS 下载或 SHA-256 校验 xkcptun deb 安装包失败。请检查 VPS 网络及文件完整性。"
+                    elif echo "$out" | grep -qi "permission denied\|auth.*fail\|no auth methods"; then
+                        msg="SSH 免密登录失败（用户: ${vps_user})：公钥尚未在该用户的 ~/.ssh/authorized_keys 中生效。"
+                    elif echo "$out" | grep -q "XKCP_START_FAILED"; then
+                        msg="xkcp_server 服务在 VPS 上启动失败，可能是 UDP 端口 ${listen_port} 已被占用。"
+                    else
+                        msg="远程部署失败: $(echo "$out" | tail -n 2 | tr '\n' ' ')"
+                    fi
                 fi
+
+                json_init
+                json_add_object "result"
+                json_add_boolean "success" "$success"
+                json_add_boolean "done" 1
+                json_add_boolean "pending" 0
+                json_add_string "status" "$([ $success -eq 1 ] && echo "done" || echo "failed")"
+                json_add_string "vps_ip" "$vps_ip"
+                json_add_string "vps_user" "$vps_user"
+                json_add_string "listen_port" "$listen_port"
+                json_add_string "mode" "$mode"
+                json_add_string "fec" "$fec"
+                json_add_string "message" "$msg"
+                json_close_object
+                if [ -n "$job_file" ]; then
+                    ( umask 077 && json_dump > "${job_file}.tmp" ) && mv "${job_file}.tmp" "$job_file"
+                else
+                    json_dump
+                fi
+            }
+
+            if [ "$async_mode" = "0" ]; then
+                _run_xkcp_deploy_worker ""
+                return
             fi
 
+            local old_umask=$(umask)
+            umask 077
+            local job_id="vps_xkcp_$$_$(hexdump -vn 4 -e '4/1 "%02x"' /dev/urandom 2>/dev/null || date +%s)"
+            local job_file="/tmp/clawwrt_job_${job_id}.json"
             json_init
             json_add_object "result"
-            json_add_boolean "success" "$success"
+            json_add_boolean "success" 1
+            json_add_boolean "done" 0
+            json_add_boolean "pending" 1
+            json_add_string "status" "running"
+            json_add_string "job_id" "$job_id"
             json_add_string "vps_ip" "$vps_ip"
             json_add_string "vps_user" "$vps_user"
             json_add_string "listen_port" "$listen_port"
-            json_add_string "key" "$key"
             json_add_string "mode" "$mode"
             json_add_string "fec" "$fec"
-            json_add_string "message" "$msg"
+            json_add_string "message" "已启动后台异步部署任务，正在连接 VPS 安装并配置 xkcptun-server..."
             json_close_object
-            json_dump
+            json_dump > "$job_file"
+            umask "$old_umask"
+
+            (
+                _run_xkcp_deploy_worker "$job_file"
+            ) </dev/null >/dev/null 2>&1 &
+
+            cat "$job_file"
+        }
+
+        get_vps_deploy_status() {
+            read -r input
+            json_load "$input"
+            json_get_var job_id "job_id"
+            if [ -z "$job_id" ] || ! printf '%s\n' "$job_id" | grep -Eq '^[A-Za-z0-9_]{1,64}$'; then
+                claw_fail "无效的部署任务 ID"
+                return
+            fi
+            local job_file="/tmp/clawwrt_job_${job_id}.json"
+            if [ ! -s "$job_file" ]; then
+                claw_fail "部署任务不存在或已过期"
+                return
+            fi
+            cat "$job_file"
         }
 
         resolve_vps_details() {
             [ -z "$name" ] && [ -n "$vps_target" ] && name="$vps_target"
 
-            # 1. If id given, fetch from uci clawwrt
-            if [ -n "$id" ]; then
+            # 1. If id given, fetch from uci clawwrt (strictly verify vps section type)
+            if [ -n "$id" ] && is_ident "$id" && [ "$(uci -q get clawwrt."$id")" = "vps" ]; then
                 config_load clawwrt
                 config_get cfg_host "$id" host ""
                 config_get cfg_port "$id" port ""
@@ -4849,6 +5482,7 @@ fi
                 host="$name"
             fi
 
+            [ -n "$host" ] && host=$(strip_host_brackets "$host")
             port="${port:-22}"
             user="${user:-root}"
         }
@@ -4870,15 +5504,10 @@ fi
 
             resolve_vps_details
 
-            [ -z "$host" ] && {
-                json_init
-                json_add_object "result"
-                json_add_boolean "success" 0
-                json_add_string "message" "未找到匹配的 VPS 或缺少主机地址"
-                json_close_object
-                json_dump
-                return
-            }
+            [ -z "$host" ] && { claw_fail "未找到匹配的 VPS 或缺少主机地址"; return; }
+            is_host "$host" || { claw_fail "VPS 地址无效"; return; }
+            is_port "$port" || { claw_fail "SSH 端口无效"; return; }
+            is_user "$user" || { claw_fail "SSH 用户名无效"; return; }
 
             local key_file="/etc/clawwrt/id_dropbear"
             if [ ! -f "$key_file" ]; then
@@ -4944,7 +5573,7 @@ echo 'FRPS_UNINSTALL_OK'
 
             local out=""
             local ret=1
-            out=$(run_with_timeout 15 dbclient -y -o BatchMode=yes -i "$key_file" -p "$port" "${user}@${host}" "$remote_cmd" 2>&1)
+            out=$(run_with_timeout 15 dbclient -y -o BatchMode=yes -i "$key_file" -p "$port" -l "$user" -- "$host" "$remote_cmd" 2>&1)
             ret=$?
 
             local success=0
@@ -5027,15 +5656,10 @@ echo 'FRPS_UNINSTALL_OK'
 
             resolve_vps_details
 
-            [ -z "$host" ] && {
-                json_init
-                json_add_object "result"
-                json_add_boolean "success" 0
-                json_add_string "message" "未找到匹配的 VPS 或缺少主机地址"
-                json_close_object
-                json_dump
-                return
-            }
+            [ -z "$host" ] && { claw_fail "未找到匹配的 VPS 或缺少主机地址"; return; }
+            is_host "$host" || { claw_fail "VPS 地址无效"; return; }
+            is_port "$port" || { claw_fail "SSH 端口无效"; return; }
+            is_user "$user" || { claw_fail "SSH 用户名无效"; return; }
 
             local key_file="/etc/clawwrt/id_dropbear"
             if [ ! -f "$key_file" ]; then
@@ -5115,7 +5739,7 @@ echo \"\$RAW_CFG\"
 
             local out=""
             local ret=1
-            out=$(run_with_timeout 15 dbclient -y -o BatchMode=yes -i "$key_file" -p "$port" "${user}@${host}" "$remote_cmd" 2>&1)
+            out=$(run_with_timeout 15 dbclient -y -o BatchMode=yes -i "$key_file" -p "$port" -l "$user" -- "$host" "$remote_cmd" 2>&1)
             ret=$?
 
             if [ $ret -ne 0 ]; then
@@ -5191,20 +5815,6 @@ echo \"\$RAW_CFG\"
                     json_add_string "redirect_port_range" "$r_range"
                     json_add_string "redirect_target_port" "${r_target:-$l_port}"
                     json_add_string "redirect_explanation" "VPS 防火墙已配置 UDP 端口段重定向 ($r_range -> ${r_target:-$l_port})，支持客户端在范围内进行任意端口跳跃，客户端连接目标端口处于该范围内属于正常链路优化设计，并非配置错误。"
-
-                    # Synchronize discovered hop range to local xkcptun client if host matches
-                    local h_s=$(echo "$r_range" | cut -d- -f1)
-                    local h_e=$(echo "$r_range" | cut -d- -f2)
-                    local cur_remote=$(uci -q get xkcptun.client.remote_addr)
-                    if [ -n "$h_s" ] && [ -n "$h_e" ] && [ "$cur_remote" = "$host" ]; then
-                        local cur_hs=$(uci -q get xkcptun.client.hop_start)
-                        local cur_he=$(uci -q get xkcptun.client.hop_end)
-                        if [ "$cur_hs" != "$h_s" -o "$cur_he" != "$h_e" ]; then
-                            uci -q set xkcptun.client.hop_start="$h_s"
-                            uci -q set xkcptun.client.hop_end="$h_e"
-                            uci commit xkcptun 2>/dev/null
-                        fi
-                    fi
                 else
                     json_add_boolean "has_port_redirect" 0
                 fi
@@ -5242,15 +5852,10 @@ echo \"\$RAW_CFG\"
 
             resolve_vps_details
 
-            [ -z "$host" ] && {
-                json_init
-                json_add_object "result"
-                json_add_boolean "success" 0
-                json_add_string "message" "未找到匹配的 VPS 或缺少主机地址"
-                json_close_object
-                json_dump
-                return
-            }
+            [ -z "$host" ] && { claw_fail "未找到匹配的 VPS 或缺少主机地址"; return; }
+            is_host "$host" || { claw_fail "VPS 地址无效"; return; }
+            is_port "$port" || { claw_fail "SSH 端口无效"; return; }
+            is_user "$user" || { claw_fail "SSH 用户名无效"; return; }
 
             local key_file="/etc/clawwrt/id_dropbear"
             if [ ! -f "$key_file" ]; then
@@ -5285,7 +5890,8 @@ echo \"\$RAW_CFG\"
                 local raw_bytes b64 cfg_path unit_name
                 raw_bytes=$(printf '%s' "$raw_config" | wc -c | tr -dc '0-9')
                 [ "${raw_bytes:-0}" -gt 65536 ] && { claw_fail "自定义配置超过 64KB"; return; }
-                b64=$(printf '%s' "$raw_config" | base64 | tr -d '\n')
+                b64=$(printf '%s' "$raw_config" | lua_b64_encode_stdin 2>/dev/null || true)
+                [ -n "$b64" ] || { claw_fail "配置 Base64 编码失败，已中止更新"; return; }
                 if [ "$service" = "xkcptun" ]; then
                     cfg_path="/etc/xkcptun/server.toml"
                     unit_name="xkcp_server"
@@ -5319,7 +5925,11 @@ else
     if pgrep -x ${unit_name} >/dev/null 2>&1; then
         echo 'CONFIG_UPDATE_SUCCESS'
     else
-        [ -f ${cfg_path}.bak ] && \$SUDO cp -f ${cfg_path}.bak ${cfg_path}
+        if [ -f ${cfg_path}.bak ]; then
+            \$SUDO cp -f ${cfg_path}.bak ${cfg_path}
+            \$SUDO pkill -9 -x ${unit_name} 2>/dev/null || true
+            nohup \$SUDO /usr/local/bin/${unit_name} -c ${cfg_path} >/var/log/${unit_name}.log 2>&1 &
+        fi
         echo 'CONFIG_UPDATE_FAILED_REVERTING'
         exit 1
     fi
@@ -5331,8 +5941,9 @@ fi
                 if [ -n "$allow_ports" ]; then
                     ap_start=$(echo "$allow_ports" | cut -d- -f1 | tr -dc '0-9')
                     ap_end=$(echo "$allow_ports" | cut -d- -f2 | tr -dc '0-9')
-                    [ -z "$ap_start" ] && ap_start=10000
-                    [ -z "$ap_end" ] && ap_end=30000
+                    is_port "$ap_start" || { claw_fail "allow_ports 起始端口无效"; return; }
+                    is_port "$ap_end" || { claw_fail "allow_ports 结束端口无效"; return; }
+                    [ "$ap_start" -le "$ap_end" ] || { claw_fail "allow_ports 端口范围无效"; return; }
                 fi
 
                 remote_cmd="
@@ -5343,8 +5954,8 @@ SUDO=''
 \$SUDO mkdir -p /etc/frps
 [ -f /etc/frps/frps.toml ] && \$SUDO cp -f /etc/frps/frps.toml /etc/frps/frps.toml.bak 2>/dev/null || true
 
-OLD_BIND=\$(grep -E '^[[:space:]]*bindPort[[:space:]]*=' /etc/frps/frps.toml 2>/dev/null | sed -E 's/.*=[[:space:]]*([0-9]+).*/\1/' | head -n1 || echo '')
-OLD_TOKEN=\$(grep -E '^[[:space:]]*auth\.token[[:space:]]*=' /etc/frps/frps.toml 2>/dev/null | sed -E 's/.*=[[:space:]]*[\"'\''']?([^\"'\''']+)[\"'\''']?.*/\1/' | head -n1 || echo '')
+OLD_BIND=\$(\$SUDO grep -E '^[[:space:]]*bindPort[[:space:]]*=' /etc/frps/frps.toml 2>/dev/null | sed -E 's/.*=[[:space:]]*([0-9]+).*/\1/' | head -n1 || echo '')
+OLD_TOKEN=\$(\$SUDO grep -E '^[[:space:]]*auth\.token[[:space:]]*=' /etc/frps/frps.toml 2>/dev/null | sed -E 's/.*=[[:space:]]*[\"'\''']?([^\"'\''']+)[\"'\''']?.*/\1/' | head -n1 || echo '')
 
 NEW_BIND=${q_bind}
 [ -z \"\$NEW_BIND\" ] && NEW_BIND=\"\$OLD_BIND\"
@@ -5362,6 +5973,9 @@ allowPorts = [
     { start = ${ap_start}, end = ${ap_end} }
 ]
 TOML
+if \$SUDO test -f /etc/frps/frps.toml.bak; then
+    \$SUDO grep -E '^[[:space:]]*transport\.tls\.(certFile|keyFile|trustedCaFile|force)[[:space:]]*=' /etc/frps/frps.toml.bak 2>/dev/null | \$SUDO tee -a /etc/frps/frps.toml >/dev/null || true
+fi
 
 if command -v systemctl >/dev/null 2>&1; then
     \$SUDO systemctl daemon-reload >/dev/null 2>&1 || true
@@ -5383,7 +5997,11 @@ else
         echo 'CONFIG_UPDATE_SUCCESS'
     else
         echo 'CONFIG_UPDATE_FAILED_REVERTING'
-        [ -f /etc/frps/frps.toml.bak ] && \$SUDO cp -f /etc/frps/frps.toml.bak /etc/frps/frps.toml
+        if [ -f /etc/frps/frps.toml.bak ]; then
+            \$SUDO cp -f /etc/frps/frps.toml.bak /etc/frps/frps.toml
+            \$SUDO pkill -9 -x frps 2>/dev/null || true
+            nohup \$SUDO /usr/local/bin/frps -c /etc/frps/frps.toml >/var/log/frps.log 2>&1 &
+        fi
         exit 1
     fi
 fi
@@ -5459,7 +6077,11 @@ else
         echo 'CONFIG_UPDATE_SUCCESS'
     else
         echo 'CONFIG_UPDATE_FAILED_REVERTING'
-        [ -f /etc/xkcptun/server.toml.bak ] && \$SUDO cp -f /etc/xkcptun/server.toml.bak /etc/xkcptun/server.toml
+        if [ -f /etc/xkcptun/server.toml.bak ]; then
+            \$SUDO cp -f /etc/xkcptun/server.toml.bak /etc/xkcptun/server.toml
+            \$SUDO pkill -9 -x xkcp_server 2>/dev/null || true
+            nohup \$SUDO /usr/local/bin/xkcp_server -c /etc/xkcptun/server.toml >/var/log/xkcp_server.log 2>&1 &
+        fi
         exit 1
     fi
 fi
@@ -5472,7 +6094,7 @@ fi
 
             local out=""
             local ret=1
-            out=$(run_with_timeout 30 dbclient -y -o BatchMode=yes -i "$key_file" -p "$port" "${user}@${host}" "$remote_cmd" 2>&1)
+            out=$(run_with_timeout 30 dbclient -y -o BatchMode=yes -i "$key_file" -p "$port" -l "$user" -- "$host" "$remote_cmd" 2>&1)
             ret=$?
 
             local success=0
@@ -5913,9 +6535,9 @@ fi
                         break
                     fi
                 done
-                if [ -n "$matched_vps_user" ]; then
+                if [ -n "$matched_vps_user" ] && is_host "$server_addr" && is_port "$matched_vps_port" && is_user "$matched_vps_user"; then
                     local vprobe_cmd='if pgrep -x xkcp_server >/dev/null 2>&1; then echo "SRV_RUN=1"; else echo "SRV_RUN=0"; fi; BIN=$(command -v xkcp_server || echo /usr/local/bin/xkcp_server); [ -x "$BIN" ] && ($BIN -v 2>&1 || true) | sed -n "s/.*version /SRV_VER=/p"; SPY=$(command -v xkcp_spy || echo /usr/local/bin/xkcp_spy); [ -x "$SPY" ] && $SPY -p 9087 -c json 2>/dev/null | grep -m1 "\"proto_version\"" | sed -n "s/[^0-9]*\([0-9][0-9]*\).*/SRV_PROTO=\1/p"'
-                    local vprobe_out=$(run_with_timeout 4 dbclient -y -o BatchMode=yes -i "$vps_key_file" -p "$matched_vps_port" "${matched_vps_user}@${server_addr}" "$vprobe_cmd" 2>/dev/null)
+                    local vprobe_out=$(run_with_timeout 4 dbclient -y -o BatchMode=yes -i "$vps_key_file" -p "$matched_vps_port" -l "$matched_vps_user" -- "$server_addr" "$vprobe_cmd" 2>/dev/null)
                     if echo "$vprobe_out" | grep -q "SRV_RUN="; then
                         server_running=$(echo "$vprobe_out" | sed -n 's/^SRV_RUN=//p' | head -n 1)
                         server_version=$(echo "$vprobe_out" | sed -n 's/^SRV_VER=//p' | head -n 1)
@@ -6477,7 +7099,10 @@ EOF
                             msg="移除加速域名失败: $out"
                         fi
                     else
-                        [ -f "$domains_file" ] && sed -i "/^${domain}$/d" "$domains_file"
+                        if [ -f "$domains_file" ]; then
+                            local escaped_dom=$(printf '%s' "$domain" | sed 's/\./\\./g')
+                            sed -i "/^[[:space:]]*${escaped_dom}[[:space:]]*$/d" "$domains_file"
+                        fi
                         success=1
                         msg="已从分流列表中删除域名 [$domain]"
                     fi
@@ -6533,11 +7158,16 @@ EOF
                 remove_ip|del_ip)
                     if [ -z "$ip" ]; then
                         msg="IP 地址不能为空"
-                    elif ! echo "$ip" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'; then
-                        msg="IPv4 地址格式无效: $ip"
+                    elif ! echo "$ip" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}(/[0-9]{1,2})?$'; then
+                        msg="IPv4 或 CIDR 网段格式无效: $ip"
                     else
                         local valid_ip=1
-                        for octet in $(echo "$ip" | tr '.' ' '); do
+                        local ip_only="${ip%%/*}"
+                        local cidr_pfx="${ip#*/}"
+                        if [ "$ip_only" != "$ip" ] && [ "$cidr_pfx" -gt 32 ] 2>/dev/null; then
+                            valid_ip=0
+                        fi
+                        for octet in $(echo "$ip_only" | tr '.' ' '); do
                             if [ "$octet" -gt 255 ]; then
                                 valid_ip=0
                                 break
@@ -6557,10 +7187,12 @@ EOF
                             fi
                         else
                             if [ -f "$ips_file" ]; then
-                                local escaped_ip=$(echo "$ip" | sed 's/\./\\./g')
-                                sed -i "/^[[:space:]]*${escaped_ip}[[:space:]]*$/d" "$ips_file"
+                                local escaped_ip=$(printf '%s' "$ip" | sed 's/\./\\./g')
+                                sed -i "\|^[[:space:]]*${escaped_ip}[[:space:]]*$|d" "$ips_file"
                                 success=1
                                 msg="已从静态重定向文件 $ips_file 中删除 IP [$ip]"
+                            else
+                                msg="静态重定向文件不存在: $ips_file"
                             fi
                         fi
                     fi
@@ -6902,13 +7534,13 @@ EOF
                 add_whitelist|add_white|add)
                     if [ -z "$mac" ]; then
                         msg="MAC 地址不能为空"
-                    elif ! echo "$mac" | grep -E -q '^([0-9a-f]{2}:){5}[0-9a-f]{2}$'; then
+                    elif ! is_mac "$mac"; then
                         msg="MAC 地址格式不正确 (应形如: aa:bb:cc:dd:ee:ff)"
                     else
                         uci del_list wifidogx.common.untrust_macs="$mac" 2>/dev/null
                         /usr/bin/wdctlx blacklist mac del "$mac" >/dev/null 2>&1
 
-                        if ! uci -q get wifidogx.common.trusted_macs | grep -qi "$mac"; then
+                        if ! uci -q get wifidogx.common.trusted_macs | tr ' ' '\n' | grep -Fixq -- "$mac"; then
                             uci add_list wifidogx.common.trusted_macs="$mac"
                             uci commit wifidogx
                         fi
@@ -6921,6 +7553,8 @@ EOF
                 del_whitelist|del_white|remove_white|remove|del)
                     if [ -z "$mac" ]; then
                         msg="MAC 地址不能为空"
+                    elif ! is_mac "$mac"; then
+                        msg="MAC 地址格式不正确 (应形如: aa:bb:cc:dd:ee:ff)"
                     else
                         uci del_list wifidogx.common.trusted_macs="$mac"
                         uci commit wifidogx
@@ -6933,13 +7567,13 @@ EOF
                 add_blacklist|add_black)
                     if [ -z "$mac" ]; then
                         msg="MAC 地址不能为空"
-                    elif ! echo "$mac" | grep -E -q '^([0-9a-f]{2}:){5}[0-9a-f]{2}$'; then
+                    elif ! is_mac "$mac"; then
                         msg="MAC 地址格式不正确 (应形如: aa:bb:cc:dd:ee:ff)"
                     else
                         uci del_list wifidogx.common.trusted_macs="$mac" 2>/dev/null
                         /usr/bin/wdctlx del mac "$mac" >/dev/null 2>&1
 
-                        if ! uci -q get wifidogx.common.untrust_macs | grep -qi "$mac"; then
+                        if ! uci -q get wifidogx.common.untrust_macs | tr ' ' '\n' | grep -Fixq -- "$mac"; then
                             uci add_list wifidogx.common.untrust_macs="$mac"
                             uci commit wifidogx
                         fi
@@ -6953,6 +7587,8 @@ EOF
                 del_blacklist|del_black|remove_black)
                     if [ -z "$mac" ]; then
                         msg="MAC 地址不能为空"
+                    elif ! is_mac "$mac"; then
+                        msg="MAC 地址格式不正确 (应形如: aa:bb:cc:dd:ee:ff)"
                     else
                         uci del_list wifidogx.common.untrust_macs="$mac"
                         uci commit wifidogx
@@ -6966,8 +7602,8 @@ EOF
                     local kick_target="${target:-$mac}"
                     if [ -z "$kick_target" ]; then
                         msg="踢下线目标不能为空 (请输入终端 MAC 或 IP 地址)"
-                    elif ! is_ipv4 "$kick_target" && ! printf '%s' "$kick_target" | grep -Eiq '^([0-9a-f]{2}:){5}[0-9a-f]{2}$'; then
-                        msg="踢下线目标格式不正确 (应为 IPv4 或 MAC 地址)"
+                    elif ! is_mac "$kick_target" && ! is_ipv4 "$kick_target"; then
+                        msg="踢下线目标必须是合法的 IPv4 或 MAC 地址"
                     else
                         local res=$(/usr/bin/wdctlx reset "$kick_target" 2>/dev/null)
                         success=1
@@ -6978,8 +7614,8 @@ EOF
                 add_domain)
                     if [ -z "$domain" ]; then
                         msg="域名不能为空"
-                    elif ! printf '%s' "$domain" | grep -Eq '^(\*\.)?[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$'; then
-                        msg="域名格式不正确"
+                    elif ! is_domain_or_wildcard "$domain"; then
+                        msg="域名格式无效 (仅支持标准域名或 *.example.com 通配符域名)"
                     else
                         if echo "$domain" | grep -q '^\*\.'; then
                             if ! uci -q get wifidogx.common.trusted_wildcard_domains | tr ' ' '\n' | grep -Fixq -- "$domain"; then
@@ -7004,6 +7640,8 @@ EOF
                 del_domain|remove_domain)
                     if [ -z "$domain" ]; then
                         msg="域名不能为空"
+                    elif ! is_domain_or_wildcard "$domain"; then
+                        msg="域名格式无效"
                     else
                         if echo "$domain" | grep -q '^\*\.'; then
                             uci del_list wifidogx.common.trusted_wildcard_domains="$domain"
@@ -7022,14 +7660,16 @@ EOF
                     ;;
 
                 set_feature)
-                    if [ "$value" != "0" ] && [ "$value" != "1" ]; then
-                        msg="功能开关值必须为 0 或 1"
-                    elif [ "$feature" = "disable_portal_auth" ] || [ "$feature" = "wired_passed" ] || [ "$feature" = "enable_anti_nat" ]; then
-                        uci set "wifidogx.common.${feature}=${value}"
-                        uci commit wifidogx
-                        /etc/init.d/wifidogx restart >/dev/null 2>&1
-                        success=1
-                        msg="已成功更新门户功能参数 [${feature} = ${value}] 并重启生效"
+                    if [ "$feature" = "disable_portal_auth" ] || [ "$feature" = "wired_passed" ] || [ "$feature" = "enable_anti_nat" ]; then
+                        if [ "$value" != "0" ] && [ "$value" != "1" ]; then
+                            msg="功能开关参数值必须为 0 或 1"
+                        else
+                            uci set "wifidogx.common.${feature}=${value}"
+                            uci commit wifidogx
+                            /etc/init.d/wifidogx restart >/dev/null 2>&1
+                            success=1
+                            msg="已成功更新门户功能参数 [${feature} = ${value}] 并重启生效"
+                        fi
                     else
                         msg="未知的功能参数: $feature"
                     fi
@@ -7100,14 +7740,28 @@ EOF
                     msg="已成功启动并启用内网穿透 (xfrpc) 服务，外网穿透通道已建立"
                     ;;
                 add|set)
+                    [ -z "$proxy_type" ] && proxy_type="tcp"
+                    [ -z "$local_ip" ] && local_ip="127.0.0.1"
+                    local_ip=$(strip_host_brackets "$local_ip")
                     if [ -z "$rule_name" ]; then
                         msg="规则名称 (rule_name) 不能为空"
+                    elif ! is_ident "$rule_name" || [ "$rule_name" = "common" ] || [ "$rule_name" = "client" ]; then
+                        msg="规则名称无效或使用了保留节区名 (common/client)"
+                    elif ! printf '%s\n' "$proxy_type" | grep -Eq '^(tcp|http|https|udp|socks5|stcp|xtcp|sudp|tcpmux)$'; then
+                        msg="不支持的代理类型: $proxy_type"
+                    elif ! is_host "$local_ip"; then
+                        msg="本地目标地址无效"
                     elif [ -z "$local_port" ] && [ "$proxy_type" != "socks5" ]; then
                         msg="本地端口 (local_port) 不能为空"
+                    elif [ -n "$local_port" ] && ! is_port "$local_port"; then
+                        msg="本地端口 (local_port) 无效"
+                    elif [ -n "$remote_port" ] && ! is_port "$remote_port"; then
+                        msg="远程端口 (remote_port) 无效"
+                    elif [ -n "$subdomain" ] && ! printf '%s\n' "$subdomain" | grep -Eq '^[A-Za-z0-9-]{1,63}$'; then
+                        msg="子域名格式无效"
+                    elif [ -n "$custom_domains" ] && ! is_domain_or_wildcard "$custom_domains"; then
+                        msg="自定义域名格式无效"
                     else
-                        [ -z "$proxy_type" ] && proxy_type="tcp"
-                        [ -z "$local_ip" ] && local_ip="127.0.0.1"
-
                         uci -q set xfrpc.${rule_name}="${proxy_type}"
                         uci -q set xfrpc.${rule_name}.enabled="1"
                         [ -n "$local_ip" ] && uci -q set xfrpc.${rule_name}.local_ip="${local_ip}"
@@ -7135,6 +7789,8 @@ EOF
                         /etc/init.d/xfrpc restart >/dev/null 2>&1
                         success=1
                         msg="已成功启动并启用内网穿透 (xfrpc) 服务，外网穿透通道已建立"
+                    elif ! is_ident "$rule_name" || [ "$rule_name" = "client" ]; then
+                        msg="规则名称无效或使用了保留节区名"
                     elif [ -z "$(uci -q get xfrpc.${rule_name})" ]; then
                         msg="未找到名称为 [${rule_name}] 的穿透规则"
                     else
@@ -7152,6 +7808,8 @@ EOF
                         /etc/init.d/xfrpc stop >/dev/null 2>&1
                         success=1
                         msg="已成功停止并禁用内网穿透 (xfrpc) 服务，外网穿透通道已关闭"
+                    elif ! is_ident "$rule_name" || [ "$rule_name" = "client" ]; then
+                        msg="规则名称无效或使用了保留节区名"
                     elif [ -z "$(uci -q get xfrpc.${rule_name})" ]; then
                         msg="未找到名称为 [${rule_name}] 的穿透规则"
                     else
@@ -7165,6 +7823,8 @@ EOF
                 remove|del|delete)
                     if [ -z "$rule_name" ]; then
                         msg="规则名称 (rule_name) 不能为空"
+                    elif ! is_ident "$rule_name" || [ "$rule_name" = "common" ] || [ "$rule_name" = "client" ]; then
+                        msg="规则名称无效或不允许删除保留节区 (common/client)"
                     elif [ -z "$(uci -q get xfrpc.${rule_name})" ]; then
                         msg="未找到名称为 [${rule_name}] 的穿透规则"
                     else
@@ -7222,7 +7882,7 @@ EOF
                         local t_en=$(uci -q get xkcptun.${sec}.enabled || echo 1)
                         local t_proto=$(uci -q get xkcptun.${sec}.proto || echo tcp)
                         local t_type=$(uci -q get xkcptun.${sec}.proxy_type)
-                        [ -z "$t_type" ] && { [ "$t_proto" = "udp" ] && t_type="forward" || t_type="redir"; }
+                        [ -z "$t_type" ] && { [ -n "$(uci -q get xkcptun.${sec}.target_port)" ] && t_type="forward" || t_type="redir"; }
                         local t_lport=$(uci -q get xkcptun.${sec}.local_port)
                         local t_lif=$(uci -q get xkcptun.${sec}.local_interface || echo any)
                         local t_target_addr=$(uci -q get xkcptun.${sec}.target_addr)
@@ -7259,17 +7919,31 @@ EOF
                     return
                     ;;
                 add|set)
+                    [ -z "$proto" ] && proto="tcp"
+                    [ -z "$local_interface" ] && local_interface="any"
+                    [ -z "$enabled" ] && enabled="1"
+                    [ -n "$target_addr" ] && target_addr=$(strip_host_brackets "$target_addr")
                     if [ -z "$tunnel_name" ]; then
                         msg="隧道名称 (tunnel_name) 不能为空"
-                    elif [ -z "$local_port" ]; then
-                        msg="本地监听端口 (local_port) 不能为空"
+                    elif ! is_ident "$tunnel_name" || [ "$tunnel_name" = "common" ] || [ "$tunnel_name" = "client" ]; then
+                        msg="隧道名称无效或使用了保留节区名 (common/client)"
+                    elif [ -z "$local_port" ] || ! is_port "$local_port"; then
+                        msg="本地监听端口 (local_port) 不能为空或超出范围"
+                    elif ! printf '%s\n' "$proto" | grep -Eq '^(tcp|udp|both)$'; then
+                        msg="不支持的协议类型: $proto (仅支持 tcp/udp/both)"
+                    elif [ -n "$proxy_type" ] && ! printf '%s\n' "$proxy_type" | grep -Eq '^(redir|socks5|forward)$'; then
+                        msg="不支持的代理模式: $proxy_type"
+                    elif ! printf '%s\n' "$local_interface" | grep -Eq '^[A-Za-z0-9_.-]{1,16}$'; then
+                        msg="本地接口名称无效"
+                    elif [ -n "$target_addr" ] && ! is_host "$target_addr"; then
+                        msg="目标主机地址无效"
+                    elif [ -n "$target_port" ] && ! is_port "$target_port"; then
+                        msg="目标端口无效"
+                    elif [ "$enabled" != "0" ] && [ "$enabled" != "1" ]; then
+                        msg="enabled 参数必须为 0 或 1"
                     else
-                        [ -z "$proto" ] && proto="tcp"
-                        [ -z "$local_interface" ] && local_interface="any"
                         if [ -z "$proxy_type" ]; then
-                            if [ "$proto" = "udp" ]; then
-                                proxy_type="forward"
-                            elif [ -n "$target_port" ]; then
+                            if [ -n "$target_port" ]; then
                                 proxy_type="forward"
                             else
                                 proxy_type="redir"
@@ -7277,7 +7951,7 @@ EOF
                         fi
 
                         uci set xkcptun.${tunnel_name}=client
-                        uci set xkcptun.${tunnel_name}.enabled="${enabled:-1}"
+                        uci set xkcptun.${tunnel_name}.enabled="$enabled"
                         uci set xkcptun.${tunnel_name}.proto="$proto"
                         uci set xkcptun.${tunnel_name}.proxy_type="$proxy_type"
                         uci set xkcptun.${tunnel_name}.local_port="$local_port"
@@ -7294,7 +7968,9 @@ EOF
                 enable)
                     if [ -z "$tunnel_name" ]; then
                         msg="隧道名称 (tunnel_name) 不能为空"
-                    elif [ -z "$(uci -q get xkcptun.${tunnel_name})" ]; then
+                    elif ! is_ident "$tunnel_name" || [ "$tunnel_name" = "common" ] || [ "$tunnel_name" = "client" ]; then
+                        msg="隧道名称无效或使用了保留节区名 (common/client)"
+                    elif [ "$(uci -q get xkcptun.${tunnel_name})" != "client" ]; then
                         msg="未找到名称为 [${tunnel_name}] 的加速隧道"
                     else
                         uci set xkcptun.${tunnel_name}.enabled="1"
@@ -7307,7 +7983,9 @@ EOF
                 disable)
                     if [ -z "$tunnel_name" ]; then
                         msg="隧道名称 (tunnel_name) 不能为空"
-                    elif [ -z "$(uci -q get xkcptun.${tunnel_name})" ]; then
+                    elif ! is_ident "$tunnel_name" || [ "$tunnel_name" = "common" ] || [ "$tunnel_name" = "client" ]; then
+                        msg="隧道名称无效或使用了保留节区名 (common/client)"
+                    elif [ "$(uci -q get xkcptun.${tunnel_name})" != "client" ]; then
                         msg="未找到名称为 [${tunnel_name}] 的加速隧道"
                     else
                         uci set xkcptun.${tunnel_name}.enabled="0"
@@ -7320,7 +7998,9 @@ EOF
                 remove|del|delete)
                     if [ -z "$tunnel_name" ]; then
                         msg="隧道名称 (tunnel_name) 不能为空"
-                    elif [ -z "$(uci -q get xkcptun.${tunnel_name})" ]; then
+                    elif ! is_ident "$tunnel_name" || [ "$tunnel_name" = "common" ] || [ "$tunnel_name" = "client" ]; then
+                        msg="隧道名称无效或不允许删除保留节区 (common/client)"
+                    elif [ "$(uci -q get xkcptun.${tunnel_name})" != "client" ]; then
                         msg="未找到名称为 [${tunnel_name}] 的加速隧道"
                     else
                         uci delete xkcptun.${tunnel_name}
@@ -7394,31 +8074,49 @@ EOF
             fi
         }
 
-        manage_wan_access() {
+        get_wan_access() {
+            read -r _input
+            local cur_ssh=$(get_wan_port_status 22 "Allow-SSH")
+            local cur_http=$(get_wan_port_status 80 "Allow-HTTP")
+            local cur_https=$(get_wan_port_status 443 "Allow-HTTPS")
+
+            json_init
+            json_add_object "result"
+            json_add_boolean "success" 1
+            json_add_string "action" "get"
+            json_add_boolean "ssh" "$cur_ssh"
+            json_add_boolean "http" "$cur_http"
+            json_add_boolean "https" "$cur_https"
+            json_add_string "message" "WAN 侧远程管理端口当前状态 (SSH:$cur_ssh, HTTP:$cur_http, HTTPS:$cur_https)"
+            json_close_object
+            json_dump
+        }
+
+        set_wan_access() {
             read -r input
             json_load "$input"
-            json_get_var action "action"
             json_get_var ssh_val "ssh"
             json_get_var http_val "http"
             json_get_var https_val "https"
 
-            [ -z "$action" ] && action="get"
-
-            if [ "$action" = "set" ]; then
-                for v in "$ssh_val" "$http_val" "$https_val"; do
-                    if [ -n "$v" ] && [ "$v" != "0" ] && [ "$v" != "1" ]; then
-                        claw_fail "Invalid parameter: values must be 0 or 1"
-                        return
-                    fi
-                done
-
-                [ -n "$ssh_val" ] && set_wan_port_status 22 "Allow-SSH" "$ssh_val"
-                [ -n "$http_val" ] && set_wan_port_status 80 "Allow-HTTP" "$http_val"
-                [ -n "$https_val" ] && set_wan_port_status 443 "Allow-HTTPS" "$https_val"
-
-                uci -q commit firewall
-                /etc/init.d/firewall reload >/dev/null 2>&1
+            if [ -z "$ssh_val" ] && [ -z "$http_val" ] && [ -z "$https_val" ]; then
+                claw_fail "Missing parameter: at least one of ssh/http/https must be provided"
+                return
             fi
+
+            for v in "$ssh_val" "$http_val" "$https_val"; do
+                if [ -n "$v" ] && [ "$v" != "0" ] && [ "$v" != "1" ]; then
+                    claw_fail "Invalid parameter: values must be 0 or 1"
+                    return
+                fi
+            done
+
+            [ -n "$ssh_val" ] && set_wan_port_status 22 "Allow-SSH" "$ssh_val"
+            [ -n "$http_val" ] && set_wan_port_status 80 "Allow-HTTP" "$http_val"
+            [ -n "$https_val" ] && set_wan_port_status 443 "Allow-HTTPS" "$https_val"
+
+            uci -q commit firewall
+            /etc/init.d/firewall reload >/dev/null 2>&1
 
             local cur_ssh=$(get_wan_port_status 22 "Allow-SSH")
             local cur_http=$(get_wan_port_status 80 "Allow-HTTP")
@@ -7427,7 +8125,7 @@ EOF
             json_init
             json_add_object "result"
             json_add_boolean "success" 1
-            json_add_string "action" "$action"
+            json_add_string "action" "set"
             json_add_boolean "ssh" "$cur_ssh"
             json_add_boolean "http" "$cur_http"
             json_add_boolean "https" "$cur_https"
@@ -8150,14 +8848,10 @@ end
 
 local dt = now_up - prev_up
 if dt <= 0 or dt > 10 then
-    -- First call or stale cache (>10s): take a fresh 1s sample for accurate instantaneous rates
+    -- Non-blocking baseline sample: avoid stalling rpcd with sleep; next poll (<10s) computes exact delta
     prev = curr
     prev_up = now_up
-    os.execute("sleep 1")
-    now_up = get_uptime()
-    curr = read_proc_net_dev()
-    dt = now_up - prev_up
-    if dt <= 0 then dt = 1 end
+    dt = 1
 end
 
 -- Save current state for next poll
@@ -8513,6 +9207,35 @@ local function fail(msg)
     os.exit(0)
 end
 
+local function is_valid_ipv4(ip)
+    local a, b, c, d = tostring(ip or ""):match("^(%d+)%.(%d+)%.(%d+)%.(%d+)$")
+    a, b, c, d = tonumber(a), tonumber(b), tonumber(c), tonumber(d)
+    if not a or a > 255 or b > 255 or c > 255 or d > 255 then return false end
+    return true
+end
+
+local function is_valid_netmask(mask)
+    local a, b, c, d = tostring(mask or ""):match("^(%d+)%.(%d+)%.(%d+)%.(%d+)$")
+    local octets = { tonumber(a), tonumber(b), tonumber(c), tonumber(d) }
+    if not octets[1] then return false end
+    local valid_part = { [255]=true, [254]=true, [252]=true, [248]=true, [240]=true, [224]=true, [192]=true, [128]=true, [0]=true }
+    local seen_non255 = false
+    for i = 1, 4 do
+        local v = octets[i]
+        if v > 255 or not valid_part[v] then return false end
+        if seen_non255 and v ~= 0 then return false end
+        if v ~= 255 then seen_non255 = true end
+    end
+    if octets[1] == 0 or (octets[1] == 255 and octets[2] == 255 and octets[3] == 255 and octets[4] >= 254) then
+        return false
+    end
+    return true
+end
+
+local reserved_ifaces = {
+    lan = true, wan = true, wan6 = true, wwan = true, loopback = true, globals = true
+}
+
 if not vid or vid < 2 or vid > 4094 then
     fail("VLAN ID 必须在 2 ~ 4094 之间（VLAN 1 保留给默认管理网段）。")
 end
@@ -8520,12 +9243,23 @@ end
 if not ifname or ifname == "" then
     ifname = "vlan" .. tostring(vid)
 end
+if reserved_ifaces[ifname:lower()] then
+    fail("禁止修改或删除系统保留网络接口: " .. ifname)
+end
 if not ifname:match("^[a-zA-Z][a-zA-Z0-9_]*$") or #ifname > 15 then
     fail("接口名称格式不合法（仅支持字母数字下划线，不超过 15 字符）。")
 end
 
 if action == "delete" then
-    uci:delete("network", ifname)
+    local expected_dev = "br-lan." .. tostring(vid)
+    local cur_type = uci:get("network", ifname)
+    local cur_dev = uci:get("network", ifname, "device")
+    if cur_type == "interface" and cur_dev ~= expected_dev then
+        fail(string.format("拒绝删除：接口 %s 当前绑定设备 (%s) 与 VLAN %d (%s) 不匹配。", ifname, tostring(cur_dev or "none"), vid, expected_dev))
+    end
+    if cur_type == "interface" then
+        uci:delete("network", ifname)
+    end
     uci:foreach("network", "bridge-vlan", function(s)
         if tonumber(s.vlan) == vid then
             uci:delete("network", s[".name"])
@@ -8563,6 +9297,13 @@ if action == "delete" then
     os.exit(0)
 end
 
+-- Refuse overwriting an existing interface bound to a different device
+local exist_type = uci:get("network", ifname)
+local exist_dev = uci:get("network", ifname, "device")
+if exist_type == "interface" and exist_dev and exist_dev ~= ("br-lan." .. tostring(vid)) then
+    fail(string.format("接口名 %s 已被其他设备 (%s) 占用，请换用新名称。", ifname, tostring(exist_dev)))
+end
+
 -- Validate ports
 local parsed_ports = {}
 local untagged_ports = {}
@@ -8586,8 +9327,11 @@ if ipaddr == "" then
     local third = (vid ~= 8 and vid <= 250) and vid or ((vid % 240) + 10)
     ipaddr = string.format("192.168.%d.1", third)
 end
-if not ipaddr:match("^%d+%.%d+%.%d+%.%d+$") then
-    fail("IP 地址格式不合法: " .. ipaddr)
+if not is_valid_ipv4(ipaddr) then
+    fail("IP 地址格式或段值不合法: " .. ipaddr)
+end
+if not is_valid_netmask(netmask) then
+    fail("子网掩码格式不合法: " .. netmask)
 end
 
 -- Ensure br-lan has vlan_filtering=1 and VLAN 1 exists so default LAN never drops
@@ -8621,6 +9365,31 @@ if not has_vlan1 then
     uci:set_list("network", v1_sec, "ports", v1_ports)
     if uci:get("network", "lan", "device") == "br-lan" then
         uci:set("network", "lan", "device", "br-lan.1")
+    end
+end
+
+-- Strip conflicting untagged ports from all other bridge-vlan entries (including VLAN 1)
+if next(untagged_ports) ~= nil then
+    local updates = {}
+    uci:foreach("network", "bridge-vlan", function(s)
+        if tonumber(s.vlan) ~= vid and type(s.ports) == "table" then
+            local new_ports = {}
+            local changed = false
+            for _, pe in ipairs(s.ports) do
+                local pname, ptag = tostring(pe):match("^([^:]+)(:?.*)$")
+                if pname and ptag ~= ":t" and untagged_ports[pname] then
+                    changed = true
+                else
+                    table.insert(new_ports, pe)
+                end
+            end
+            if changed then
+                updates[s[".name"]] = new_ports
+            end
+        end
+    end)
+    for bsec, plist in pairs(updates) do
+        uci:set_list("network", bsec, "ports", plist)
     end
 end
 
@@ -8757,10 +9526,16 @@ end
 if not mac:match("^%x%x:%x%x:%x%x:%x%x:%x%x:%x%x$") then
     fail("MAC 地址格式错误（示例: aa:bb:cc:dd:ee:ff）。")
 end
-if not ip:match("^%d+%.%d+%.%d+%.%d+$") then
+local a, b, c, d = ip:match("^(%d+)%.(%d+)%.(%d+)%.(%d+)$")
+a, b, c, d = tonumber(a), tonumber(b), tonumber(c), tonumber(d)
+if not a or a > 255 or b > 255 or c > 255 or d > 255 then
     fail("IPv4 地址格式错误。")
 end
-if name == "" then name = "host_" .. mac:gsub(":", "") end
+if name == "" then
+    name = "host_" .. mac:gsub(":", "")
+elseif not name:match("^[A-Za-z0-9][A-Za-z0-9_-]*$") or #name > 63 then
+    fail("设备主机名格式不合法（仅支持字母、数字、下划线和连字符，不超过 63 字符）。")
+end
 
 local sec = nil
 uci:foreach("dhcp", "host", function(s)
@@ -8834,7 +9609,9 @@ end
 if not dest_port or dest_port < 1 or dest_port > 65535 then
     fail("内部目标端口必须在 1 ~ 65535 之间。")
 end
-if not dest_ip:match("^%d+%.%d+%.%d+%.%d+$") then
+local a, b, c, d = dest_ip:match("^(%d+)%.(%d+)%.(%d+)%.(%d+)$")
+a, b, c, d = tonumber(a), tonumber(b), tonumber(c), tonumber(d)
+if not a or a > 255 or b > 255 or c > 255 or d > 255 then
     fail("目标内网 IP 地址格式不合法。")
 end
 if proto ~= "tcp" and proto ~= "udp" and proto ~= "tcp udp" then
@@ -8842,6 +9619,8 @@ if proto ~= "tcp" and proto ~= "udp" and proto ~= "tcp udp" then
 end
 if name == "" then
     name = "fwd_" .. tostring(src_dport)
+elseif name:find("[%c]") or #name > 64 then
+    fail("转发规则名称包含非法控制字符或长度超过 64 字符。")
 end
 
 local sec = uci:add("firewall", "redirect")
@@ -8881,7 +9660,7 @@ local json = require("luci.jsonc")
 local query = arg[1] or ""
 local installed_only = (arg[2] == "1" or arg[2] == "true")
 
-if query ~= "" and not query:match("^[a-zA-Z0-9._+-]+$") then
+if query ~= "" and not query:match("^[a-zA-Z0-9][a-zA-Z0-9._+-]*$") then
     print(json.stringify({ result = { success = false, message = "搜索关键字包含非法字符。", packages = {} } }))
     os.exit(0)
 end
@@ -8896,23 +9675,28 @@ if df_f then
     if avail then free_mb = tonumber(avail) or 0 end
 end
 
+local index_missing = false
 local cmd
 local desc_cmd
 if installed_only then
     if query ~= "" then
-        cmd = string.format("apk list -I '*%s*' 2>/dev/null", query)
-        desc_cmd = string.format("apk info -d '*%s*' 2>/dev/null", query)
+        cmd = string.format("apk list -I -- '*%s*' 2>/dev/null", query)
+        desc_cmd = string.format("apk info -d -- '*%s*' 2>/dev/null", query)
     else
         cmd = "apk list -I 2>/dev/null"
         desc_cmd = "apk info -d 2>/dev/null"
     end
 else
+    local has_idx = os.execute("ls /var/cache/apk/APKINDEX* >/dev/null 2>&1")
+    if has_idx ~= 0 and has_idx ~= true then
+        index_missing = true
+    end
     if query ~= "" then
-        cmd = string.format("apk list '*%s*' 2>/dev/null", query)
-        desc_cmd = string.format("apk info -d '*%s*' 2>/dev/null", query)
+        cmd = string.format("apk list -- '*%s*' 2>/dev/null", query)
+        desc_cmd = string.format("apk info -d -- '*%s*' 2>/dev/null", query)
     else
-        cmd = "apk list 'luci-app-*' 2>/dev/null"
-        desc_cmd = "apk info -d 'luci-app-*' 2>/dev/null"
+        cmd = "apk list -- 'luci-app-*' 2>/dev/null"
+        desc_cmd = "apk info -d -- 'luci-app-*' 2>/dev/null"
     end
 end
 
@@ -8972,6 +9756,7 @@ print(json.stringify({
         success = true,
         query = query,
         installed_only = installed_only,
+        index_missing = index_missing,
         free_mb = free_mb,
         total_matched = total,
         packages = pkgs
@@ -8999,15 +9784,17 @@ local function fail(msg)
 end
 
 local pkg_list = {}
+local quoted_list = {}
 if action ~= "update" then
     if pkg == "" then
         fail("请指定需要操作的软件包名称。")
     end
     for p in pkg:gmatch("%S+") do
         if not p:match("^[a-zA-Z0-9][a-zA-Z0-9._+-]*$") then
-            fail("软件包名称包含非法字符: " .. p)
+            fail("软件包名称包含非法字符或以 '-' 开头: " .. p)
         end
         table.insert(pkg_list, p)
+        table.insert(quoted_list, "'" .. p:gsub("'", "'\\''") .. "'")
     end
     if #pkg_list == 0 then
         fail("软件包名称不能为空。")
@@ -9015,15 +9802,16 @@ if action ~= "update" then
 end
 
 local pkg_args = table.concat(pkg_list, " ")
+local pkg_quoted_args = table.concat(quoted_list, " ")
 local cmd
 if action == "update" then
     cmd = "apk update 2>&1"
 elseif action == "install" then
-    cmd = string.format("(apk add -- %s 2>&1 || (apk update >/dev/null 2>&1 && apk add -- %s 2>&1))", pkg_args, pkg_args)
+    cmd = string.format("(apk add -- %s 2>&1 || (apk update >/dev/null 2>&1 && apk add -- %s 2>&1))", pkg_quoted_args, pkg_quoted_args)
 elseif action == "remove" then
-    cmd = string.format("apk del -- %s 2>&1", pkg_args)
+    cmd = string.format("apk del -- %s 2>&1", pkg_quoted_args)
 elseif action == "upgrade" then
-    cmd = string.format("apk upgrade -- %s 2>&1", pkg_args)
+    cmd = string.format("apk upgrade -- %s 2>&1", pkg_quoted_args)
 else
     fail("不支持的 apk 操作: " .. tostring(action))
 end
@@ -9108,6 +9896,7 @@ EOF
             test_vps_ssh) test_vps_ssh ;;
             deploy_vps_frps) deploy_vps_frps ;;
             deploy_vps_xkcptun) deploy_vps_xkcptun ;;
+            get_vps_deploy_status) get_vps_deploy_status ;;
             uninstall_vps_service) uninstall_vps_service ;;
             get_vps_service_config) get_vps_service_config ;;
             update_vps_service_config) update_vps_service_config ;;
@@ -9122,7 +9911,8 @@ EOF
             manage_xkcptun_tunnel) manage_xkcptun_tunnel ;;
             get_temperature) get_temperature ;;
             get_security_check) get_security_check ;;
-            manage_wan_access) manage_wan_access ;;
+            get_wan_access) get_wan_access ;;
+            set_wan_access) set_wan_access ;;
             apply_security_hardening) apply_security_hardening ;;
             get_interface_traffic) get_interface_traffic ;;
             get_network_overview) get_network_overview ;;

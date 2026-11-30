@@ -25,7 +25,7 @@
     "type": "function",
     "function": {
       "name": "manage_wan_access",
-      "description": "管理 WAN 侧远程管理端口（SSH 22、HTTP 80、HTTPS 443）的放行开关：支持查看当前端口放行状态 (action: \"get\")，或开启/关闭指定管理端口 (action: \"set\", ssh: \"1\"/\"0\", http: \"1\"/\"0\", https: \"1\"/\"0\")。此功能是为了远程运维便利特意开放，支持按需一键开启或关闭",
+      "description": "查询或提议调整 WAN 侧远程管理端口（SSH 22、HTTP 80、HTTPS 443）的放行开关：action=\"get\" 为只读查询当前状态；action=\"set\" 会在界面生成交互式确认卡片，必须经用户显式点击确认后才会写入防火墙规则",
       "parameters": {
         "type": "object",
         "properties": {

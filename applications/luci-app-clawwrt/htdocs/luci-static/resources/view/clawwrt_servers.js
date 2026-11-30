@@ -44,6 +44,13 @@ const callDeployVpsXkcptun = rpc.declare({
     expect: { result: {} }
 });
 
+const callGetVpsDeployStatus = rpc.declare({
+    object: 'luci.clawwrt',
+    method: 'get_vps_deploy_status',
+    params: [ 'job_id' ],
+    expect: { result: {} }
+});
+
 const callUninstallVpsService = rpc.declare({
     object: 'luci.clawwrt',
     method: 'uninstall_vps_service',
@@ -795,6 +802,23 @@ return view.extend({
         }
 
         // Actions: Deploy Modal
+        async function pollVpsDeployJob(initialRes) {
+            if (!initialRes || !initialRes.pending || !initialRes.job_id) {
+                return initialRes;
+            }
+            for (let i = 0; i < 120; i++) {
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                const st = await callGetVpsDeployStatus(initialRes.job_id);
+                if (st && st.done) {
+                    return st;
+                }
+                if (st && st.success === false && !st.pending) {
+                    return st;
+                }
+            }
+            return { success: false, message: '部署等待超时（超过 180 秒）' };
+        }
+
         function openDeployModal(srv) {
             const defaultBindPort = 7001;
             const defaultWebPort = 18000;
@@ -854,7 +878,9 @@ return view.extend({
                             statDiv.innerHTML = '<span style="color: #3b82f6;">正在通过 SSH 登录服务器并自动化部署 frps 服务端（此过程大约需要 15-30 秒）...</span>';
 
                             if (typeof L !== 'undefined' && L.env) L.env.rpctimeout = 180;
-                            callDeployVpsFrps(srv.host, srv.port, srv.user, bPort, tok, wPort).then(res => {
+                            callDeployVpsFrps(srv.host, srv.port, srv.user, bPort, tok, wPort)
+                                .then(pollVpsDeployJob)
+                                .then(res => {
                                 execBtn.disabled = false;
                                 if (res && res.success) {
                                     statDiv.innerHTML = '<span style="color: #10b981; font-weight: 600;">🎉 部署成功！' + sanitizeHtml(res.message || '服务端已启动') + '</span>';
@@ -950,7 +976,9 @@ return view.extend({
                             statDiv.innerHTML = '<span style="color: #3b82f6;">正在通过 SSH 登录服务器，下载并安装 xkcptun-server deb 包（过程约 10~25 秒）...</span>';
 
                             if (typeof L !== 'undefined' && L.env) L.env.rpctimeout = 180;
-                            callDeployVpsXkcptun(srv.host, srv.port, srv.user, lPort, lKey, lMode, lFec).then(res => {
+                            callDeployVpsXkcptun(srv.host, srv.port, srv.user, lPort, lKey, lMode, lFec)
+                                .then(pollVpsDeployJob)
+                                .then(res => {
                                 execBtn.disabled = false;
                                 if (res && res.success) {
                                     statDiv.innerHTML = '<span style="color: #10b981; font-weight: 600;">🎉 部署成功！' + sanitizeHtml(res.message || '服务端已启动') + '</span>';

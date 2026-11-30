@@ -264,7 +264,7 @@ class XiaochaTester:
         self.test("路由器全方位安全基线体检", s9_security_audit)
 
         def s9_wan_access():
-            res = self.call_ubus("manage_wan_access", {"action": "status"})
+            res = self.call_ubus("get_wan_access", {})
             assert "ssh" in res, "应包含 SSH WAN 放行状态"
             assert "http" in res, "应包含 HTTP WAN 放行状态"
         self.test("WAN 远程管理端口暴露状态探测", s9_wan_access)
