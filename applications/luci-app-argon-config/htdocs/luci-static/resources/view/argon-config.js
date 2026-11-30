@@ -132,11 +132,16 @@ return view.extend({
 		o.onclick = function(ev, section_id) {
 			var file = '/tmp/argon_background.tmp';
 			return ui.uploadFile(file, ev.target).then(function(res) {
-				return L.resolveDefault(callRenameArgon(res.name), {}).then(function(ret) {
+				var baseName = String(res && res.name || '').split(/[\\/]/).pop();
+				if (!/^[A-Za-z0-9._+-]+\.(jpg|jpeg|png|gif|webp|mp4|webm)$/i.test(baseName)) {
+					ui.addNotification(null, E('p', _('Unsupported or invalid background filename: %s. Allowed: jpg/jpeg/png/gif/webp/mp4/webm without spaces or special characters.').format(res.name)));
+					return L.resolveDefault(fs.remove(file), {});
+				}
+				return L.resolveDefault(callRenameArgon(baseName), {}).then(function(ret) {
 					if (ret.result === 0)
 						return location.reload();
 					else {
-						ui.addNotification(null, E('p', _('Failed to upload file: %s.').format(res.name)));
+						ui.addNotification(null, E('p', _('Failed to upload file: %s.').format(baseName)));
 						return L.resolveDefault(fs.remove(file), {});
 					}
 				});

@@ -3,16 +3,23 @@
 		"description": "Grant UCI access for luci-app-argon-config",
 		"read": {
 			"file": {
+				"/www/luci-static/argon/background": [ "list" ],
 				"/www/luci-static/argon/background/*": [ "list" ]
 			},
 			"ubus": {
-				"luci.argon": [ "avail", "remove", "rename" ]
+				"file": [ "list", "stat" ],
+				"luci.argon": [ "avail" ]
 			},
 			"uci": [ "argon" ]
 		},
 		"write": {
+			"cgi-io": [ "upload" ],
 			"file": {
 				"/tmp/argon_background.tmp": [ "write" ]
+			},
+			"ubus": {
+				"file": [ "remove", "write" ],
+				"luci.argon": [ "remove", "rename" ]
 			},
 			"uci": [ "argon" ]
 		}

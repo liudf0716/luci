@@ -37,8 +37,11 @@
 
 	function fetchMedia(path, themeDir) {
 		let backgroundTable = [];
-		for (f in (fs.lsdir(path))) {
-			let ext = lc(split(f, '.')?.[1]);
+		for (let f in (fs.lsdir(path) ?? [])) {
+			if (!match(f, /^[A-Za-z0-9._+-]+$/) || f == '.' || f == '..')
+				continue;
+			let parts = split(f, '.');
+			let ext = (length(parts) >= 2) ? lc(parts[length(parts) - 1]) : null;
 			if (ext && index(allTypes, " " + ext + " ") != -1) {
 				let bg = {};
 				bg.type = ext;
@@ -58,7 +61,7 @@
 			let online_wallpaper = cfg.get_first('argon', 'global', 'online_wallpaper') ?? (cfg.get_first('argon', 'global', 'bing_background') == '1' ? 'bing' : null);
 			if (online_wallpaper && online_wallpaper != "none") {
 				const picurl = ubus.call("luci.argon_wallpaper", "get_url") ?? {};
-				if (picurl?.url) {
+				if (picurl?.url && match(picurl.url, /^https:\/\/[^\\"'<>()[:space:][:cntrl:]]+$/)) {
 					bgUrl = picurl.url;
 					return {bgUrl, backgroundType, mimeType};
 				}
@@ -108,7 +111,7 @@
 	<!-- Video Player End -->
 	{% else %}
 	<!-- Image Background Start -->
-	<div class="main-bg" id="main-bg" style="background-image:url({{ entityencode(bgArry.bgUrl, true) }})"></div>
+	<div class="main-bg" id="main-bg" style="background-image:url('{{ entityencode(bgArry.bgUrl, true) }}')"></div>
 	<!-- Image Background End -->
 	{% endif %}
 	<!-- Login Container Start -->
