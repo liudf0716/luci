@@ -6,6 +6,13 @@
 readonly bg_path="/www/luci-static/argon/background"
 readonly tmp_path="/tmp/argon_background.tmp"
 
+is_safe_bg_name() {
+	case "$1" in
+	""|.|..|*/*|*..*|*\\*|*[[:space:]]*|*[[:cntrl:]]*) return 1 ;;
+	esac
+	printf '%s\n' "$1" | grep -qiE '^[A-Za-z0-9._+-]+\.(jpg|jpeg|png|gif|webp|mp4|webm)$'
+}
+
 case "$1" in
 "list")
 	json_init
@@ -34,7 +41,7 @@ case "$1" in
 		json_get_var filename "filename"
 		json_cleanup
 
-		if dirname "$filename" | grep -q ".."; then
+		if ! is_safe_bg_name "$filename"; then
 			echo '{ "result": 255 }'
 			exit 255
 		fi
@@ -48,7 +55,8 @@ case "$1" in
 		json_get_var newname "newname"
 		json_cleanup
 
-		if dirname "$newname" | grep -q ".."; then
+		if ! is_safe_bg_name "$newname"; then
+			rm -f "$tmp_path"
 			echo '{ "result": 255 }'
 			exit 255
 		fi

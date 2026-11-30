@@ -1,5 +1,6 @@
 'use strict';
 
+'require dom';
 'require rpc';
 'require ui';
 'require uci';
@@ -256,6 +257,13 @@ const callDeployVpsXkcptun = rpc.declare({
     expect: { result: {} }
 });
 
+const callGetVpsDeployStatus = rpc.declare({
+    object: 'luci.clawwrt',
+    method: 'get_vps_deploy_status',
+    params: [ 'job_id' ],
+    expect: { result: {} }
+});
+
 const callUninstallVpsService = rpc.declare({
     object: 'luci.clawwrt',
     method: 'uninstall_vps_service',
@@ -283,10 +291,16 @@ const callGetSecurityCheck = rpc.declare({
     expect: { result: {} }
 });
 
-const callManageWanAccess = rpc.declare({
+const callGetWanAccess = rpc.declare({
     object: 'luci.clawwrt',
-    method: 'manage_wan_access',
-    params: [ 'action', 'ssh', 'http', 'https' ],
+    method: 'get_wan_access',
+    expect: { result: {} }
+});
+
+const callSetWanAccess = rpc.declare({
+    object: 'luci.clawwrt',
+    method: 'set_wan_access',
+    params: [ 'ssh', 'http', 'https' ],
     expect: { result: {} }
 });
 
@@ -545,7 +559,7 @@ const routerTools = [
         type: 'function',
         function: {
             name: 'manage_wan_access',
-            description: '管理 WAN 侧远程管理端口（SSH 22、HTTP 80、HTTPS 443）的放行开关：支持查看当前端口放行状态 (action: "get")，或开启/关闭指定管理端口 (action: "set", ssh: "1"/"0", http: "1"/"0", https: "1"/"0")。此功能是为了远程运维便利特意开放，支持按需一键开启或关闭',
+            description: '查询或提议修改 WAN 侧远程管理端口（SSH 22、HTTP 80、HTTPS 443）的放行开关：action="get" 为只读查询当前状态；action="set" 会在界面生成交互式确认卡片，必须经用户显式点击确认授权后才会修改防火墙规则',
             parameters: {
                 type: 'object',
                 properties: {
@@ -3233,7 +3247,32 @@ return view.extend({
         }
 
         function sanitizeHtml(str) {
-            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function escapeHtml(str) {
+            return sanitizeHtml(str);
+        }
+
+        function isSafeHttpUrl(url) {
+            return /^https?:\/\/[^\s"'<>]+$/i.test(String(url || '').trim());
+        }
+
+        async function pollVpsDeployJob(initialRes) {
+            if (!initialRes || !initialRes.pending || !initialRes.job_id) {
+                return initialRes;
+            }
+            for (let i = 0; i < 120; i++) {
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                const st = await callGetVpsDeployStatus(initialRes.job_id);
+                if (st && st.done) {
+                    return st;
+                }
+                if (st && st.success === false && !st.pending) {
+                    return st;
+                }
+            }
+            return { success: false, message: '部署等待超时（超过 180 秒）' };
         }
 
         function appendSwitchPortProposalCard(param) {
@@ -4565,7 +4604,10 @@ return view.extend({
                             btn.style.border = `1px solid ${active ? '#16a34a' : 'var(--cw-border)'}`;
                             btn.style.background = active ? 'rgba(22, 163, 74, 0.12)' : 'var(--cw-bg-subtle)';
                             btn.style.color = active ? '#16a34a' : 'var(--cw-text-muted)';
-                            btn.innerHTML = `${active ? '🟢' : '⚪'} ${portName} (${portNum}): <strong>${active ? '外网已开启' : '外网已关闭'}</strong>`;
+                            dom.content(btn, [
+                                document.createTextNode(`${active ? '🟢' : '⚪'} ${portName} (${portNum}): `),
+                                E('strong', {}, active ? '外网已开启' : '外网已关闭')
+                            ]);
                             appendMessage('assistant', `🛠️ **WAN 口管理端口已更新**：[${portName}] 端口 ${portNum} 当前状态为 **${active ? '放行开启 (允许外网访问)' : '安全关闭 (仅限内网访问)'}**。`);
                         }).catch(err => {
                             btn.disabled = false;
@@ -4573,23 +4615,26 @@ return view.extend({
                         });
                     }
                 });
-                btn.innerHTML = `${active ? '🟢' : '⚪'} ${portName} (${portNum}): <strong>${active ? '外网已开启' : '外网已关闭'}</strong>`;
+                dom.content(btn, [
+                    document.createTextNode(`${active ? '🟢' : '⚪'} ${portName} (${portNum}): `),
+                    E('strong', {}, active ? '外网已开启' : '外网已关闭')
+                ]);
                 return btn;
             }
 
             const sshBtn = createPortToggleBtn('SSH 管理', '22', currentSsh, function(targetState) {
                 currentSsh = (targetState === '1');
-                return callManageWanAccess('set', targetState, '', '');
+                return callSetWanAccess(targetState, '', '');
             });
 
             const httpBtn = createPortToggleBtn('HTTP 网页', '80', currentHttp, function(targetState) {
                 currentHttp = (targetState === '1');
-                return callManageWanAccess('set', '', targetState, '');
+                return callSetWanAccess('', targetState, '');
             });
 
             const httpsBtn = createPortToggleBtn('HTTPS 网页', '443', currentHttps, function(targetState) {
                 currentHttps = (targetState === '1');
-                return callManageWanAccess('set', '', '', targetState);
+                return callSetWanAccess('', '', targetState);
             });
 
             wanBtnsContainer.appendChild(sshBtn);
@@ -4755,7 +4800,10 @@ return view.extend({
                             b.style.border = `1px solid ${state ? '#16a34a' : 'var(--cw-border)'}`;
                             b.style.background = state ? 'rgba(22, 163, 74, 0.12)' : 'var(--cw-bg-subtle)';
                             b.style.color = state ? '#16a34a' : 'var(--cw-text-muted)';
-                            b.innerHTML = `${state ? '🟢' : '⚪'} ${name} (${port}): <strong>${state ? '外网已开启' : '外网已关闭'}</strong>`;
+                            dom.content(b, [
+                                document.createTextNode(`${state ? '🟢' : '⚪'} ${name} (${port}): `),
+                                E('strong', {}, state ? '外网已开启' : '外网已关闭')
+                            ]);
                             appendMessage('assistant', `🛠️ **已切换 WAN 口 ${name} (${port}) 状态为**：**${state ? '开启放行' : '安全关闭'}**。`);
                         }).catch(err => {
                             b.disabled = false;
@@ -4763,13 +4811,16 @@ return view.extend({
                         });
                     }
                 });
-                b.innerHTML = `${state ? '🟢' : '⚪'} ${name} (${port}): <strong>${state ? '外网已开启' : '外网已关闭'}</strong>`;
+                dom.content(b, [
+                    document.createTextNode(`${state ? '🟢' : '⚪'} ${name} (${port}): `),
+                    E('strong', {}, state ? '外网已开启' : '外网已关闭')
+                ]);
                 return b;
             }
 
-            btnsContainer.appendChild(createBtn('SSH 管理', '22', currentSsh, s => { currentSsh = (s === '1'); return callManageWanAccess('set', s, '', ''); }));
-            btnsContainer.appendChild(createBtn('HTTP 网页', '80', currentHttp, s => { currentHttp = (s === '1'); return callManageWanAccess('set', '', s, ''); }));
-            btnsContainer.appendChild(createBtn('HTTPS 网页', '443', currentHttps, s => { currentHttps = (s === '1'); return callManageWanAccess('set', '', '', s); }));
+            btnsContainer.appendChild(createBtn('SSH 管理', '22', currentSsh, s => { currentSsh = (s === '1'); return callSetWanAccess(s, '', ''); }));
+            btnsContainer.appendChild(createBtn('HTTP 网页', '80', currentHttp, s => { currentHttp = (s === '1'); return callSetWanAccess('', s, ''); }));
+            btnsContainer.appendChild(createBtn('HTTPS 网页', '443', currentHttps, s => { currentHttps = (s === '1'); return callSetWanAccess('', '', s); }));
 
             const foot = E('div', { 'style': 'display: flex; justify-content: flex-end;' }, [
                 E('button', {
@@ -4783,6 +4834,97 @@ return view.extend({
             card.appendChild(desc);
             card.appendChild(btnsContainer);
             card.appendChild(foot);
+
+            chatWindow.appendChild(card);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function appendWanAccessConfirmCard(param) {
+            const p = param || {};
+            const changes = [];
+            if (p.ssh === '0' || p.ssh === '1') changes.push({ label: 'SSH 管理端口 (22/tcp)', val: p.ssh === '1' ? '开启公网放行 (高危)' : '关闭公网放行 (安全)' });
+            if (p.http === '0' || p.http === '1') changes.push({ label: 'HTTP 网页管理端口 (80/tcp)', val: p.http === '1' ? '开启公网放行 (高危)' : '关闭公网放行 (安全)' });
+            if (p.https === '0' || p.https === '1') changes.push({ label: 'HTTPS 网页管理端口 (443/tcp)', val: p.https === '1' ? '开启公网放行 (注意风险)' : '关闭公网放行 (安全)' });
+
+            const hasEnable = (p.ssh === '1' || p.http === '1' || p.https === '1');
+            const card = E('div', {
+                'class': 'wan-access-confirm-card',
+                'style': `background: var(--cw-bg-card); border: 2px solid ${hasEnable ? '#d97706' : '#0284c7'}; border-radius: 12px; padding: 16px 18px; margin: 12px 0; box-shadow: var(--cw-card-shadow);`
+            }, [
+                E('div', { 'style': 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid var(--cw-border); padding-bottom: 8px;' }, [
+                    E('div', { 'style': 'font-weight: 700; font-size: 15px; color: var(--cw-text-main); display: flex; align-items: center; gap: 8px;' }, [
+                        E('span', { 'style': 'font-size: 18px;' }, hasEnable ? '⚠️' : '🛡️'),
+                        E('span', {}, 'WAN 侧远程管理端口变更确认')
+                    ]),
+                    E('span', { 'style': 'font-size: 11px; color: #d97706; font-weight: 700;' }, '需用户确认')
+                ]),
+                E('div', { 'style': 'font-size: 12.5px; color: var(--cw-text-sub); margin-bottom: 12px; line-height: 1.5;' },
+                    hasEnable
+                        ? '注意：直接对公网放行 WAN 管理端口存在被扫描和爆破风险。请确认后点击下方按钮执行生效。'
+                        : '确认按以下策略更新防火墙 WAN 侧远程管理规则并重载防火墙：'
+                ),
+                E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px;' },
+                    changes.length > 0
+                        ? changes.map(c => E('div', { 'style': 'display: flex; justify-content: space-between; font-size: 12.5px;' }, [
+                            E('span', { 'style': 'color: var(--cw-text-muted);' }, c.label),
+                            E('strong', { 'style': 'color: var(--cw-text-main);' }, c.val)
+                        ]))
+                        : [ E('div', { 'style': 'font-size: 12.5px; color: var(--cw-text-muted);' }, '未指定端口参数变更（ssh / http / https）。') ]
+                ),
+                E('div', { 'id': 'wan-confirm-status', 'style': 'display: none; font-size: 12.5px; padding: 8px 10px; border-radius: 6px; margin-bottom: 10px;' }),
+                E('div', { 'style': 'display: flex; gap: 10px; justify-content: flex-end;' }, [
+                    E('button', {
+                        'class': 'btn cbi-button',
+                        'style': 'padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px;',
+                        'click': function() {
+                            card.remove();
+                            appendMessage('assistant', '已取消 WAN 侧远程管理端口修改操作。');
+                        }
+                    }, '放弃取消'),
+                    E('button', {
+                        'class': 'btn cbi-button cbi-button-apply',
+                        'style': `background: ${hasEnable ? '#d97706' : '#0284c7'}; color: #fff; border: none; padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 700;`,
+                        'disabled': changes.length === 0 ? 'disabled' : null,
+                        'click': function(ev) {
+                            const btn = ev.target;
+                            const statEl = card.querySelector('#wan-confirm-status');
+                            btn.disabled = true;
+                            btn.innerText = '⏳ 正在应用防火墙规则...';
+                            callSetWanAccess(p.ssh || '', p.http || '', p.https || '').then(res => {
+                                if (res && res.success) {
+                                    btn.innerText = '✅ 已生效';
+                                    btn.style.background = '#16a34a';
+                                    if (statEl) {
+                                        statEl.style.display = 'block';
+                                        statEl.style.background = '#f0fdf4';
+                                        statEl.style.color = '#166534';
+                                        statEl.textContent = res.message || 'WAN 端口规则已更新并生效';
+                                    }
+                                    appendMessage('assistant', `🛠️ **WAN 侧远程管理端口已更新生效**：${res.message || ''}`);
+                                } else {
+                                    btn.disabled = false;
+                                    btn.innerText = '确认执行修改';
+                                    if (statEl) {
+                                        statEl.style.display = 'block';
+                                        statEl.style.background = '#fef2f2';
+                                        statEl.style.color = '#991b1b';
+                                        statEl.textContent = (res && res.message) || '修改失败';
+                                    }
+                                }
+                            }).catch(err => {
+                                btn.disabled = false;
+                                btn.innerText = '确认执行修改';
+                                if (statEl) {
+                                    statEl.style.display = 'block';
+                                    statEl.style.background = '#fef2f2';
+                                    statEl.style.color = '#991b1b';
+                                    statEl.textContent = '执行异常: ' + (err && err.message ? err.message : err);
+                                }
+                            });
+                        }
+                    }, '确认执行修改')
+                ])
+            ]);
 
             chatWindow.appendChild(card);
             chatWindow.scrollTop = chatWindow.scrollHeight;
@@ -6221,12 +6363,12 @@ return view.extend({
                                         statusDiv.style.background = '#fefce8';
                                         statusDiv.style.border = '1px solid #fef08a';
                                         statusDiv.style.color = '#854d0e';
-                                        statusDiv.innerHTML = `⚠️ <strong>免密连接成功（用户: ${user}），但检测到该用户执行 sudo 需要密码！</strong><br><span style="font-size: 12px;">自动部署服务端需要管理员提权。请在 VPS 终端执行免密提权配置：<code>echo '$USER ALL=(ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/$USER</code>，或者改用 root 用户。</span>`;
+                                        statusDiv.innerHTML = `⚠️ <strong>免密连接成功（用户: ${escapeHtml(user)}），但检测到该用户执行 sudo 需要密码！</strong><br><span style="font-size: 12px;">自动部署服务端需要管理员提权。请在 VPS 终端执行免密提权配置：<code>echo '$USER ALL=(ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/$USER</code>，或者改用 root 用户。</span>`;
                                     } else {
                                         statusDiv.style.background = '#f0fdf4';
                                         statusDiv.style.border = '1px solid #bbf7d0';
                                         statusDiv.style.color = '#15803d';
-                                        statusDiv.innerHTML = `🎉 <strong>免密连接与管理员权限检查通过！</strong><br><span style="font-size: 12px;">已成功通过 Ed25519 公钥握手 VPS (${user}@${ip}:${port})，可以开始一键自动部署服务端。</span>`;
+                                        statusDiv.innerHTML = `🎉 <strong>免密连接与管理员权限检查通过！</strong><br><span style="font-size: 12px;">已成功通过 Ed25519 公钥握手 VPS (${escapeHtml(user)}@${escapeHtml(ip)}:${escapeHtml(port)})，可以开始一键自动部署服务端。</span>`;
                                     }
                                 } else {
                                     statusDiv.style.background = '#fef2f2';
@@ -6269,10 +6411,12 @@ return view.extend({
                             statusDiv.style.background = '#eff6ff';
                             statusDiv.style.border = '1px solid #bfdbfe';
                             statusDiv.style.color = '#1e40af';
-                            statusDiv.innerHTML = `⏳ 正在连接 VPS (${user}@${ip}) 下载安装 frps、生成配置、创建 systemd 服务并启动路由器 xfrpc...`;
+                            statusDiv.innerHTML = `⏳ 正在连接 VPS (${escapeHtml(user)}@${escapeHtml(ip)}) 下载安装 frps、生成配置、创建 systemd 服务并启动路由器 xfrpc...`;
 
                             if (typeof L !== 'undefined' && L.env) L.env.rpctimeout = 180;
-                            callDeployVpsFrps(ip, port, user, '7001', '', webP).then(res => {
+                            callDeployVpsFrps(ip, port, user, '7001', '', webP)
+                                .then(pollVpsDeployJob)
+                                .then(res => {
                                 if (res && res.success) {
                                     btn.innerText = '✅ 部署完成并已连通！';
                                     btn.style.background = '#16a34a';
@@ -6280,9 +6424,30 @@ return view.extend({
                                     statusDiv.style.background = '#f0fdf4';
                                     statusDiv.style.border = '1px solid #bbf7d0';
                                     statusDiv.style.color = '#15803d';
-                                    statusDiv.innerHTML = `🎉 <strong>双端部署成功！</strong><br>公网访问链接：<a href="${res.web_url}" target="_blank" style="color: #15803d; font-weight: 700; text-decoration: underline;">${res.web_url}</a>`;
-
-                                    appendMessage('assistant', `🎉 **VPS 内网穿透已成功自动部署并连通！**\n\n• **云端服务器**：\`${res.vps_user || user}@${res.vps_ip}:${res.server_port}\` (frps 已注册为 systemd 系统自启服务)\n• **公网 Web 访问**：[${res.web_url}](${res.web_url})\n• **路由器客户端**：\`xfrpc\` 已自动同步配置并完成握手连接。\n\n您现在可以在任何外网设备通过上述网址直接访问本路由器的 LuCI 管理后台！`);
+                                    const safeWebUrl = isSafeHttpUrl(res.web_url) ? String(res.web_url).trim() : '';
+                                    if (safeWebUrl) {
+                                        dom.content(statusDiv, [
+                                            document.createTextNode('🎉 '),
+                                            E('strong', {}, '双端部署成功！'),
+                                            E('br'),
+                                            document.createTextNode('公网访问链接：'),
+                                            E('a', {
+                                                'href': safeWebUrl,
+                                                'target': '_blank',
+                                                'rel': 'noopener noreferrer',
+                                                'style': 'color: #15803d; font-weight: 700; text-decoration: underline;'
+                                            }, safeWebUrl)
+                                        ]);
+                                        appendMessage('assistant', `🎉 **VPS 内网穿透已成功自动部署并连通！**\n\n• **云端服务器**：\`${res.vps_user || user}@${res.vps_ip}:${res.server_port}\` (frps 已注册为 systemd 系统自启服务，TLS 加密已默认启用)\n• **公网 Web 访问**：[${safeWebUrl}](${safeWebUrl})\n• **路由器客户端**：\`xfrpc\` 已自动同步配置并完成握手连接。`);
+                                    } else {
+                                        dom.content(statusDiv, [
+                                            document.createTextNode('🎉 '),
+                                            E('strong', {}, '双端部署成功（已默认开启 TLS 加密）！'),
+                                            E('br'),
+                                            document.createTextNode(res.message || '出于安全策略默认未公网暴露 80 管理后台，可按需手动添加穿透映射。')
+                                        ]);
+                                        appendMessage('assistant', `🎉 **VPS 内网穿透已成功自动部署并连通！**\n\n• **云端服务器**：\`${res.vps_user || user}@${res.vps_ip}:${res.server_port}\` (frps 已注册为 systemd 系统自启服务)\n• **安全传输**：\`xfrpc\` 已默认启用 **TLS 加密** 并完成连接，默认未将路由器 80 管理后台直接暴露在公网。\n\n如需外网访问特定内网业务端口，可直接对我说“添加一个穿透规则”。`);
+                                    }
                                 } else {
                                     btn.disabled = false;
                                     btn.innerText = '🚀 一键自动部署服务端并拉通穿透';
@@ -6547,7 +6712,7 @@ return view.extend({
                             statusDiv.style.background = '#eff6ff';
                             statusDiv.style.border = '1px solid #bfdbfe';
                             statusDiv.style.color = '#1e40af';
-                            statusDiv.innerHTML = `正在尝试通过 Ed25519 密钥连接 ${user}@${ip}:${port} 并探测权限与环境...`;
+                            statusDiv.innerHTML = `正在尝试通过 Ed25519 密钥连接 ${escapeHtml(user)}@${escapeHtml(ip)}:${escapeHtml(port)} 并探测权限与环境...`;
 
                             callTestVpsSsh(ip, port, user).then(res => {
                                 btn.disabled = false;
@@ -6556,7 +6721,7 @@ return view.extend({
                                     statusDiv.style.background = '#f0fdf4';
                                     statusDiv.style.border = '1px solid #bbf7d0';
                                     statusDiv.style.color = '#15803d';
-                                    statusDiv.innerHTML = `🎉 <strong>免密连接与管理员权限检查通过！</strong><br><span style="font-size: 12px;">已成功通过 Ed25519 公钥握手 VPS (${user}@${ip}:${port})，随时可以点击右侧一键部署。</span>`;
+                                    statusDiv.innerHTML = `🎉 <strong>免密连接与管理员权限检查通过！</strong><br><span style="font-size: 12px;">已成功通过 Ed25519 公钥握手 VPS (${escapeHtml(user)}@${escapeHtml(ip)}:${escapeHtml(port)})，随时可以点击右侧一键部署。</span>`;
                                 } else {
                                     statusDiv.style.background = '#fef2f2';
                                     statusDiv.style.border = '1px solid #fecaca';
@@ -6606,10 +6771,12 @@ return view.extend({
                             statusDiv.style.background = '#eff6ff';
                             statusDiv.style.border = '1px solid #bfdbfe';
                             statusDiv.style.color = '#1e40af';
-                            statusDiv.innerHTML = `⏳ 正在连接 VPS (${user}@${ip}) 下载并安装 xkcptun-server deb 软件包、写入 systemd 服务并启动路由器加速客户端...<br><span style="font-size:11px;color:#64748b;">（正常耗时 3~10 秒，若 VPS 缺少基础库会自动补齐依赖，请稍候）</span>`;
+                            statusDiv.innerHTML = `⏳ 正在连接 VPS (${escapeHtml(user)}@${escapeHtml(ip)}) 下载并安装 xkcptun-server deb 软件包、写入 systemd 服务并启动路由器加速客户端...<br><span style="font-size:11px;color:#64748b;">（正常耗时 3~10 秒，若 VPS 缺少基础库会自动补齐依赖，请稍候）</span>`;
 
                             if (typeof L !== 'undefined' && L.env) L.env.rpctimeout = 180;
-                            callDeployVpsXkcptun(ip, port, user, lPort, lKey, lMode, '1').then(res => {
+                            callDeployVpsXkcptun(ip, port, user, lPort, lKey, lMode, '1')
+                                .then(pollVpsDeployJob)
+                                .then(res => {
                                 clearInterval(timer);
                                 if (res && res.success) {
                                     btn.innerText = `✅ 部署完成并已连通 (${elapsed}s)！`;
@@ -6618,7 +6785,7 @@ return view.extend({
                                     statusDiv.style.background = '#f0fdf4';
                                     statusDiv.style.border = '1px solid #bbf7d0';
                                     statusDiv.style.color = '#15803d';
-                                    statusDiv.innerHTML = `🎉 <strong>双端加速部署成功！</strong><br>KCP 加速服务器：<code>${ip}:${lPort}/udp</code> (模式: ${lMode})，路由器客户端已自动拉通。`;
+                                    statusDiv.innerHTML = `🎉 <strong>双端加速部署成功！</strong><br>KCP 加速服务器：<code>${escapeHtml(ip)}:${escapeHtml(lPort)}/udp</code> (模式: ${escapeHtml(lMode)})，路由器客户端已自动拉通。`;
 
                                     appendMessage('assistant', `🎉 **VPS xkcptun 网络加速服务端 (deb) 已成功自动部署并启动！**\n\n• **云端服务器**：\`${res.vps_user || user}@${res.vps_ip}:${res.listen_port}/udp\` (xkcp_server 已通过 deb 安装并注册为 systemd 系统自启服务)\n• **加速模式**：\`${res.mode || lMode}\` (FEC 容错: 开启)\n• **路由器客户端**：\`xkcptun\` 已自动配置对应远端 IP、端口与认证密钥并启动连接！\n\n您现在可以在「网络加速与分流」中享受极速抗丢包网络加速。`);
                                 } else {
@@ -6872,7 +7039,7 @@ return view.extend({
                                 statusDiv.style.background = '#eff6ff';
                                 statusDiv.style.border = '1px solid #bfdbfe';
                                 statusDiv.style.color = '#1e40af';
-                                statusDiv.innerHTML = `正在向 ${user}@${ip}:${port} 尝试通过 Ed25519 密钥连接...`;
+                                statusDiv.innerHTML = `正在向 ${escapeHtml(user)}@${escapeHtml(ip)}:${escapeHtml(port)} 尝试通过 Ed25519 密钥连接...`;
 
                                 callTestVpsSsh(ip, port, user).then(res => {
                                     btn.disabled = false;
@@ -7020,7 +7187,7 @@ return view.extend({
                             statDiv.style.background = '#fef2f2';
                             statDiv.style.border = '1px solid #fecaca';
                             statDiv.style.color = '#991b1b';
-                            statDiv.innerHTML = `⏳ 正在通过 SSH 免密登录 VPS [${vpsTarget}] 停止服务并清理残留...`;
+                            statDiv.innerHTML = `⏳ 正在通过 SSH 免密登录 VPS [${escapeHtml(vpsTarget)}] 停止服务并清理残留...`;
 
                             callUninstallVpsService('', vpsTarget, '', '', '', serviceType).then(res => {
                                 if (res && res.success) {
@@ -7145,7 +7312,7 @@ return view.extend({
                             statDiv.style.background = '#eff6ff';
                             statDiv.style.border = '1px solid #bfdbfe';
                             statDiv.style.color = '#1e40af';
-                            statDiv.innerHTML = `⏳ 正在通过 SSH 免密通道在 VPS [${vpsTarget}] 写入新配置文件并验证守护进程存活...`;
+                            statDiv.innerHTML = `⏳ 正在通过 SSH 免密通道在 VPS [${escapeHtml(vpsTarget)}] 写入新配置文件并验证守护进程存活...`;
 
                             if (typeof L !== 'undefined' && L.env) L.env.rpctimeout = 180;
                             callUpdateVpsServiceConfig(
@@ -7183,7 +7350,7 @@ return view.extend({
                                 statDiv.style.background = '#fef2f2';
                                 statDiv.style.border = '1px solid #fecaca';
                                 statDiv.style.color = '#991b1b';
-                                statDiv.innerHTML = `❌ 连接或执行异常: ${err}`;
+                                statDiv.innerHTML = `❌ 连接或执行异常: ${sanitizeHtml(err && err.message ? err.message : err)}`;
                             });
                         }
                     }, `🚀 确认更新配置并平滑重启服务`)
@@ -7528,7 +7695,7 @@ return view.extend({
             let res;
             try {
                 const sid = (typeof L !== 'undefined' && L.env && L.env.sessionid) || '';
-                res = await fetch('/cgi-bin/clawwrt-stream', {
+                res = await fetch('/cgi-bin/clawwrt-stream' + (sid ? '?sessionid=' + encodeURIComponent(sid) : ''), {
                     method: 'POST',
                     signal: ctrl.signal,
                     credentials: 'same-origin',
@@ -7706,9 +7873,20 @@ return view.extend({
                             } else if (fnName === 'propose_apk_action') {
                                 appendApkProposalCard(fnArgs);
                                 toolResult = { status: 'proposed_to_user', message: 'apk 软件管理确认卡片已在界面生成，等待用户点击授权执行。' };
-                            } else if (fnName === 'manage_wan_access') {
-                                toolResult = await callManageWanAccess(fnArgs.action || 'get', fnArgs.ssh || '', fnArgs.http || '', fnArgs.https || '');
+                            } else if (fnName === 'get_wan_access') {
+                                toolResult = await callGetWanAccess();
                                 appendWanAccessCard(toolResult);
+                            } else if (fnName === 'set_wan_access') {
+                                appendWanAccessConfirmCard(fnArgs);
+                                toolResult = { status: 'proposed_to_user', message: 'WAN 侧远程管理端口修改确认卡片已在界面生成，等待用户显式点击确认授权。' };
+                            } else if (fnName === 'manage_wan_access') {
+                                if ((fnArgs.action || 'get') === 'set') {
+                                    appendWanAccessConfirmCard(fnArgs);
+                                    toolResult = { status: 'proposed_to_user', message: 'WAN 侧远程管理端口修改确认卡片已在界面生成，等待用户显式点击确认授权。' };
+                                } else {
+                                    toolResult = await callGetWanAccess();
+                                    appendWanAccessCard(toolResult);
+                                }
                             } else if (fnName === 'get_acceleration_status') {
                                 toolResult = await callGetAccelerationStatus();
                                 appendAccelerationCard(toolResult);
@@ -7855,10 +8033,16 @@ return view.extend({
                         const header = indicator.querySelector('.indicator-header');
                         if (header) {
                             const failed = !!(toolResult && (toolResult.error || toolResult.success === false || toolResult.success === 0));
-                            const safeFn = escapeHtml(fnName);
-                            header.innerHTML = failed
-                                ? `❌ <span style="color: #b91c1c; font-weight: 600;">luci.clawwrt 调用失败</span> <code style="font-size: 11px; background: #e2e8f0; padding: 1px 5px; border-radius: 3px;">ubus: ${safeFn}</code>`
-                                : `✅ <span style="color: #15803d; font-weight: 600;">已通过 luci.clawwrt 成功获取事实数据</span> <code style="font-size: 11px; background: #e2e8f0; padding: 1px 5px; border-radius: 3px;">ubus: ${safeFn}</code>`;
+                            dom.content(header, [
+                                document.createTextNode(failed ? '❌ ' : '✅ '),
+                                E('span', {
+                                    'style': failed ? 'color: #b91c1c; font-weight: 600;' : 'color: #15803d; font-weight: 600;'
+                                }, failed ? 'luci.clawwrt 调用失败' : '已通过 luci.clawwrt 成功获取事实数据'),
+                                document.createTextNode(' '),
+                                E('code', {
+                                    'style': 'font-size: 11px; background: #e2e8f0; padding: 1px 5px; border-radius: 3px;'
+                                }, 'ubus: ' + fnName)
+                            ]);
                         }
                         
                         // Collapsible JSON raw result details
@@ -7926,7 +8110,7 @@ return view.extend({
                     if (netDesc) netDesc.innerText = `外网延迟: ${sum.latency || '< 10ms'} · DNS 解析: 正常 · WAN: ${sum.wan_ip || '已连接'}`;
 
                     if (pillDot) { pillDot.style.background = '#16a34a'; pillDot.style.boxShadow = '0 0 6px rgba(22, 163, 74, 0.7)'; }
-                    if (pillText) pillText.innerHTML = `<span style="color: #16a34a; font-weight: 700;">🟢 外网畅通</span> <span style="font-size: 11px; opacity: 0.85;">(${sum.latency || '< 10ms'})</span>`;
+                    if (pillText) pillText.innerHTML = `<span style="color: #16a34a; font-weight: 700;">🟢 外网畅通</span> <span style="font-size: 11px; opacity: 0.85;">(${escapeHtml(sum.latency || '< 10ms')})</span>`;
                 } else if (sum.online && !sum.dns_ok) {
                     if (netCard) { netCard.style.borderColor = '#fde047'; netCard.style.background = '#fefce8'; }
                     if (netDot) { netDot.style.background = '#ca8a04'; netDot.style.boxShadow = '0 0 10px rgba(202, 138, 4, 0.7)'; }
@@ -7979,20 +8163,21 @@ return view.extend({
                         const v2 = tiles[2].querySelector('.metric-val2');
                         const pillSec = document.getElementById('pill-security-text');
 
+                        const scoreText = escapeHtml(sec.score);
                         if (sec.level === 'danger') {
-                            if (v1) v1.innerHTML = `<span style="color: #dc2626; font-weight: 700;">⚠️ ${sec.score}/100 分 · 高危隐患</span>`;
+                            if (v1) v1.innerHTML = `<span style="color: #dc2626; font-weight: 700;">⚠️ ${scoreText}/100 分 · 高危隐患</span>`;
                             if (v2) v2.innerText = `发现高危风险 · 点击排查`;
-                            if (pillSec) pillSec.innerHTML = `<span style="color: #dc2626; font-weight: 600;">⚠️ ${sec.score}/100分 · 高危</span>`;
+                            if (pillSec) pillSec.innerHTML = `<span style="color: #dc2626; font-weight: 600;">⚠️ ${scoreText}/100分 · 高危</span>`;
                         } else if (sec.level === 'warning') {
                             const subText = (sec.score >= 80) ? '基本良好' : '建议加固';
                             const pillText = (sec.score >= 80) ? '良好' : '需加固';
-                            if (v1) v1.innerHTML = `<span style="color: #d97706; font-weight: 700;">⚠️ ${sec.score}/100 分 · ${subText}</span>`;
+                            if (v1) v1.innerHTML = `<span style="color: #d97706; font-weight: 700;">⚠️ ${scoreText}/100 分 · ${escapeHtml(subText)}</span>`;
                             if (v2) v2.innerText = `加固建议 ${sec.warning_count} 项 · 点击排查`;
-                            if (pillSec) pillSec.innerHTML = `<span style="color: #d97706; font-weight: 600;">⚠️ ${sec.score}/100分 · ${pillText}</span>`;
+                            if (pillSec) pillSec.innerHTML = `<span style="color: #d97706; font-weight: 600;">⚠️ ${scoreText}/100分 · ${escapeHtml(pillText)}</span>`;
                         } else {
-                            if (v1) v1.innerHTML = `<span style="color: #16a34a; font-weight: 700;">🟢 ${sec.score}/100 分 · 基线通过</span>`;
+                            if (v1) v1.innerHTML = `<span style="color: #16a34a; font-weight: 700;">🟢 ${scoreText}/100 分 · 基线通过</span>`;
                             if (v2) v2.innerText = '核心基线全达标 · 点击体检';
-                            if (pillSec) pillSec.innerHTML = `<span style="color: #16a34a; font-weight: 600;">🟢 ${sec.score}/100分 · 通过</span>`;
+                            if (pillSec) pillSec.innerHTML = `<span style="color: #16a34a; font-weight: 600;">🟢 ${scoreText}/100分 · 通过</span>`;
                         }
                     }).catch(function() {});
                 }
@@ -8000,8 +8185,8 @@ return view.extend({
                 callGetInterfaceTraffic().then(trf => {
                     if (!trf) return;
                     const pillTrf = document.getElementById('pill-traffic-text');
-                    const rxRate = trf.total_rx_rate_fmt || (trf.wan && trf.wan.rx_rate_fmt) || '0 B/s';
-                    const txRate = trf.total_tx_rate_fmt || (trf.wan && trf.wan.tx_rate_fmt) || '0 B/s';
+                    const rxRate = escapeHtml(trf.total_rx_rate_fmt || (trf.wan && trf.wan.rx_rate_fmt) || '0 B/s');
+                    const txRate = escapeHtml(trf.total_tx_rate_fmt || (trf.wan && trf.wan.tx_rate_fmt) || '0 B/s');
                     if (pillTrf) {
                         pillTrf.innerHTML = `<span style="font-weight: 600; color: var(--cw-text-main);">⚡ ↓ ${rxRate}  ↑ ${txRate}</span>`;
                     }
@@ -8168,14 +8353,15 @@ return view.extend({
                                         testResultDiv.style.background = '#f0fdf4';
                                         testResultDiv.style.border = '1px solid #bbf7d0';
                                         testResultDiv.style.color = '#15803d';
-                                        testResultDiv.innerHTML = `🎉 <strong>连接成功！API Key 认证通过</strong><br><span style="font-size: 12px; color: #166534;">响应延迟: ${tElapsed} ms · 模型 [${testModel}] 正常可用</span>`;
+                                        testResultDiv.innerHTML = `🎉 <strong>连接成功！API Key 认证通过</strong><br><span style="font-size: 12px; color: #166534;">响应延迟: ${escapeHtml(tElapsed)} ms · 模型 [${escapeHtml(testModel)}] 正常可用</span>`;
                                     } else {
                                         let errDetail = '';
+                                        const rawErr = (typeof testResp.text === 'function') ? await testResp.text() : '';
                                         try {
-                                            const errJson = await testResp.json();
-                                            errDetail = errJson.error ? (errJson.error.message || JSON.stringify(errJson.error)) : JSON.stringify(errJson);
-                                        } catch(e) {
-                                            errDetail = (await testResp.text()) || `HTTP ${testResp.status}`;
+                                            const errJson = rawErr ? JSON.parse(rawErr) : null;
+                                            errDetail = (errJson && errJson.error) ? (errJson.error.message || JSON.stringify(errJson.error)) : (errJson ? JSON.stringify(errJson) : (rawErr || `HTTP ${testResp.status}`));
+                                        } catch (e) {
+                                            errDetail = rawErr || `HTTP ${testResp.status}`;
                                         }
 
                                         testResultDiv.style.background = '#fef2f2';
@@ -8187,7 +8373,7 @@ return view.extend({
                                         } else if (testResp.status === 402) {
                                             testResultDiv.innerHTML = `❌ <strong>余额不足 (HTTP 402)：</strong><br>您的 DeepSeek 账户余额不足或欠费，请前往 platform.deepseek.com 充值。`;
                                         } else {
-                                            testResultDiv.innerHTML = `❌ <strong>调用失败 (HTTP ${testResp.status})：</strong><br>${sanitizeHtml(errDetail)}`;
+                                            testResultDiv.innerHTML = `❌ <strong>调用失败 (HTTP ${escapeHtml(testResp.status)})：</strong><br>${sanitizeHtml(errDetail)}`;
                                         }
                                     }
                                 } catch (netErr) {
@@ -8211,16 +8397,25 @@ return view.extend({
                                 'style': 'background: #2563eb; color: #fff;',
                                 'click': function() {
                                     const newKey = keyInput.value.trim();
-                                    aiConfig.apiKey = '';
-                                    try { localStorage.removeItem('chawrt_deepseek_key'); } catch (e) {}
-                                    aiConfig.model = modelSelect.value;
-                                    aiConfig.apiUrl = normalizeApiUrl(urlInput.value.trim() || 'https://api.deepseek.com');
+                                    const nextModel = modelSelect.value;
+                                    const nextUrl = normalizeApiUrl(urlInput.value.trim() || 'https://api.deepseek.com');
+                                    const nextMode = modeSelect.value;
 
-                                    callSaveAiSettings(newKey, aiConfig.model, aiConfig.apiUrl, "0.3", modeSelect.value).then(() => {
+                                    callSaveAiSettings(newKey, nextModel, nextUrl, "0.3", nextMode).then(res => {
+                                        if (res && res.success === false) {
+                                            ui.addNotification(null, E('p', '❌ ' + (res.message || '保存 AI 设置失败')), 'error');
+                                            return;
+                                        }
+                                        aiConfig.apiKey = '';
+                                        try { localStorage.removeItem('chawrt_deepseek_key'); } catch (e) {}
+                                        aiConfig.model = nextModel;
+                                        aiConfig.apiUrl = nextUrl;
                                         userModeUserOverridden = true;
-                                        setUserMode(modeSelect.value, true, true);
+                                        setUserMode(nextMode, true, true);
                                         ui.addNotification(null, E('p', '✅ DeepSeek AI 设置与运行模式已保存成功！'), 'info');
                                         ui.hideModal();
+                                    }).catch(err => {
+                                        ui.addNotification(null, E('p', '❌ 保存 AI 设置失败: ' + (err && err.message ? err.message : err)), 'error');
                                     });
                                 }
                             }, '保存配置')
