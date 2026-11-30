@@ -6,6 +6,7 @@
 
 # Default to Bing for the legacy bing_background configuration.
 WEB_PIC_SRC="$(uci -q get argon.@global[0].online_wallpaper || echo 'bing')"
+printf '%s\n' "$WEB_PIC_SRC" | grep -Eq '^[A-Za-z0-9_-]{1,64}$' || WEB_PIC_SRC='bing'
 
 # API_KEY is used by Unsplash and Wallhaven when configured.
 # EXACT_RESO is used for exact resolution by default, if not use 'atleast' instead of 'resolutions'
@@ -15,23 +16,29 @@ EXACT_RESO="$(uci -q get argon.@global[0].use_exact_resolution || echo '1')"
 CACHE="/var/run/argon_${WEB_PIC_SRC}.url"
 WRLOCK="/var/lock/argon_${WEB_PIC_SRC}.lock"
 
-# Older releases give wget-ssl and wget-nossl the same alternative priority.
-# Use the TLS binary directly even when /usr/bin/wget still selects wget-nossl.
-WGET=/usr/libexec/wget-ssl
-if [ ! -x "$WGET" ]; then
-	# Keep source-only deployments compatible with the firmware's downloader.
-	WGET="$(command -v uclient-fetch || command -v wget)"
-fi
-
 fetch_url() {
-	case "$WGET" in
-		*uclient-fetch)
-			"$WGET" -T "${2:-6}" -qO- "$1"
-			;;
-		*)
-			"$WGET" -T "${2:-6}" -t 1 -qO- "$1"
-			;;
+	local t="${2:-6}"
+	if command -v curl >/dev/null 2>&1; then
+		curl -g -fsSL --proto '=https' -m "$t" --connect-timeout 4 -- "$1"
+	elif command -v uclient-fetch >/dev/null 2>&1; then
+		uclient-fetch -T "$t" -qO- -- "$1"
+	elif [ -x /usr/libexec/wget-ssl ]; then
+		/usr/libexec/wget-ssl -T "$t" -t 1 -qO- -- "$1"
+	else
+		wget -T "$t" -qO- -- "$1"
+	fi
+}
+
+is_safe_https_url() {
+	local url="$1"
+	case "$url" in
+	https://?*) ;;
+	*) return 1 ;;
 	esac
+	case "$url" in
+	*\"*|*\'*|*\<*|*\>*|*\(*|*\)*|*\\*|*[[:space:]]*|*[[:cntrl:]]*) return 1 ;;
+	esac
+	return 0
 }
 
 fetch_pic_url() {
@@ -87,7 +94,7 @@ try_update() {
 
 	if flock -n 9 >"/dev/null" 2>&1; then
 		local picurl="$(fetch_pic_url)"
-		if [ -n "$picurl" ] && printf '%s' "$picurl" | grep -Eq '^https://[^"'\''<>[:space:]()]+$'; then
+		if is_safe_https_url "$picurl"; then
 
 			# below is quirk fix for all browsers
 			# for some weird reason on first load, wallhaven images needs to be
@@ -106,7 +113,10 @@ try_update() {
 		fi
 		flock -u 9 >"/dev/null" 2>&1
 	elif [ -s "$CACHE" ]; then
-		cat "$CACHE"
+		local cached_url="$(cat "$CACHE")"
+		if is_safe_https_url "$cached_url"; then
+			printf '%s\n' "$cached_url"
+		fi
 	fi
 }
 
@@ -137,11 +147,15 @@ case "$1" in
 			idle_t="$(($(date '+%s') - $(date -r "$CACHE" '+%s' 2>/dev/null || echo '0')))"
 			if [ -s "$CACHE" ]; then
 				if [ "$idle_t" -le "43200" ]; then
-					json_init
-					json_add_string "url" "$(cat "$CACHE")"
-					json_dump
-					json_cleanup
-					exit 0
+					cached_url="$(cat "$CACHE")"
+					if is_safe_https_url "$cached_url"; then
+						json_init
+						json_add_string "url" "$cached_url"
+						json_dump
+						json_cleanup
+						exit 0
+					fi
+					: > "$CACHE"
 				fi
 			else
 				if [ "$idle_t" -le 120 ]; then
