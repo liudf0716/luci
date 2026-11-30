@@ -302,13 +302,6 @@ function addCommonAdvancedOptions(s, tabName) {
 	o.placeholder = '60';
 	o.optional = true;
 
-	o = s.taboption(tab, form.Flag, 'allow_legacy_udp', _('Allow Legacy v1 UDP Protocol'),
-		_('Emit legacy v1 UDP tunnel frames for backward compatibility with xkcptun-server <= 1.10.566.'));
-	o.enabled = '1';
-	o.disabled = '0';
-	o.default = '0';
-	o.rmempty = true;
-
 	o = s.taboption(tab, form.Flag, 'allow_legacy_unauth', _('Allow Legacy Unauthenticated TCP Fallback'),
 		_('Allow legacy unauthenticated/headerless static TCP streams when interoperating with xkcptun <= 1.10.566.'));
 	o.enabled = '1';
