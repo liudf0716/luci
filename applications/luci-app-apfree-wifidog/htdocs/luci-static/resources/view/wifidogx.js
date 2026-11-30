@@ -628,8 +628,15 @@ return view.extend({
 		o.rmempty = false;
 		o.default = false;
 
+		o = s.taboption('advanced', form.Flag, 'tls_insecure', _('Skip TLS Certificate Verification'),
+			_('Allow self-signed or untrusted TLS certificates for auth, WebSocket, MQTT, and portal cache connections (not recommended).'));
+		o.enabled = '1';
+		o.disabled = '0';
+		o.default = '0';
+		o.rmempty = true;
+
 		o = s.taboption('advanced', form.Value, 'privileged_ops_secret', _('Privileged Ops Secret'),
-			_('Local secret required for AWAS cloud platform to dynamically authorize remote OTA, reboot and system changes. Change this from the default on production devices.'));
+			_('Local secret required for AWAS cloud platform to dynamically authorize remote OTA, reboot and system changes. Configure a strong secret before enabling remote privileged operations.'));
 		o.password = true;
 		o.rmempty = true;
 		o.optional = true;

@@ -3,11 +3,15 @@
 		"description": "Grant access to LuCI app apfree-wifidog",
 		"read": {
 			"ubus": {
+				"file": [ "exec" ],
 				"service": [ "list" ],
 				"luci.wifidogx": [ "get_location", "get_wan_mac" ]
 			},
 			"file": {
 				"/usr/bin/wdctlx status": [ "exec" ],
+				"/usr/bin/wdctlx status wifidogx": [ "exec" ],
+				"/usr/bin/wdctlx status client": [ "exec" ],
+				"/usr/bin/wdctlx status auth": [ "exec" ],
 				"/usr/bin/wdctlx status *": [ "exec" ],
 				"/usr/bin/wdctlx show *": [ "exec" ]
 			},
@@ -15,10 +19,13 @@
 		},
 		"write": {
 			"uci": ["wifidogx"],
+			"ubus": {
+				"file": [ "exec", "write" ]
+			},
 			"file": {
+				"/etc/wifidogx/*": [ "write" ],
 				"/etc/init.d/wifidogx": [ "exec" ],
-				"/usr/bin/wdctlx": [ "exec" ],
-				"/etc/wifidogx/*": [ "write" ]
+				"/usr/bin/wdctlx": [ "exec" ]
 			}
 		}
 	}
