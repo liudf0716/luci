@@ -2,17 +2,23 @@
 	"luci-app-xkcptun": {
 		"description": "Grant access to LuCI app xkcptun",
 		"read": {
+			"cgi-io": [ "exec" ],
 			"file": {
-				"/usr/bin/xkcp_spy": [ "exec" ]
+				"/usr/bin/xkcp_spy -c json": [ "exec" ]
 			},
 			"ubus": {
+				"file": [ "exec" ],
 				"service": [ "list" ]
 			},
 			"uci": [ "xkcptun" ]
 		},
 		"write": {
+			"cgi-io": [ "exec" ],
 			"file": {
 				"/etc/init.d/xkcptun": [ "exec" ]
+			},
+			"ubus": {
+				"file": [ "exec" ]
 			},
 			"uci": [ "xkcptun" ]
 		}

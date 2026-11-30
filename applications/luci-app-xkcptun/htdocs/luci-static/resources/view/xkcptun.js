@@ -301,6 +301,20 @@ function addCommonAdvancedOptions(s, tabName) {
 	o.datatype = 'uinteger';
 	o.placeholder = '60';
 	o.optional = true;
+
+	o = s.taboption(tab, form.Flag, 'allow_legacy_udp', _('Allow Legacy v1 UDP Protocol'),
+		_('Emit legacy v1 UDP tunnel frames for backward compatibility with xkcptun-server <= 1.10.566.'));
+	o.enabled = '1';
+	o.disabled = '0';
+	o.default = '0';
+	o.rmempty = true;
+
+	o = s.taboption(tab, form.Flag, 'allow_legacy_unauth', _('Allow Legacy Unauthenticated TCP Fallback'),
+		_('Allow legacy unauthenticated/headerless static TCP streams when interoperating with xkcptun <= 1.10.566.'));
+	o.enabled = '1';
+	o.disabled = '0';
+	o.default = '0';
+	o.rmempty = true;
 }
 
 const SERVER_AI_PROMPT = [
@@ -543,10 +557,10 @@ return view.extend({
 		o = s.option(form.DummyValue, '_proxy_type', _('Proxy Type'));
 		o.modalonly = false;
 		o.textvalue = function(section_id) {
-			let val = uci.get('xkcptun', section_id, 'proxy_type');
+			let val = (this.map && this.map.data ? this.map.data.get('xkcptun', section_id, 'proxy_type') : uci.get('xkcptun', section_id, 'proxy_type'));
 			if (!val) {
-				let target = uci.get('xkcptun', section_id, 'target_addr');
-				val = target ? 'forward' : 'redir';
+				let tport = (this.map && this.map.data ? this.map.data.get('xkcptun', section_id, 'target_port') : uci.get('xkcptun', section_id, 'target_port'));
+				val = (parseInt(tport, 10) > 0) ? 'forward' : 'redir';
 			}
 			if (val === 'redir') return _('Transparent Proxy (redir)');
 			if (val === 'socks5') return _('SOCKS5');
@@ -556,7 +570,7 @@ return view.extend({
 		o = s.option(form.ListValue, 'proto', _('Protocol'));
 		o.value('tcp', 'TCP');
 		o.value('udp', 'UDP');
-		o.value('both', 'TCP + UDP');
+		o.value('both', _('TCP + UDP'));
 		o.default = 'tcp';
 		o.modalonly = false;
 
@@ -570,8 +584,8 @@ return view.extend({
 		o.textvalue = function(section_id) {
 			let ptype = (this.map && this.map.data ? this.map.data.get('xkcptun', section_id, 'proxy_type') : uci.get('xkcptun', section_id, 'proxy_type'));
 			if (!ptype) {
-				let target = (this.map && this.map.data ? this.map.data.get('xkcptun', section_id, 'target_addr') : uci.get('xkcptun', section_id, 'target_addr'));
-				ptype = target ? 'forward' : 'redir';
+				let tport = (this.map && this.map.data ? this.map.data.get('xkcptun', section_id, 'target_port') : uci.get('xkcptun', section_id, 'target_port'));
+				ptype = (parseInt(tport, 10) > 0) ? 'forward' : 'redir';
 			}
 			if (ptype === 'redir') {
 				return E('span', { 'style': 'color:#10b981; font-weight:600;' }, _('Dynamic / Smart Route'));
@@ -619,6 +633,14 @@ return view.extend({
 		o.rmempty = false;
 		o.forcewrite = true;
 		o.modalonly = true;
+		o.cfgvalue = function(section_id) {
+			let val = form.ListValue.prototype.cfgvalue.apply(this, [section_id]);
+			if (!val) {
+				let tport = (this.map && this.map.data ? this.map.data.get('xkcptun', section_id, 'target_port') : uci.get('xkcptun', section_id, 'target_port'));
+				return (parseInt(tport, 10) > 0) ? 'forward' : 'redir';
+			}
+			return val;
+		};
 		o.write = function(section_id, formvalue) {
 			return uci.set('xkcptun', section_id, 'proxy_type', formvalue || 'redir');
 		};
