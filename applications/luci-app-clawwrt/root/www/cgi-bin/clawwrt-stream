@@ -14,13 +14,27 @@ fail() {
 
 [ "$REQUEST_METHOD" = "POST" ] || fail 405 "POST required"
 
+MAX_BODY=1048576
+case "$CONTENT_LENGTH" in
+	''|*[!0-9]*) fail 411 "valid Content-Length required" ;;
+esac
+[ "$CONTENT_LENGTH" -le "$MAX_BODY" ] || fail 413 "request body too large"
+
 umask 077
 in_file="/tmp/clawwrt-stream-in.$$"
 msg_file="/tmp/clawwrt-stream-msg.$$"
 tools_file="/tmp/clawwrt-stream-tools.$$"
 req_file="/tmp/clawwrt-stream-req.$$"
-trap 'rm -f "$in_file" "$msg_file" "$tools_file" "$req_file"' EXIT INT TERM
-cat > "$in_file"
+curl_pid=""
+cleanup() {
+	[ -n "$curl_pid" ] && kill "$curl_pid" 2>/dev/null
+	rm -f "$in_file" "$msg_file" "$tools_file" "$req_file"
+}
+trap cleanup EXIT INT TERM HUP PIPE
+
+head -c "$((MAX_BODY + 1))" > "$in_file"
+in_bytes=$(wc -c < "$in_file" | tr -cd '0-9')
+[ "${in_bytes:-0}" -le "$MAX_BODY" ] || fail 413 "request body too large"
 
 # uhttpd does not export custom headers. The LuCI cookie is scoped to
 # /cgi-bin/luci, so the page sends the ubus session id in the JSON body.
@@ -48,7 +62,14 @@ temp=$(uci -q get clawwrt.ai.temperature || echo "0.3")
 printf '%s' "$model" | grep -Eq '^[A-Za-z0-9_.-]{1,64}$' || model="deepseek-flash"
 printf '%s' "$temp" | grep -Eq '^[0-9](\.[0-9]+)?$' || temp="0.3"
 case "$api_url" in
-	https://*) ;;
+	https://*)
+		api_host=$(printf '%s' "$api_url" | sed -n 's|^https://\([^/:?#]*\).*|\1|p')
+		case "$api_host" in
+			""|localhost|127.*|10.*|192.168.*|169.254.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*|\[::1\]*|\[fc*|\[fd*|\[fe80*)
+				api_url="https://api.deepseek.com/chat/completions"
+				;;
+		esac
+		;;
 	*) api_url="https://api.deepseek.com/chat/completions" ;;
 esac
 
@@ -71,8 +92,12 @@ printf 'Content-Type: text/event-stream\r\n'
 printf 'Cache-Control: no-cache\r\n'
 printf 'X-Accel-Buffering: no\r\n\r\n'
 
-curl -N -sS --no-buffer -m 120 -X POST "$api_url" \
-	-H "Content-Type: application/json" \
-	-H "Authorization: Bearer $key" \
-	--data-binary @"$req_file"
-exit $?
+printf 'header = "Content-Type: application/json"\nheader = "Authorization: Bearer %s"\n' "$key" | \
+	curl -N -sS --no-buffer --proto '=https' --max-redirs 0 -m 120 -X POST "$api_url" \
+		--config - \
+		--data-binary @"$req_file" &
+curl_pid=$!
+wait "$curl_pid"
+rc=$?
+curl_pid=""
+exit "$rc"

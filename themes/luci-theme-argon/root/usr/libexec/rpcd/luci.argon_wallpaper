@@ -24,8 +24,14 @@ if [ ! -x "$WGET" ]; then
 fi
 
 fetch_url() {
-	# GNU wget may retry beyond -T. Bound the whole request below rpcd's timeout.
-	timeout -k 1 "${2:-6}" "$WGET" -T 5 -qO- "$1"
+	case "$WGET" in
+		*uclient-fetch)
+			"$WGET" -T "${2:-6}" -qO- "$1"
+			;;
+		*)
+			"$WGET" -T "${2:-6}" -t 1 -qO- "$1"
+			;;
+	esac
 }
 
 fetch_pic_url() {
@@ -81,7 +87,7 @@ try_update() {
 
 	if flock -n 9 >"/dev/null" 2>&1; then
 		local picurl="$(fetch_pic_url)"
-		if [ -n "$picurl" ]; then
+		if [ -n "$picurl" ] && printf '%s' "$picurl" | grep -Eq '^https://[^"'\''<>[:space:]()]+$'; then
 
 			# below is quirk fix for all browsers
 			# for some weird reason on first load, wallhaven images needs to be

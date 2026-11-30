@@ -35,14 +35,12 @@
                     "get_acceleration_status",
                     "get_temperature",
                     "get_security_check",
-                    "manage_wan_access",
                     "get_interface_traffic",
                     "get_network_overview",
                     "list_apk_packages"
                 ]
             },
             "uci": [
-                "clawwrt",
                 "xkcptun",
                 "xfrpc",
                 "xdns",
@@ -92,7 +90,6 @@
                 ]
             },
             "uci": [
-                "clawwrt",
                 "xkcptun",
                 "xfrpc",
                 "xdns"

@@ -7855,9 +7855,10 @@ return view.extend({
                         const header = indicator.querySelector('.indicator-header');
                         if (header) {
                             const failed = !!(toolResult && (toolResult.error || toolResult.success === false || toolResult.success === 0));
+                            const safeFn = escapeHtml(fnName);
                             header.innerHTML = failed
-                                ? `❌ <span style="color: #b91c1c; font-weight: 600;">luci.clawwrt 调用失败</span> <code style="font-size: 11px; background: #e2e8f0; padding: 1px 5px; border-radius: 3px;">ubus: ${fnName}</code>`
-                                : `✅ <span style="color: #15803d; font-weight: 600;">已通过 luci.clawwrt 成功获取事实数据</span> <code style="font-size: 11px; background: #e2e8f0; padding: 1px 5px; border-radius: 3px;">ubus: ${fnName}</code>`;
+                                ? `❌ <span style="color: #b91c1c; font-weight: 600;">luci.clawwrt 调用失败</span> <code style="font-size: 11px; background: #e2e8f0; padding: 1px 5px; border-radius: 3px;">ubus: ${safeFn}</code>`
+                                : `✅ <span style="color: #15803d; font-weight: 600;">已通过 luci.clawwrt 成功获取事实数据</span> <code style="font-size: 11px; background: #e2e8f0; padding: 1px 5px; border-radius: 3px;">ubus: ${safeFn}</code>`;
                         }
                         
                         // Collapsible JSON raw result details
