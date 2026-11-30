@@ -7,20 +7,12 @@
 'require dom';
 'require tools.widgets as widgets';
 
-const callServiceList = rpc.declare({
+var callServiceList = rpc.declare({
 	object: 'service',
 	method: 'list',
 	params: ['name'],
 	expect: { '': {} }
 });
-
-var callInstaLoader = rpc.declare({
-	object: 'luci',
-	method: 'callInstaLoader',
-	params: ['action', 'param', 'name'],
-	expect: { result : "OK" }
-});
-
 
 function getServiceStatus() {
 	return L.resolveDefault(callServiceList('xfrpc'), {}).then(function (res) {
@@ -46,59 +38,7 @@ function renderStatus(isRunning) {
 }
 
 function executePluginAction(id, ev) {
-	var name = id;
-	var selectedRow = ev.target.parentElement.parentElement.parentElement.parentElement;
-	var pluginName = selectedRow.querySelector('td:nth-child(1)').innerText;
-	var pluginAction = selectedRow.querySelector('td:nth-child(2)').innerText;
-	var pluginParam = selectedRow.querySelector('td:nth-child(3)').innerText;
-	if (pluginName == "instaloader") {
-		if (pluginParam == "") {
-			ui.addNotification(null, E('p', _('Please input profile URL to download.')), 'warning');
-			return;
-		}
-		if (pluginAction == "download") {
-			callInstaLoader('download', pluginParam, name).then(function (res) {
-				var jsonRes = JSON.parse(res);
-				if (jsonRes["status"] == "ok") {
-					ui.addNotification(null, E('p', _('Started downloading video.')), 'info');
-				} else {
-					ui.addNotification(null, E('p', _('Failed to download video.')), 'error');
-				}
-			}).catch(function(e) {
-				ui.addNotification(null, E('p', _('RPC call failed: ') + (e.message || e)), 'error');
-			});
-		} else if (pluginAction == "stop") {
-			callInstaLoader('stop', '', name).then(function (res) {
-				var jsonRes = JSON.parse(res);
-				if (jsonRes["status"] == "ok") {
-					ui.addNotification(null, E('p', _('Stopped downloading video.')), 'info');
-				} else {
-					ui.addNotification(null, E('p', _('Failed to stop downloading video.')), 'error');
-				}
-			}).catch(function(e) {
-				ui.addNotification(null, E('p', _('RPC call failed: ') + (e.message || e)), 'error');
-			});
-		}
-	} else if (pluginName == "youtubedl") {
-		if (pluginParam == "") {
-			ui.addNotification(null, E('p', _('Please input video URL to download.')), 'warning');
-			return;
-		}
-		if (pluginAction == "download") {
-			callInstaLoader('download', pluginParam, name).then(function (res) {
-				var jsonRes = JSON.parse(res);
-				if (jsonRes["status"] == "ok") {
-					ui.addNotification(null, E('p', _('Started downloading video.')), 'info');
-				} else {
-					ui.addNotification(null, E('p', _('Failed to download video.')), 'error');
-				}
-			}).catch(function(e) {
-				ui.addNotification(null, E('p', _('RPC call failed: ') + (e.message || e)), 'error');
-			});
-		}
-	} else {
-		ui.addNotification(null, E('p', _('Unsupported plugin.')), 'warning');
-	}
+	ui.addNotification(null, E('p', _('Remote plugin execution is not supported in this firmware.')), 'warning');
 }
 
 const PROXY_TYPES = [
@@ -230,7 +170,8 @@ return view.extend({
 			L.Poll.add(function () {
 				return L.resolveDefault(getServiceStatus()).then(function(res) {
 					var view = document.getElementById("service_status");
-					view.innerHTML = renderStatus(res);
+					if (view)
+						view.innerHTML = renderStatus(res);
 				});
 			});
 
