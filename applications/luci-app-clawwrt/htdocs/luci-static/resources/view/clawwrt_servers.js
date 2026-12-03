@@ -88,7 +88,7 @@ return view.extend({
         // Main Container
         const container = E('div', {
             'class': 'cbi-map clawwrt-servers-container',
-            'style': 'max-width: 1080px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;'
+            'style': 'max-width: 1080px; width: 100%; min-width: 0; box-sizing: border-box; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;'
         });
 
         // Styles
@@ -226,23 +226,55 @@ return view.extend({
                 border: 1px solid var(--cws-border);
                 margin: 8px 0;
             }
+
+            @media (max-width: 720px) {
+                .main-right > #maincontent > .container:has(.clawwrt-servers-container) { margin: 0 6px 8px 6px !important; padding: 0 !important; }
+                .cbi-map.clawwrt-servers-container { padding: 0 2px; overflow-x: hidden; }
+                .cws-header { flex-direction: column; align-items: stretch !important; padding: 14px 16px !important; gap: 12px; }
+                .cws-header-actions { width: 100%; flex-wrap: wrap; }
+                .cws-header-actions .cws-btn { flex: 1 1 auto; justify-content: center; }
+                .cws-bwh-card { padding: 14px 16px !important; }
+                .cws-bwh-info { min-width: 0 !important; }
+                .cws-bwh-btn { width: 100%; justify-content: center; white-space: normal !important; text-align: center; }
+                .cws-card { padding: 14px; margin-bottom: 14px; }
+                .cws-form-actions { flex-wrap: wrap; }
+                .cws-form-actions .cws-btn { flex: 1 1 auto; justify-content: center; }
+                .clawwrt-servers-container input,
+                .clawwrt-servers-container select,
+                .clawwrt-servers-container textarea,
+                .modal input,
+                .modal select,
+                .modal textarea { font-size: 16px !important; }
+
+                .cws-table thead { display: none; }
+                .cws-table, .cws-table tbody, .cws-table tr, .cws-table td { display: block; width: 100%; box-sizing: border-box; }
+                .cws-table tr { border: 1px solid var(--cws-border); border-radius: 10px; padding: 12px; margin-bottom: 12px; background: var(--cws-bg-secondary); }
+                .cws-table td { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px dashed var(--cws-border); }
+                .cws-table td::before { content: attr(data-label); font-size: 12px; color: var(--cws-text-muted); font-weight: 600; flex-shrink: 0; }
+                .cws-table td.cws-td-name { display: block; padding-top: 0; padding-bottom: 8px; }
+                .cws-table td.cws-td-name::before { display: none; }
+                .cws-table td.cws-td-actions { display: block; border-bottom: none; padding-bottom: 0; padding-top: 10px; text-align: left !important; }
+                .cws-table td.cws-td-actions::before { display: none; }
+                .cws-table td.cws-td-actions > div { justify-content: flex-start !important; width: 100%; }
+            }
         `);
         container.appendChild(pageStyle);
 
         // Header Banner
         const header = E('div', {
+            'class': 'cws-header',
             'style': 'display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: #fff; padding: 18px 24px; border-radius: 12px; margin-bottom: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);'
         }, [
             E('div', { 'style': 'display: flex; align-items: center; gap: 14px;' }, [
                 E('div', {
-                    'style': 'width: 44px; height: 44px; border-radius: 10px; background: #3b82f6; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 0 15px rgba(59,130,246,0.5);'
+                    'style': 'width: 44px; height: 44px; border-radius: 10px; background: #3b82f6; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 0 15px rgba(59,130,246,0.5); flex-shrink: 0;'
                 }, '🖥️'),
                 E('div', {}, [
                     E('div', { 'style': 'font-size: 20px; font-weight: 700; letter-spacing: -0.5px;' }, '远程免密服务器池 · Linux VPS'),
                     E('div', { 'style': 'font-size: 13px; color: #94a3b8; margin-top: 3px;' }, '配置并管理允许小茶 AI 助手免密 SSH 登录的云服务器，全自动接管内网穿透与网络加速服务端')
                 ])
             ]),
-            E('div', { 'style': 'display: flex; gap: 10px;' }, [
+            E('div', { 'class': 'cws-header-actions', 'style': 'display: flex; gap: 10px;' }, [
                 E('a', {
                     'class': 'cws-btn cws-btn-secondary',
                     'href': L.url('admin/clawwrt/chat'),
@@ -259,11 +291,11 @@ return view.extend({
 
         // Section: Top Eye-Catching Cloud Provider Recommendation (BandwagonHost)
         const bwhRecommendCard = E('div', {
-            'class': 'cws-card',
+            'class': 'cws-card cws-bwh-card',
             'style': 'background: linear-gradient(135deg, rgba(245,158,11,0.12) 0%, rgba(249,115,22,0.06) 100%); border: 1.5px solid rgba(245,158,11,0.45); box-shadow: 0 4px 18px rgba(245,158,11,0.14); margin-bottom: 18px; padding: 18px 22px;'
         }, [
             E('div', { 'style': 'display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;' }, [
-                E('div', { 'style': 'display: flex; align-items: center; gap: 16px; flex: 1; min-width: 280px;' }, [
+                E('div', { 'class': 'cws-bwh-info', 'style': 'display: flex; align-items: center; gap: 16px; flex: 1; min-width: 280px;' }, [
                     E('div', {
                         'style': 'width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; box-shadow: 0 3px 10px rgba(245,158,11,0.4); flex-shrink: 0;'
                     }, 'BWG'),
@@ -282,7 +314,7 @@ return view.extend({
                     'href': 'https://bwh81.net/aff.php?aff=24134',
                     'target': '_blank',
                     'rel': 'noopener noreferrer',
-                    'class': 'cws-btn',
+                    'class': 'cws-btn cws-bwh-btn',
                     'style': 'background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); color: #fff; border: none; font-size: 14px; font-weight: 700; padding: 10px 22px; border-radius: 8px; text-decoration: none; box-shadow: 0 3px 12px rgba(245,158,11,0.35); display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;'
                 }, [
                     E('span', { 'style': 'font-size: 16px;' }, '🛒'),
@@ -401,7 +433,7 @@ return view.extend({
                     })
                 ])
             ]),
-            E('div', { 'style': 'display: flex; gap: 10px; align-items: center;' }, [
+            E('div', { 'class': 'cws-form-actions', 'style': 'display: flex; gap: 10px; align-items: center;' }, [
                 E('button', {
                     'id': 'btn-add-test',
                     'class': 'cws-btn cws-btn-primary',
@@ -441,7 +473,7 @@ return view.extend({
             E('div', { 'style': 'font-size: 13px; color: var(--cws-text-main); line-height: 1.6; margin-bottom: 10px;' },
                 '当您在上方完成远程服务器的添加与免密授信后，小茶助手（ClawWRT Copilot）会自动将它们纳入可用集群。您可以直接在 AI 聊天对话框中下达自然语言指令：'
             ),
-            E('div', { 'style': 'display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px;' }, [
+            E('div', { 'style': 'display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 10px;' }, [
                 renderPromptTip('🌐 自动内网穿透', '“帮我把这台路由器的 Web 80 端口穿透到 [香港腾讯云] 上”'),
                 renderPromptTip('⚡ 部署服务端', '“在 [香港腾讯云] 上自动部署 frps 服务端并放行防火墙”'),
                 renderPromptTip('📊 状态巡检', '“检查所有远程 VPS 的连接延迟与已部署服务状态”')
@@ -546,7 +578,7 @@ return view.extend({
                             'href': 'https://bwh81.net/aff.php?aff=24134',
                             'target': '_blank',
                             'rel': 'noopener noreferrer',
-                            'class': 'cws-btn',
+                            'class': 'cws-btn cws-bwh-btn',
                             'style': 'background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); color: #fff; border: none; font-weight: 600; padding: 8px 18px; border-radius: 8px; text-decoration: none; box-shadow: 0 2px 8px rgba(245,158,11,0.3); display: inline-flex; align-items: center; gap: 6px;'
                         }, [
                             E('span', {}, '🛒'),
@@ -583,18 +615,18 @@ return view.extend({
                         E('span', { 'class': 'cws-badge cws-badge-neutral' }, '⚪ 未部署'));
 
                 const tr = E('tr', {}, [
-                    E('td', {}, [
+                    E('td', { 'class': 'cws-td-name' }, [
                         E('div', { 'style': 'font-weight: 700; font-size: 14px;' }, srv.name || srv.host),
                         E('div', { 'style': 'font-size: 11.5px; color: var(--cws-text-muted); margin-top: 2px;' }, srv.last_check ? `上次检测: ${srv.last_check}` : '未检测')
                     ]),
-                    E('td', {}, [
+                    E('td', { 'data-label': '主机与端口' }, [
                         E('span', { 'style': 'font-family: monospace; font-size: 13px;' }, `${srv.host}:${srv.port}`)
                     ]),
-                    E('td', {}, [ sudoBadge ]),
-                    E('td', {}, [ statusBadge ]),
-                    E('td', {}, [ frpsBadge ]),
-                    E('td', {}, [ xkcptunBadge ]),
-                    E('td', { 'style': 'text-align: right;' }, [
+                    E('td', { 'data-label': '登录身份' }, [ sudoBadge ]),
+                    E('td', { 'data-label': '免密连通性' }, [ statusBadge ]),
+                    E('td', { 'data-label': 'frps 穿透' }, [ frpsBadge ]),
+                    E('td', { 'data-label': 'xkcptun 加速' }, [ xkcptunBadge ]),
+                    E('td', { 'class': 'cws-td-actions', 'style': 'text-align: right;' }, [
                         E('div', { 'style': 'display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;' }, [
                             E('button', {
                                 'class': 'cws-btn cws-btn-secondary',

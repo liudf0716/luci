@@ -86,7 +86,8 @@
                     "apply_vlan_config",
                     "apply_dhcp_static",
                     "apply_port_forward",
-                    "apply_apk_package"
+                    "apply_apk_package",
+                    "register_awas_device"
                 ]
             },
             "uci": [

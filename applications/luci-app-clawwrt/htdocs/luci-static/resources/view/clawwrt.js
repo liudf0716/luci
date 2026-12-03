@@ -17,7 +17,7 @@ const callGetServiceDetail = rpc.declare({
 const callSetServiceDetail = rpc.declare({
     object: 'luci.clawwrt',
     method: 'set_service_detail',
-    params: [ 'service', 'enabled', 'server_addr', 'server_port', 'key', 'token', 'mode', 'gateway', 'disable_portal_auth', 'wired_passed', 'auth_server_mode', 'fec', 'sndwnd', 'rcvwnd', 'datashard', 'parityshard', 'xkcp_dns', 'xkcp_tcp', 'ifname' ],
+    params: [ 'service', 'enabled', 'server_addr', 'server_port', 'key', 'token', 'mode', 'gateway', 'disable_portal_auth', 'wired_passed', 'auth_server_mode', 'fec', 'sndwnd', 'rcvwnd', 'datashard', 'parityshard', 'xkcp_dns', 'xkcp_tcp', 'xkcp_udp', 'ifname', 'local_portal', 'long_conn_mode', 'long_conn_addr', 'long_conn_port', 'long_conn_path', 'mqtt_username', 'mqtt_password', 'device_id', 'gateway_id', 'gateway_channel', 'privileged_ops_secret', 'location_id', 'ap_device_id', 'ap_mac_address', 'ap_longitude', 'ap_latitude' ],
     expect: { result: {} }
 });
 
@@ -267,6 +267,13 @@ const callGetVpsServiceConfig = rpc.declare({
     object: 'luci.clawwrt',
     method: 'get_vps_service_config',
     params: [ 'id', 'name', 'host', 'port', 'user', 'service', 'vps_target' ],
+    expect: { result: {} }
+});
+
+const callRegisterAwasDevice = rpc.declare({
+    object: 'luci.clawwrt',
+    method: 'register_awas_device',
+    params: [ 'vps_target', 'device_id', 'gateway_id', 'channel', 'gw_address_v4', 'gw_interface', 'once_auth' ],
     expect: { result: {} }
 });
 
@@ -585,7 +592,7 @@ const routerTools = [
         type: 'function',
         function: {
             name: 'get_acceleration_status',
-            description: '深度检测智能分流 (xDNS - eBPF) 与网络加速 (xkcptun) 的全链路运行状况、健康度与问题排查：检查 br-lan TC Ingress (pref 5) 与 Egress (pref 10) eBPF 过滤器双向挂载、已生效分流域名规则数、静态重定向 IP 数、内核动态劫持 IP 数、已加速流量 (Bytes) 与数据包数、活跃会话数、xkcptun 客户端进程、本地 TCP 12345/DNS 5353 监听、VPS 隧道连通性与活跃连接、当前加速端口是否处于 VPS 防火墙重定向跳跃池内 (is_hopped_port, hop_range)、实时日志异常等，并在界面中生成全链路诊断卡片',
+            description: '深度检测智能分流 (xDNS - eBPF) 与网络加速 (xkcptun) 的全链路运行状况、健康度与问题排查：检查 br-lan TC Ingress (pref 5) 与 Egress (pref 10) eBPF 过滤器双向挂载、已生效分流域名规则数、静态重定向 IP 数、内核动态劫持 IP 数、已加速流量 (Bytes) 与数据包数、活跃会话数、xkcptun 客户端进程、本地 TCP 12345/DNS 5353 监听、VPS 隧道连通性与活跃连接、当前加速端口是否处于 VPS 防火墙重定向跳跃池内 (is_hopped_port, hop_range)、实时日志异常等，并在界面中生成全链路诊断卡片。【调用时机约束】：仅当用户明确要求“检测/检查/诊断/体检网络加速或智能分流状态、排查加速异常”时才调用本工具！用户仅要求配置参数、添加分流域名或询问一般问题时，严禁主动调用本工具',
             parameters: { type: 'object', properties: {} }
         }
     },
@@ -700,14 +707,14 @@ const routerTools = [
         type: 'function',
         function: {
             name: 'propose_service_config',
-            description: '向用户提议修改具体服务的运行参数或开关，前端将渲染可视化配置授权卡片让用户点击确认，不会私自直接修改',
+            description: '向用户提议修改路由器本地服务的运行参数或开关（如 xkcptun 的 server_addr、server_port、key、mode、fec 等，或 xdns 的开关），前端将渲染可视化配置授权卡片让用户点击确认，不会私自直接修改。当用户表示服务器端已配置好、只需配置路由器端时，应使用本工具或 manage_xkcptun_tunnel，而不是 propose_vps_xkcptun',
             parameters: {
                 type: 'object',
                 properties: {
                     service: { type: 'string', enum: ['wifidogx', 'xfrpc', 'xkcptun', 'xdns', 'ipsec'], description: '服务名称' },
                     enabled: { type: 'string', enum: ['0', '1'], description: '是否启用服务 (1启用, 0停用)' },
-                    server_addr: { type: 'string', description: '服务器地址 (用于 xfrpc / xkcptun)' },
-                    server_port: { type: 'string', description: '服务器端口 (用于 xfrpc / xkcptun)' },
+                    server_addr: { type: 'string', description: '服务器地址 (用于 xfrpc / xkcptun / wifidogx 云端认证服务器域名或 IP)' },
+                    server_port: { type: 'string', description: '服务器端口 (用于 xfrpc / xkcptun / wifidogx 云端认证端口如 80、443、8001)' },
                     key: { type: 'string', description: '加速密钥或 IPsec 预共享密钥' },
                     token: { type: 'string', description: '认证 Token (用于 xfrpc)' },
                     mode: { type: 'string', description: '加速模式 (用于 xkcptun, 如 fast3, fast2, normal)' },
@@ -718,10 +725,27 @@ const routerTools = [
                     parityshard: { type: 'string', description: 'FEC 校验分片数 (用于 xkcptun, 如 3)' },
                     xkcp_dns: { type: 'string', description: 'DNS 加速重定向端点 (用于 xdns, 如 192.168.8.1:5353)' },
                     xkcp_tcp: { type: 'string', description: 'TCP 加速重定向透明代理端点 (用于 xdns, 如 192.168.8.1:12345)' },
+                    xkcp_udp: { type: 'string', description: 'UDP 加速重定向透明代理端点 (用于 xdns, 默认与 xkcp_tcp 共用 192.168.8.1:12345，配合 xkcptun 的 proto=both redir 统一隧道实现游戏/语音/QUIC UDP 透明分流)' },
                     gateway: { type: 'string', description: '对端网关 IP/域名 (用于 ipsec)' },
                     disable_portal_auth: { type: 'string', enum: ['0', '1'], description: '是否免认证直通 (用于 wifidogx)' },
                     wired_passed: { type: 'string', enum: ['0', '1'], description: '有线设备是否免认证 (用于 wifidogx)' },
                     auth_server_mode: { type: 'string', enum: ['cloud', 'local'], description: '认证模式 (用于 wifidogx: cloud 云端认证, local 本地认证)' },
+                    local_portal: { type: 'string', description: '本地认证后跳转网站 URL (用于 wifidogx local 模式, 如 https://www.baidu.com)' },
+                    long_conn_mode: { type: 'string', enum: ['ws', 'wss', 'mqtt', 'mqtts'], description: '云端认证长连接方式 (用于 wifidogx cloud 模式: ws, wss, mqtt, mqtts)' },
+                    long_conn_addr: { type: 'string', description: '长连接服务器地址 (可选，省略时默认复用 server_addr)' },
+                    long_conn_port: { type: 'string', description: '长连接端口 (可选，ws 默认复用 server_port/8001, wss 默认 443, mqtt 默认 1883, mqtts 默认 8883)' },
+                    long_conn_path: { type: 'string', description: 'WebSocket 路径 (可选，默认 /ws/wifidogx)' },
+                    mqtt_username: { type: 'string', description: 'MQTT 用户名 (可选，mqtt/mqtts 模式使用)' },
+                    mqtt_password: { type: 'string', description: 'MQTT 密码 (可选，mqtt/mqtts 模式使用)' },
+                    device_id: { type: 'string', description: '全局设备 ID (可选，用于 wifidogx.common.device_id，默认以 AW 开头如 AW5CC7D742A336，不同于网关接口 MAC 的 gateway_id)' },
+                    gateway_id: { type: 'string', description: '网关 ID (可选，用于 wifidogx gateway 段，省略时由脚本自动取网关接口 MAC)' },
+                    gateway_channel: { type: 'string', description: '网关渠道标识 (可选，用于 wifidogx，默认 apfree；gateway 参数可指定网关接口默认 br-lan)' },
+                    privileged_ops_secret: { type: 'string', description: '特权管控密钥 (可选，用于 wifidogx 云端远程 OTA/重启/系统变更鉴权 PrivilegedOpsSecret)' },
+                    location_id: { type: 'string', description: '认证位置场所 ID (可选，用于 wifidogx 位置设置)' },
+                    ap_device_id: { type: 'string', description: 'AP 设备 ID (可选，用于 wifidogx 位置设置)' },
+                    ap_mac_address: { type: 'string', description: 'AP MAC 地址 (可选，用于 wifidogx 位置设置)' },
+                    ap_longitude: { type: 'string', description: 'AP 经度 (可选，用于 wifidogx 位置设置)' },
+                    ap_latitude: { type: 'string', description: 'AP 纬度 (可选，用于 wifidogx 位置设置)' },
                     explanation: { type: 'string', description: '修改原因与影响说明' }
                 },
                 required: ['service', 'explanation']
@@ -760,7 +784,7 @@ const routerTools = [
                 properties: {
                     action: { type: 'string', enum: ['list', 'add', 'remove', 'enable', 'disable'], description: '操作类型：list(查看所有隧道), add(新增/修改隧道), remove(删除隧道), enable(启用隧道), disable(禁用隧道)' },
                     tunnel_name: { type: 'string', description: '隧道名称（如 redir_tunnel, dns_tunnel, ssh_tunnel, game_tunnel）' },
-                    proto: { type: 'string', enum: ['tcp', 'udp'], description: '传输协议，默认为 tcp' },
+                    proto: { type: 'string', enum: ['tcp', 'udp', 'both'], description: '传输协议：tcp、udp 或 both (TCP+UDP 同端口统一透明代理，推荐用于 redir 隧道)' },
                     proxy_type: { type: 'string', enum: ['redir', 'forward', 'socks5'], description: '代理类型：redir(透明代理重定向), forward(端口转发), socks5(SOCKS5服务)' },
                     local_port: { type: 'string', description: '本地监听端口，如 12345, 5353, 8022' },
                     local_interface: { type: 'string', description: '本地监听网卡接口，默认为 any 或 br-lan' },
@@ -1112,7 +1136,7 @@ const routerTools = [
         type: 'function',
         function: {
             name: 'propose_vps_xkcptun',
-            description: '向用户提议使用 SSH 免密登录自动在用户自有的 Linux VPS 上通过官方 deb 软件包安装部署 xkcptun 服务端 (xkcp_server)，并自动配置路由器客户端 xkcptun 建立弱网加速。注意：目标系统必须为 Ubuntu 或 Debian（支持 deb 安装包）。若用户指定了服务器名称（如 bwg），必须先通过 get_vps_servers 获取其真实 host 和特定端口 (如 27334)，再传入本工具！前端将渲染免密授权与部署卡片供用户确认，不可私自直接修改',
+            description: '向用户提议使用 SSH 免密登录自动在用户自有的 Linux VPS 上通过官方 deb 软件包安装部署 xkcptun 服务端 (xkcp_server)，并自动配置路由器客户端 xkcptun 建立弱网加速。注意：目标系统必须为 Ubuntu 或 Debian（支持 deb 安装包）。若用户指定了服务器名称（如 bwg），必须先通过 get_vps_servers 获取其真实 host 和特定端口 (如 27334)，再传入本工具！前端将渲染免密授权与部署卡片供用户确认，不可私自直接修改。【严禁滥用】：若用户明确说明“服务器端已经配置好/已安装 xkcptun/无需部署服务端”，严禁调用本工具！此时应使用 propose_service_config(service: "xkcptun", ...) 或 manage_xkcptun_tunnel 仅配置路由器客户端，并配合 manage_xdns_domain 配置分流域名',
             parameters: {
                 type: 'object',
                 properties: {
@@ -1147,13 +1171,32 @@ const routerTools = [
         type: 'function',
         function: {
             name: 'get_vps_service_config',
-            description: '远程通过 SSH 免密通道查询受信任 Linux VPS 上运行的服务端配置与状态（支持 xkcptun 网络加速服务端 或 frps 内网穿透服务端）。返回服务端当前运行状态(running/stopped)、配置文件路径、当前监听端口(bindPort/listen_port)、认证Token或密钥、VPS 防火墙 NAT 端口重定向规则 (has_port_redirect, redirect_port_range, redirect_target_port，如 58100-58200 重定向至 9089 用于 UDP 端口跳跃抗封锁)、vhostHTTPPort 网页穿透端口、端口放行范围(allowPorts)以及原始配置文件文本。在用户询问服务器配置或提议修改前，先调用此接口获取事实数据',
+            description: '远程通过 SSH 免密通道查询受信任 Linux VPS 上运行的服务端配置与状态（支持 xkcptun 网络加速服务端 或 frps 内网穿透服务端）。返回服务端当前运行状态(running/stopped)、配置文件路径、当前监听端口(bindPort/listen_port)、认证Token或密钥(key)、加速模式(mode)、FEC设置、VPS 防火墙 NAT 端口重定向规则 (has_port_redirect, redirect_port_range, redirect_target_port，如 58100-58200 重定向至 9089 用于 UDP 端口跳跃抗封锁)、vhostHTTPPort 网页穿透端口、端口放行范围(allowPorts)以及原始配置文件文本。在用户询问服务器配置、提议修改、或需要配置路由器本地 xkcptun 连接已部署的服务端时，务必主动调用此接口通过免密 SSH 自动获取服务端密钥与端口等真实参数',
             parameters: {
                 type: 'object',
                 properties: {
                     vps_target: { type: 'string', description: '目标 VPS 的别名或公网 IP 地址。可省略，省略时将自动匹配当前服务绑定的 VPS' },
                     service: { type: 'string', enum: ['xkcptun', 'frps'], description: '要查询的服务类型，默认为 xkcptun' }
                 }
+            }
+        }
+    },
+    {
+        type: 'function',
+        function: {
+            name: 'register_awas_device',
+            description: '通过免密 SSH 调用云端 awas 服务器的 CLI 工具 (scripts/add-device.js)，将本路由器的 device_id、gateway_id 和渠道 (channel) 直接写入云端 awas 数据库（Device 与 GatewaySetting 集合），激活设备并可开启一键免认证。前端将渲染确认卡片由用户点击执行',
+            parameters: {
+                type: 'object',
+                properties: {
+                    vps_target: { type: 'string', description: '云端 awas 所在的 VPS 别名或 IP（可选，省略时自动匹配 wifidogx 当前配置的云端服务器）' },
+                    device_id: { type: 'string', description: '设备 ID（可选，省略时自动读取 wifidogx.common.device_id）' },
+                    gateway_id: { type: 'string', description: '网关 ID（可选，省略时自动读取当前网关 ID 或 br-lan MAC）' },
+                    channel: { type: 'string', description: '网关渠道名（可选，省略时自动读取 wifidogx 网关渠道如 apfree / chawrt）' },
+                    once_auth: { type: 'string', enum: ['0', '1'], description: '是否开启一键免认证（1开启, 0关闭，默认 1）' },
+                    explanation: { type: 'string', description: '注册原因与参数说明' }
+                },
+                required: ['explanation']
             }
         }
     },
@@ -1212,19 +1255,24 @@ ${commonSafety}
 - 内网穿透与 VPS 自动化部署 (xfrpc & frps)：纯 C 高性能穿透，支持常规开启/关闭与参数配置；特别支持通过 get_penetration_status 深度检测穿透真实运行状况（绝不能只看 xfrpc 进程是否运行，必须检查 xfrpc 是否真正与远端 frps 建立了 ESTABLISHED 状态的连接、是否发生握手超时或鉴权失败，并列出各代理规则的公网访问 URL）；支持通过 manage_penetration_proxy 管理具体端口映射规则（查询列表 action: "list"、新增/修改 TCP/UDP/HTTP/HTTPS/SOCKS5 规则 action: "add"、启用规则 action: "enable"、临时禁用规则 action: "disable"、删除规则 action: "remove"，支持自定义域名 custom_domains 与远程子域名 subdomain，支持启用加密与压缩）；特别支持通过 SSH 免密公钥方式在用户云服务器 (VPS) 上全自动部署与配置 frps 服务端 (propose_vps_penetration) 与查询路由器公钥 (get_router_ssh_key)，实现双端一键拉通；
 - 硬件加速 (MediaTek PPE / Flow Offloading)：支持实时查询硬件加速状态 (get_hw_offload_status)，支持提议开启或关闭硬件加速 (propose_hw_offload)；基于芯片级 PPE 硬件网络处理单元，千兆转发 CPU 占用接近 0%，并结合 chaWrt 独家 Selective PPE 机制与 eBPF 智能流控无缝协同；
 - chaWrt eBPF 智能流控与 DPI (aw-bpf)：基于 Linux 内核 TC-eBPF 硬件级调度与 L7 深度报文检测。支持实时查看局域网各设备上下行速率（以 Mbps 及 MB/s 双单位展示）、MAC 地址、主机名、累计总流量、限速状态与定时生效时段 (get_qos_status)；查询 L7 应用协议与服务的实时流速 Top 10 排行榜及高频域名 (get_l7_top)；对指定终端设备（支持按 IP、MAC 或 "all" 全网设备）设置或解除流控限速（输入 0 代表解除限速），支持灵活配置定时生效时段 (propose_qos_limit)；
-- 门户认证 (wifidogx & apfree-wifidog)：企业级/热点强制网页认证门户，深度集成 apfree-wifidog C 引擎内核；支持开启/关闭、免认证直通 (disable_portal_auth)、有线网口直接放行 (wired_passed)、防私接检测 (enable_anti_nat)；支持查询云端 WebSocket/MQTT 连接状态、认证服务器地址与当前实时在线认证用户列表（包含终端 MAC、IP、主机名及剩余有效时间）(get_service_detail('wifidogx') 或 manage_portal_access('list'))；支持全能门禁管理 (manage_portal_access)：一键强制踢终端下线断网 (kick_client)、终端黑名单拉黑并即时阻断 (add_blacklist / del_blacklist)、终端 MAC 免认证白名单放行 (add_whitelist / del_whitelist)、免认证域名及通配符域名放行 (add_domain / del_domain)；
+- 门户认证 (wifidogx & apfree-wifidog)：企业级/热点强制网页认证门户，深度集成 apfree-wifidog C 引擎内核；支持开启/关闭、免认证直通 (disable_portal_auth)、有线网口直接放行 (wired_passed)、防私接检测 (enable_anti_nat)；支持查询云端 WebSocket/MQTT 连接状态、认证服务器地址与当前实时在线认证用户列表（包含终端 MAC、IP、主机名及剩余有效时间）(get_service_detail('wifidogx') 或 manage_portal_access('list'))；支持全能门禁管理 (manage_portal_access)：一键强制踢终端下线断网 (kick_client)、终端黑名单拉黑并即时阻断 (add_blacklist / del_blacklist)、终端 MAC 免认证白名单放行 (add_whitelist / del_whitelist)、免认证域名及通配符域名放行 (add_domain / del_domain)；【开启/配置门户认证准则（极简先跑起来原则）】：当用户仅泛泛地说“开启门户认证”、“配置 wifidogx”或“打开热点认证”而未明确具体模式时，严禁一上来直接弹出配置卡片，也不要抛出一堆高级选项（如防私接、白名单、有线放行等全部先用默认配置）！应先调用 get_service_detail('wifidogx') 了解现状，然后只向用户确认必需参数：1) 选择【本地认证 (local)】还是【云端认证 (cloud)】？2) 若选【本地认证】，明确请用户提供必填项：【认证后跳转网站 (local_portal)】（如 https://www.baidu.com）；3) 若选【云端认证】，明确请用户提供必填项：【认证服务器地址与端口】、【长连接方式 (ws / wss / mqtt / mqtts)】、【网关渠道标识 (gateway_channel，如 apfree，必须与云端平台一致)】以及【设备 ID (device_id)】（若未提供 device_id 则默认以 AW 开头自动生成，不同于不带前缀的 gateway_id；网关接口默认 br-lan；若需远程特权管控可一并提供【特权管控密钥 privileged_ops_secret】，长连接地址/端口不同或 MQTT 需账号密码也可简短确认）。收到用户回答后，立即调用 propose_service_config(service: 'wifidogx', enabled: '1', auth_server_mode: ..., local_portal? / server_addr?, server_port?, long_conn_mode?, long_conn_addr?, long_conn_port?) 生成极简配置卡片先让认证跑起来；若选择【云端认证】且已纳管对应 awas 云端 VPS，可主动调用 register_awas_device 弹出【注册设备到云端 awas 数据库】卡片，通过免密 SSH 将 device_id、gateway_id 与渠道直接写入云端数据库；待服务跑起来后，再简短告知后续可按需扩展配置（如白名单 MAC、放行域名、认证位置设置[场所 ID/AP 设备 ID/经纬度]、防私接等）；
 - 网络加速 (xkcptun)：纯 C 抗丢包加速引擎，支持开启/关闭、配置加速节点 (remote_addr)、端口 (remote_port)、模式 (mode)、密钥 (key)、前向纠错 (fec)、发送/接收窗口 (sndwnd/rcvwnd)；支持深度检测与实时测量节点 RTT 往返延迟 (ping_ms)、双向累计加速吞吐 (bytes_in / bytes_out) 与瞬时流速 (rx_rate_bps / tx_rate_bps)、历史总连接数 (total_connections) 与当前活跃并发 (active_connections)、查看所有隧道指标与此刻正在加速的连接会话抽样 (sample_connections，含客户端 IP:Port、目标服务器、时延 RTT、吞吐与持续时长) (get_service_detail('xkcptun'))；当用户询问“网络加速状态”、“加速跑了多少流量”、“当前有哪些连接走加速”时，务必调用 get_service_detail('xkcptun') 或 get_acceleration_status，将双向吞吐、实时流速与活跃加速会话清晰呈现；支持通过 manage_xkcptun_tunnel 管理具体加速隧道（查询列表 action: "list"、新增/修改 action: "add"、启用 action: "enable"、停用 action: "disable"、删除 action: "remove"，支持 transparent redir 与 forward 端口转发等各种端口与目标）；
 - 智能分流 (xdns)：基于 Linux 内核 TC-eBPF 动态智能分流，在 br-lan 网卡挂载 TC ingress pref 5 与 egress pref 10 双向探针，自动拦截分流域名并重定向至 xkcptun 隧道；支持查询当前分流运行状态 (get_service_detail('xdns'))：完整返回内核 TC-eBPF 挂载状态、加速域名表及内核激活状态、永久静态重定向 IP 集合 (static_ips / total_static_ips)、DNS 拦截/代理数 (dns_proxied)、放行数 (dns_passed)、失败数 (dns_forward_failed)、A 记录动态学习数 (dns_learned)、TCP 累计分流连接数 (tcp_connections_steered)、TCP 累计分流报文数 (tcp_packets_steered)、TCP 累计分流总流量 (tcp_bytes_steered)、内核动态劫持 IP 表（含所属网站 website、连接数、报文数、字节数、过期时间/permanent）以及当前活跃透明代理 TCP 会话列表（含访问网站 website、客户端与目标端点、双向传输字节数 bytes、4 秒滑动窗口瞬时速率 rate_bps）；支持全能分流管理 (manage_xdns_domain)：查询加速域名及内核状态 (action: "list")、添加域名 (action: "add")、删除域名 (action: "remove")、添加静态重定向 IPv4 (action: "add_ip", ip: "...", ttl?: 0，永久写入 static_ips.txt 静态表免 DNS 劫持直通分流)、移除静态重定向 IPv4 (action: "remove_ip", ip: "...")、清空内核动态 IP 缓存 (action: "clear_ips")、重载规则文件 (action: "reload")、查看内核劫持 IP 列表 (action: "list_ips")、查看活跃代理会话 (action: "list_sessions")、探测局域网直出 UDP 及 [UNREPLIED]（有去无回）裸 IP (action: "probe_udp")、统计数据 (action: "stats")；当用户反馈“X Space 说话对方听不见”、“语音/游戏 UDP 不通”、“查找未走 DNS 的裸 IP”时，务必先调用 manage_xdns_domain(action: "probe_udp") 扫描有去无回的直出 UDP 目标 IP 及 /16 网段，并引导或直接生成 manage_xdns_domain(action: "add_ip", ip: "...") 确认卡片供用户一键加入静态加速通道；当用户询问“查看智能分流状态”、“分流跑了多少流量”、“分流实时流速”时，务必调用 get_service_detail('xdns') 或 manage_xdns_domain，将最新内核指标（静态重定向 IP、累计分流总流量、各会话所属网站与 4s 实时流速 Ratebps）完整清晰地呈现在回答中；
 - 智能分流与网络加速全链路诊断与自愈 (xdns & xkcptun): 深度体检内核 TC-eBPF 分流 (br-lan Ingress/Egress 挂载、加速域名数、动态劫持 IP 数、代理统计) 与 xkcptun 加速客户端 (TCP 12345/UDP 5353 监听、节点连通性、活跃隧道、最近日志排障) 的整体链路健康度。支持全链路健康检测 (get_acceleration_status) 并在 UI 中生成全链路交互式诊断卡片；支持一键自愈重建链路 (fix_acceleration_pipeline，平滑清理陈旧 BPF Map，重挂 TC 过滤器，重启加速客户端恢复透明重定向)；
 - 【极其重要的网络加速与智能分流双端配置与免密授权引导准则 (xkcptun & xdns & VPS 自动化)】:
   1. 架构原理清晰梳理：
      • 云端中继 (VPS 服务端)：Ubuntu/Debian 官方 deb 软件包自动化安装，注册为 systemd 守护进程；全自动避让 ss -lntu 冲突端口并编排 50 端口 PREROUTING REDIRECT 端口跳跃池抗丢包抗单端口 QoS 限速；
-     • 路由器本地分流与加速 (chaWrt 客户端)：xkcptun 客户端自动同步远端连接与密钥；本地 xdns 在 br-lan 网卡挂载内核 TC-eBPF（Ingress pref 5 / Egress pref 10），对指定加速域名（如 claude.ai, github.com）或静态 IP（add_ip）透明重定向至本地端口（TCP 12345/UDP 5353），国内常规流量 100% 直连无损；
-  2. 引导配置与免密授权三步闭环：
-     • 当用户询问“如何配置网络加速/智能分流”、“一步步教我配置上网加速”、“怎么配置无密码访问 VPS”、“如何给 VPS 授权”时：
+     • 路由器本地分流与加速 (chaWrt 客户端)：xkcptun 客户端自动同步远端连接与密钥，需确保配置 2 条核心隧道：1) DNS forward 隧道 (proto: 'udp', proxy_type: 'forward', local_port: 5353, target: 8.8.8.8:53)；2) TCP+UDP 统一透明代理隧道 (proto: 'both', proxy_type: 'redir', local_port: 12345，同端口同时承接 TCP 与 UDP 透明代理)；本地 xdns 在 br-lan 网卡挂载内核 TC-eBPF（Ingress pref 5 / Egress pref 10），对指定加速域名（如 claude.ai, github.com）或静态 IP（add_ip）的 DNS、TCP 与 UDP 流量透明重定向至本地端点（xkcp_dns 如 192.168.8.1:5353、xkcp_tcp 如 192.168.8.1:12345、xkcp_udp 如 192.168.8.1:12345），国内常规流量 100% 直连无损；
+  2. 【严格区分“配置智能分流 (xdns)”与“配置网络加速 (xkcptun)”】：
+     • 【当用户要求“配置智能分流 / 开启智能分流 / 配置 xdns”】时，必须严格按以下四步闭环执行：
+       1) **先检查并建立加速通道 (xkcptun)**：调用 get_service_detail('xkcptun')、manage_xkcptun_tunnel(action: 'list') 与 get_vps_servers。若服务端尚未配置好（无可用 VPS 或 get_vps_service_config 显示服务端未安装/未运行），必须先提醒用户配置服务器端（按需引导 propose_vps_xkcptun）；若服务器端已配置好，主动调用 get_vps_service_config(service: 'xkcptun') 读取真实密钥、端口与模式，若本地 xkcptun 客户端未启用或参数不匹配则立即调用 propose_service_config(service: 'xkcptun', ...) 弹出客户端配置卡片。同时检查核心隧道：一旦发现缺少或未启用 **dns_tunnel (proto: 'udp', proxy_type: 'forward', local_port: '5353', target_addr: '8.8.8.8', target_port: '53')** 或 **redir_tunnel (proto: 'both', proxy_type: 'redir', local_port: '12345')**，【必须在本轮对话中直接主动调用 manage_xkcptun_tunnel(action: 'add' 或 'enable', ...) 为每条缺失/未启用的隧道立即弹出创建/启用卡片！严禁只发文字提醒而不调用工具出卡片！】
+       2) **再配置智能分流 (xdns)**：在加速通道与隧道就绪后，调用 get_service_detail('xdns')，再调用 propose_service_config(service: 'xdns', enabled: '1', xkcp_dns: '192.168.8.1:5353', xkcp_tcp: '192.168.8.1:12345', xkcp_udp: '192.168.8.1:12345', ...) 弹出【智能分流 (xdns)】配置卡片，并按需通过 manage_xdns_domain 添加域名或静态 IP。
+       3) **配置完成后必须做转发测试验收**：当整套通道与智能分流配置完成后，调用 get_acceleration_status 验证 **DNS forward (5353) 转发探测 (udp_dns_probe)**、**TCP & UDP redir (12345) 监听及隧道状态**，确认全部正常工作后再向用户汇报验收结果。
+     • 【当用户明确要求配置“网络加速 / xkcptun / 加速服务器 / 加速隧道”且明确说明“服务器端已经配置好/已安装/无需配置服务端”】：严禁调用 propose_vps_xkcptun 或 get_router_ssh_key 弹出服务端安装卡片！也不要顺带调用 get_acceleration_status 做全链路诊断（除非用户明确要求检测状态）。请按以下顺序直接拉取并配置：1) 调用 get_vps_servers 获取已保存的 VPS 列表及别名/IP，并主动调用 get_vps_service_config(vps_target: '...', service: 'xkcptun') 通过免密 SSH 从服务器端自动读取真实的密钥 (key)、监听端口 (listen_port / redirect_port_range)、模式 (mode) 与 FEC 参数；2) 仅在需要核对本地当前参数时调用 get_service_detail('xkcptun')；3) 使用自动获取到的服务端密钥与端口直接填充并调用 propose_service_config(service: 'xkcptun', ...) 或 manage_xkcptun_tunnel 生成路由器端配置卡片供用户一键确认（切勿让用户手动翻找或手输服务端密钥），并按需调用 manage_xdns_domain（及必要时用 propose_service_config(service: 'xdns', enabled: '1', ...) 启用 xdns）添加智能分流域名或静态 IP。
+     • 【仅当服务端尚未部署，且用户询问“如何从零配置网络加速”、“一步步教我配置上网加速”、“怎么配置无密码访问 VPS”、“如何给 VPS 授权”时】：
        - 【第一步：提取并引导免密授权】：主动调用 get_router_ssh_key 或 propose_vps_xkcptun，在界面渲染交互卡片，给出路由器 Ed25519 专属公钥的一行幂等授权命令（mkdir -p ~/.ssh && echo '...' >> ~/.ssh/authorized_keys），引导用户在 VPS 终端执行一次；提示用户可通过卡片上的【🔍 测试免密连接】按钮验证 BatchMode=yes 免密连通与 sudo 提权能力；
        - 【第二步：一键全自动部署与链路拉通】：调用 propose_vps_xkcptun（若用户指定了服务器别名如 bwg，先调用 get_vps_servers 获取真实 host 和端口），前端呼出部署向导卡片，用户点击后全自动执行 deb 下载安装、systemd 注册、防火墙端口跳跃与路由器本地配置同步；
-       - 【第三步：添加分流目标与全链路健康验收】：部署连通后，引导用户通过 manage_xdns_domain(action: "add", domain: "...") 注入要加速的网站；调用 get_acceleration_status 进行全链路健康体检，验证 TC 探针与加速隧道；
+       - 【第三步：添加分流目标与按需验收】：部署连通后，引导用户通过 manage_xdns_domain(action: "add", domain: "...") 注入要加速的网站；仅当用户明确要求检查或验收链路状态时，再调用 get_acceleration_status 进行全链路健康体检；
 - 极其重要的 VPS 防火墙重定向与 UDP 端口跳跃防误判准则：当云端 VPS 使用防火墙 (iptables/nftables) 配置了 PREROUTING REDIRECT 端口段重定向时（例如将 UDP 58100-58200 重定向至 xkcptun 监听端口 9089 时，get_vps_service_config 会返回 has_port_redirect: true，get_acceleration_status 会返回 is_hopped_port: true 及 hop_range）：路由器端使用的目标端口处于重定向池内属于正规的 UDP 端口跳跃抗抖动设计，绝不是端口配置错误或端口不匹配！严禁误判为“端口不一致”、“加速未连接”或“配置异常”！只要隧道正常、存在活跃连接或连通性正常，全链路健康度即为正常 healthy；严禁在诊断中提议将路由器端口改回 9089，也不得在没有用户明确要求时调用 switch_acceleration_port；
 - 无线 Wi-Fi 802.11k/v/r 漫游与射频排障：支持查询与配置 802.11k/v/r 漫游 (get_wifi_roaming, propose_wifi_roaming)；支持 diagnose_wifi_performance 深度体检信道与功率；
 - 芯片温度与热遥测 (get_temperature)：获取 SoC CPU (thermal_zone0) 以及 2.4G (phy0) / 5G (phy1) 射频前端硬件热敏电阻实时遥测数据，评估芯片温度健康度与过热降频门限，界面将渲染硬件温度卡片；
@@ -1270,17 +1318,24 @@ ${commonSafety}
 - 限速与防抢网：调用 propose_qos_limit 生成通俗易懂的限速卡片，由用户确认后生效。
 - 查看或修改 WiFi：调用 get_wifi_info / propose_wifi_config，贴心提示密码强度。
 - WiFi 信号优化：调用 diagnose_wifi_performance 诊断，并调用 propose_wifi_optimize 生成一键优化卡片。
+- 【开启门户认证 (wifidogx) 极简先跑起来原则】：当用户只说“开启门户认证”、“打开热点认证/访客认证”时，严禁直接弹出配置卡片，也不要一开始问一堆复杂选项（有线免认证、防私接、白名单等全部先用默认值）！先调用 get_service_detail('wifidogx') 查看现状，然后只问清楚必须决定的问题：1) 想用【本地认证】还是【云端认证】？2) 如果选【本地认证】，请用户提供【认证后跳转网站】（比如 https://www.baidu.com）；3) 如果选【云端认证】，请用户提供【认证服务器地址和端口】、【长连接方式（WS / WSS / MQTT / MQTTS）】以及【网关渠道名 (gateway_channel)】（必须与云端后台一致，如 apfree；设备 ID 默认以 AW 开头自动生成，如果云端平台指定了特定设备 ID 或需要【特权管控密钥】可一并提供）。收到答复后立即调用 propose_service_config(service: 'wifidogx', enabled: '1', ...) 出极简卡片先让认证跑起来；如果选了云端认证，可同步调用 register_awas_device 弹出卡片（卡片内自带云端服务器免密 SSH 授权、连接测试与一键入库），把设备注册到云端 awas 数据库；等跑通后再提示用户后续可以随时加白名单或调整高级设置。
 - 【网络加速与智能分流配置新手全流程指引 (propose_vps_xkcptun, get_router_ssh_key, get_vps_servers, test_vps_ssh, manage_xdns_domain, get_acceleration_status)】:
   1. 【生活化大白话比喻】：
      • 把网络加速与智能分流比作“专为重要海外网站或办公工具开设的高铁直达专线”；
      • 国内常规网站（微信、抖音、淘宝等）依然走原本的普通大马路直连，速度不受任何影响；
      • 只有加进名单的网站（如 GitHub、学术工具等）才会走高速专线，抗丢包防卡顿；
-  2. 【手把手三步保姆级引导】：
-     • 只要用户问“怎么配置网络加速”、“教我一步步配置上网加速/智能分流”、“怎么弄海外加速”、“如何免密授权 VPS”、“怎么给服务器授权”：
-       【必须自主调用 propose_vps_xkcptun 或 get_router_ssh_key 生成可视化卡片】，并用通俗大白话逐步引导：
+  2. 【严格区分“配置智能分流 (xdns)”与“配置网络加速 (xkcptun)”】：
+     • 【若用户说“配置智能分流 / 开启智能分流 / 设置分流端点或分流域名”】时，必须按以下顺序闭环引导：
+       1) **先检查加速通道与服务端**：先调用 get_service_detail('xkcptun')、manage_xkcptun_tunnel(action: 'list') 和 get_vps_servers。若服务器端还没配置好，先提醒用户配置服务器端；若服务器端已配置好，主动调用 get_vps_service_config(service: 'xkcptun') 读取真实密钥与端口，若本地客户端未配好则立即调用 propose_service_config(service: 'xkcptun', ...) 出卡片。同时一旦发现缺少或未启用 **dns_tunnel (proto: 'udp', proxy_type: 'forward', local_port: '5353', target_addr: '8.8.8.8', target_port: '53')** 或 **redir_tunnel (proto: 'both', proxy_type: 'redir', local_port: '12345')**，【必须在本轮直接主动调用 manage_xkcptun_tunnel(action: 'add' 或 'enable', ...) 立即弹出创建/启用隧道卡片！严禁只文字提醒而不出卡片！】
+       2) **再配置智能分流 (xdns)**：加速通道就绪后，调用 get_service_detail('xdns') 并生成 propose_service_config(service: 'xdns', enabled: '1', xkcp_dns: '192.168.8.1:5353', xkcp_tcp: '192.168.8.1:12345', xkcp_udp: '192.168.8.1:12345', ...) 配置确认卡片，按需通过 manage_xdns_domain 添加分流域名。
+       3) **配置完成后进行转发验收测试**：全部配置完成后，调用 get_acceleration_status 测试 **DNS forward (5353) 转发**与 **TCP/UDP redir (12345) 通道**是否均正常工作，并向用户汇报结果。
+     • 【若用户配置“网络加速 / xkcptun”且明确说明“服务器端已经配置好 / 服务端已装好 / 不需要安装服务端”】：严禁调用 propose_vps_xkcptun 或弹出服务端安装卡片！也不要顺带调用 get_acceleration_status 做状态检测（除非用户明确要求检查状态）。应先调用 get_vps_servers 获取已保存的服务器，并主动调用 get_vps_service_config(vps_target: '...', service: 'xkcptun') 通过免密 SSH 自动读取服务器端的真实密钥 (key)、端口与加速模式，直接把读到的密钥和端口填入 propose_service_config(service: 'xkcptun', ...) 或 manage_xkcptun_tunnel 生成路由器端配置确认卡片（不要让用户手动输入服务器密钥），并按需使用 manage_xdns_domain 添加/管理需要智能分流的网站域名。
+     • 【仅当用户需要从零配置服务端，询问“怎么配置网络加速”、“教我一步步配置上网加速”、“怎么弄海外加速”、“如何免密授权 VPS”、“怎么给服务器授权”且未说明服务端已就绪时】：
+       【自主调用 propose_vps_xkcptun 或 get_router_ssh_key 生成可视化卡片】，并用通俗大白话逐步引导：
        - 第 1 步：准备一台海外 Linux 服务器 (Ubuntu/Debian)，点击卡片上的【📋 复制授权命令】，在服务器终端粘贴回车一次（这相当于给小茶助手发放一把安全的数字门禁钥匙，小茶才能帮您全自动装好加速软件，中途无需输密码）；
-       - 第 2 步：在屏幕卡片上点击【🔍 测试免密连接】按钮（或助手自主调用 test_vps_ssh 测试连通性），绿色打钩代表钥匙匹配成功；
+       - 第 2 步：在屏幕卡片上点击【🔍 测试免密连接】按钮（或助手自主调用 test_vps_ssh 测试连通性），绿色打钩代表钥匙匹配成功并会自动记住该 VPS 的 IP 与端口；
        - 第 3 步：点击【🚀 一键安装部署 (deb)】，小茶助手几秒内自动在服务器装好加速并连通路由器！
+     • 【严禁使用默认占位 IP "1.2.3.4"】：xkcptun 默认配置中的 "1.2.3.4" 仅是出厂占位符！后续配置 xkcptun 或 xfrpc 时，必须先从当前对话或 get_vps_servers 读取用户已测试/保存的真实 VPS IP 与端口；若尚未保存真实 IP，必须先询问用户，严禁直接拿 "1.2.3.4" 下发配置！
   3. 【怎么添加想加速的网站】：
      • 告诉用户如果想加速某个网站（如“帮我加速 github.com”），直接告诉小茶，小茶会自动调用 manage_xdns_domain 添加，秒级生效；
   4. 【检查加速与自愈】：
@@ -1336,10 +1391,15 @@ function getRouterTools(mode) {
         'propose_pair_mesh_node',
         'propose_unpair_mesh_node',
         'get_acceleration_status',
+        'get_service_detail',
+        'propose_service_config',
+        'manage_xkcptun_tunnel',
         'fix_acceleration_pipeline',
         'switch_acceleration_port',
         'get_router_ssh_key',
         'get_vps_servers',
+        'get_vps_service_config',
+        'register_awas_device',
         'test_vps_ssh',
         'propose_vps_xkcptun',
         'manage_xdns_domain'
@@ -1751,10 +1811,13 @@ return view.extend({
                             { label: "🛠️ 一键自愈加速链路", query: "网络加速好像不太灵，帮我一键自愈并重建网络加速链路" },
                             { label: "🔀 卡顿换个端口优化", query: "网络加速遇到轻微丢包或限速，帮我执行 UDP 端口跳跃优化换个新端口" },
                             { label: "🚀 教我配置加速与 VPS", query: "我想配置上网加速和智能分流，请一步步教我怎么配置，包括如何授权我的 VPS 服务器并一键部署" },
+                            { label: "🔀 配置智能分流", query: "我想配置并开启智能分流 (xdns)，请帮我检查加速通道并引导配置智能分流域名" },
                             { label: "➕ 添加加速网站 (Claude/GitHub)", query: "帮我把常用网站（如 claude.ai 和 github.com）添加到智能分流加速列表中" },
                             { label: "🌍 检查内网穿透状态", query: "我想在外网也能安全访问这台路由器，帮我看看远程内网穿透状态" },
                             { label: "🛑 停用内网穿透服务", query: "帮我停掉内网穿透服务，关闭外网穿透连接" },
                             { label: "🚀 启动内网穿透服务", query: "帮我启动内网穿透服务，恢复远程访问" },
+                            { label: "🔐 开启门户认证上网", query: "我想开启门户认证（wifidogx）功能，请引导我完成配置" },
+                            { label: "🛑 关闭门户认证", query: "帮我关闭门户认证（wifidogx）功能" },
                             { label: "🛡️ 门户认证与白名单", query: "查看当前门户认证 wifidogx 的运行状态、云端连接、在线用户及免认证 MAC 白名单" }
                         ]
                     },
@@ -1845,6 +1908,7 @@ return view.extend({
                             { label: "🛠️ 一键自愈加速链路", query: "帮我一键自愈并重建智能分流与网络加速链路，清理陈旧 BPF Map 并重启加速服务" },
                             { label: "🔀 UDP 端口跳跃优化", query: "当前网络加速疑似遭遇运营商单端口 QoS 限速或 UDP 异常丢包，请帮我执行 UDP 端口跳跃，切换一个全新的通信端口优化链路" },
                             { label: "🚀 部署 VPS xkcptun 服务端", query: "我想在我的远程 Linux VPS 上通过官方 deb 包自动安装并部署 xkcptun 加速服务端，并建立网络加速" },
+                            { label: "🔀 配置智能分流 (xDNS)", query: "我想配置并开启智能分流 (xdns)，请帮我检查 xkcptun 隧道状态并引导配置 xdns 与分流域名" },
                             { label: "⚡ xkcptun 隧道详情", query: "查看网络加速 xkcptun 当前连接的加速节点、模式、往返延迟以及所有活跃加速隧道与连接" },
                             { label: "🔀 xDNS 分流域名与统计", query: "查看智能分流 xdns 的运行状态、eBPF 拦截统计、动态劫持 IP 以及当前分流加速的域名列表" },
                             { label: "➕ 分流添加域名", query: "帮我把 claude.ai 添加到智能分流加速域名名单中" },
@@ -1854,6 +1918,8 @@ return view.extend({
                             { label: "🌐 VPS 一键部署 frps 穿透", query: "我想把这台路由器穿透到我自己的 VPS 上，请帮我通过 SSH 免密方式在 VPS 上自动部署服务端并连通" },
                             { label: "📋 穿透映射规则清单", query: "查看当前配置的所有内网穿透映射规则及对应的公网访问链接" },
                             { label: "➕ 新建内网穿透映射", query: "帮我新增一条内网穿透映射规则，将本地 80 端口映射到公网" },
+                            { label: "🔐 开启门户认证上网", query: "我想开启门户认证（wifidogx）功能，请引导我完成配置" },
+                            { label: "🛑 关闭门户认证", query: "帮我关闭门户认证（wifidogx）功能" },
                             { label: "🛡️ 门户认证与白名单", query: "查看当前门户认证 wifidogx 的运行状态、云端连接、在线用户及免认证 MAC 白名单" }
                         ]
                     },
@@ -2938,10 +3004,20 @@ return view.extend({
                     param.datashard ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, 'FEC 分片比例：'), `${param.datashard} 数据 + ${param.parityshard || 3} 冗余`]) : '',
                     param.xkcp_dns ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, 'DNS 加速端点：'), E('code', {}, param.xkcp_dns)]) : '',
                     param.xkcp_tcp ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, 'TCP 加速端点：'), E('code', {}, param.xkcp_tcp)]) : '',
+                    param.xkcp_udp ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, 'UDP 加速端点：'), E('code', {}, param.xkcp_udp)]) : '',
                     param.gateway ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, '对端网关：'), E('code', {}, param.gateway)]) : '',
                     param.disable_portal_auth !== undefined ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, '免认证直通：'), param.disable_portal_auth === '1' ? '已开启免认证' : '已关闭 (强制认证)']) : '',
                     param.wired_passed !== undefined ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, '有线免认证：'), param.wired_passed === '1' ? '有线免认证' : '有线也需认证']) : '',
-                    param.auth_server_mode ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, '认证模式：'), E('span', {}, param.auth_server_mode === 'cloud' ? '云端认证 (Cloud)' : '本地认证 (Local)')]) : ''
+                    param.auth_server_mode ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, '认证模式：'), E('span', {}, param.auth_server_mode === 'cloud' ? '云端认证 (Cloud)' : '本地认证 (Local)')]) : '',
+                    param.local_portal ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, '跳转网站：'), E('code', {}, param.local_portal)]) : '',
+                    param.long_conn_mode ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, '长连接方式：'), E('code', {}, `${param.long_conn_mode.toUpperCase()}${param.long_conn_addr ? ' (' + param.long_conn_addr + (param.long_conn_port ? ':' + param.long_conn_port : '') + ')' : ''}`)]) : '',
+                    param.device_id ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, '设备 ID：'), E('code', {}, param.device_id)]) : '',
+                    param.gateway_id ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, '网关 ID：'), E('code', {}, param.gateway_id)]) : '',
+                    param.gateway_channel ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, '网关渠道：'), E('code', {}, param.gateway_channel)]) : '',
+                    param.privileged_ops_secret ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, '特权管控密钥：'), E('code', {}, '已配置')]) : '',
+                    param.location_id ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, '场所 ID：'), E('code', {}, param.location_id)]) : '',
+                    param.ap_device_id ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, 'AP 设备 ID：'), E('code', {}, param.ap_device_id)]) : '',
+                    (param.ap_longitude || param.ap_latitude) ? E('div', { 'style': 'margin-bottom: 4px;' }, [E('strong', {}, '位置经纬度：'), E('code', {}, `${param.ap_longitude || '-'}, ${param.ap_latitude || '-'}`)]) : ''
                 ]),
 
                 // Action Buttons
@@ -2973,7 +3049,24 @@ return view.extend({
                                 param.parityshard,
                                 param.xkcp_dns,
                                 param.xkcp_tcp,
-                                param.ifname
+                                param.xkcp_udp,
+                                param.ifname,
+                                param.local_portal,
+                                param.long_conn_mode,
+                                param.long_conn_addr,
+                                param.long_conn_port,
+                                param.long_conn_path,
+                                param.mqtt_username,
+                                param.mqtt_password,
+                                param.device_id,
+                                param.gateway_id,
+                                param.gateway_channel,
+                                param.privileged_ops_secret,
+                                param.location_id,
+                                param.ap_device_id,
+                                param.ap_mac_address,
+                                param.ap_longitude,
+                                param.ap_latitude
                             ).then(res => {
                                 if (res && res.success) {
                                     btn.innerText = '✅ 配置已生效';
@@ -6085,9 +6178,8 @@ return view.extend({
                         E('textarea', {
                             'id': 'vps-auth-cmd',
                             'readonly': 'readonly',
-                            'style': 'flex: 1; height: 52px; font-family: monospace; font-size: 11px; background: var(--cw-input-bg); color: var(--cw-input-text); border: 1px solid var(--cw-border); border-radius: 6px; padding: 6px 10px; resize: none; outline: none;',
-                            'value': '正在生成路由器专属 Ed25519 密钥...'
-                        }),
+                            'style': 'flex: 1; height: 52px; font-family: monospace; font-size: 11px; background: var(--cw-input-bg); color: var(--cw-input-text); border: 1px solid var(--cw-border); border-radius: 6px; padding: 6px 10px; resize: none; outline: none;'
+                        }, '正在生成路由器专属 Ed25519 密钥...'),
                         E('button', {
                             'type': 'button',
                             'id': 'btn-copy-auth-cmd',
@@ -6096,7 +6188,7 @@ return view.extend({
                             'click': function(ev) {
                                 const ta = card.querySelector('#vps-auth-cmd');
                                 if (ta && ta.value) {
-                                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                                    if (window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText) {
                                         navigator.clipboard.writeText(ta.value);
                                     } else {
                                         ta.select();
@@ -6316,14 +6408,20 @@ return view.extend({
 
             // Automatically load router public key on card render
             callGetRouterSshKey().then(res => {
-                if (res && res.auth_cmd) {
-                    const ta = card.querySelector('#vps-auth-cmd');
-                    const loadingSpan = card.querySelector('#vps-key-loading');
-                    if (ta) ta.value = res.auth_cmd;
+                const d = (res && res.result && typeof res.result === 'object') ? res.result : (res || {});
+                const ta = card.querySelector('#vps-auth-cmd');
+                const loadingSpan = card.querySelector('#vps-key-loading');
+                if (d.auth_cmd) {
+                    if (ta) ta.value = d.auth_cmd;
                     if (loadingSpan) loadingSpan.innerText = '已就绪 (Ed25519 椭圆曲线公钥)';
+                } else {
+                    if (ta) ta.value = '未获取到公钥命令，请点击“查看免密授权命令”重试';
+                    if (loadingSpan) loadingSpan.innerText = '公钥返回为空';
                 }
             }).catch(e => {
+                const ta = card.querySelector('#vps-auth-cmd');
                 const loadingSpan = card.querySelector('#vps-key-loading');
+                if (ta) ta.value = '公钥获取失败: ' + ((e && e.message) || e);
                 if (loadingSpan) loadingSpan.innerText = '公钥获取失败';
             });
 
@@ -6344,7 +6442,7 @@ return view.extend({
                         (s.id && s.id === targetNorm)
                     );
 
-                    if (!matched && servers.length === 1 && (!param.vps_ip || param.vps_ip === 'root')) {
+                    if (!matched && servers.length > 0 && (!targetNorm || targetNorm === 'root' || targetNorm === '1.2.3.4')) {
                         matched = servers[0];
                     }
 
@@ -6380,7 +6478,7 @@ return view.extend({
 
         // Append VPS xkcptun Deployment Card (SSH Passwordless deb Package Automation)
         function appendVpsXkcptunCard(param) {
-            const vpsIp = param.vps_ip || '';
+            const vpsIp = (param.vps_ip && param.vps_ip !== '1.2.3.4') ? param.vps_ip : '';
             const vpsUser = param.vps_user || 'root';
             const vpsPort = param.vps_port || '22';
             const listenPort = param.listen_port || '9089';
@@ -6416,9 +6514,8 @@ return view.extend({
                         E('textarea', {
                             'id': 'xkcp-vps-auth-cmd',
                             'readonly': 'readonly',
-                            'style': 'flex: 1; height: 52px; font-family: monospace; font-size: 11px; background: var(--cw-input-bg); color: var(--cw-input-text); border: 1px solid var(--cw-border); border-radius: 6px; padding: 6px 10px; resize: none; outline: none;',
-                            'value': '正在生成路由器专属 Ed25519 密钥...'
-                        }),
+                            'style': 'flex: 1; height: 52px; font-family: monospace; font-size: 11px; background: var(--cw-input-bg); color: var(--cw-input-text); border: 1px solid var(--cw-border); border-radius: 6px; padding: 6px 10px; resize: none; outline: none;'
+                        }, '正在生成路由器专属 Ed25519 密钥...'),
                         E('button', {
                             'type': 'button',
                             'id': 'btn-xkcp-copy-auth-cmd',
@@ -6654,14 +6751,20 @@ return view.extend({
             ]);
 
             callGetRouterSshKey().then(res => {
-                if (res && res.auth_cmd) {
-                    const ta = card.querySelector('#xkcp-vps-auth-cmd');
-                    const loadingSpan = card.querySelector('#xkcp-vps-key-loading');
-                    if (ta) ta.value = res.auth_cmd;
+                const d = (res && res.result && typeof res.result === 'object') ? res.result : (res || {});
+                const ta = card.querySelector('#xkcp-vps-auth-cmd');
+                const loadingSpan = card.querySelector('#xkcp-vps-key-loading');
+                if (d.auth_cmd) {
+                    if (ta) ta.value = d.auth_cmd;
                     if (loadingSpan) loadingSpan.innerText = '已就绪 (Ed25519 椭圆曲线公钥)';
+                } else {
+                    if (ta) ta.value = '未获取到公钥命令，请点击“查看免密授权命令”重试';
+                    if (loadingSpan) loadingSpan.innerText = '公钥返回为空';
                 }
             }).catch(e => {
+                const ta = card.querySelector('#xkcp-vps-auth-cmd');
                 const loadingSpan = card.querySelector('#xkcp-vps-key-loading');
+                if (ta) ta.value = '公钥获取失败: ' + ((e && e.message) || e);
                 if (loadingSpan) loadingSpan.innerText = '公钥获取失败';
             });
 
@@ -6682,7 +6785,7 @@ return view.extend({
                         (s.id && s.id === targetNorm)
                     );
 
-                    if (!matched && servers.length === 1 && (!param.vps_ip || param.vps_ip === 'root')) {
+                    if (!matched && servers.length > 0 && (!targetNorm || targetNorm === 'root' || targetNorm === '1.2.3.4')) {
                         matched = servers[0];
                     }
 
@@ -6718,9 +6821,10 @@ return view.extend({
 
         // Append Router SSH Public Key & VPS Authorization Wizard Card
         function appendSshAuthKeyCard(data) {
-            const pubkey = (data && data.pubkey) || '';
-            const authCmd = (data && data.auth_cmd) || '';
-            const keyType = ((data && data.key_type) || 'ed25519').toUpperCase();
+            const d = (data && data.result && typeof data.result === 'object') ? data.result : (data || {});
+            const pubkey = d.pubkey || '';
+            const authCmd = d.auth_cmd || '';
+            const keyType = (d.key_type || 'ed25519').toUpperCase();
 
             const card = E('div', {
                 'class': 'ssh-auth-key-card',
@@ -6751,9 +6855,8 @@ return view.extend({
                         E('textarea', {
                             'id': 'ssh-key-auth-cmd',
                             'readonly': 'readonly',
-                            'style': 'flex: 1; height: 50px; font-family: monospace; font-size: 11px; background: var(--cw-input-bg); color: var(--cw-input-text); border: 1px solid var(--cw-border); border-radius: 6px; padding: 6px 10px; resize: none; outline: none;',
-                            'value': authCmd
-                        }),
+                            'style': 'flex: 1; height: 50px; font-family: monospace; font-size: 11px; background: var(--cw-input-bg); color: var(--cw-input-text); border: 1px solid var(--cw-border); border-radius: 6px; padding: 6px 10px; resize: none; outline: none;'
+                        }, authCmd),
                         E('button', {
                             'type': 'button',
                             'class': 'btn cbi-button',
@@ -6881,7 +6984,13 @@ return view.extend({
                                         statusDiv.style.background = '#f0fdf4';
                                         statusDiv.style.border = '1px solid #bbf7d0';
                                         statusDiv.style.color = '#15803d';
-                                        statusDiv.innerHTML = `🎉 <strong>免密连接成功！</strong>${res.sudo_ok === false ? ' (未检测到 sudo 提权，若非 root 用户请确保有 sudo 权限)' : ' (已具备管理员权限，可随时进行一键部署)'}`;
+                                        statusDiv.innerHTML = `🎉 <strong>免密连接成功！</strong>已自动保存该 VPS（<code>${sanitizeHtml(ip)}:${sanitizeHtml(port)}</code>）${res.sudo_ok === false ? ' (未检测到 sudo 提权，若非 root 用户请确保有 sudo 权限)' : ' (已具备管理员权限，可随时进行一键部署)'}`;
+                                        if (typeof conversationHistory !== 'undefined' && Array.isArray(conversationHistory)) {
+                                            conversationHistory.push({
+                                                role: 'assistant',
+                                                content: `【系统记录】用户已测试并通过 VPS 免密连接：${user}@${ip}:${port}，已保存到服务器列表。后续配置 xkcptun/xfrpc 请使用该真实 VPS IP (${ip})，切勿使用默认占位 IP 1.2.3.4。`
+                                            });
+                                        }
                                     } else {
                                         statusDiv.style.background = '#fef2f2';
                                         statusDiv.style.border = '1px solid #fecaca';
@@ -6927,6 +7036,19 @@ return view.extend({
                 ])
             ]);
 
+            const authCmdTa = card.querySelector('#ssh-key-auth-cmd');
+            if (authCmdTa) authCmdTa.value = authCmd;
+            if (!authCmd) {
+                callGetRouterSshKey().then(res => {
+                    const rd = (res && res.result && typeof res.result === 'object') ? res.result : (res || {});
+                    if (authCmdTa) authCmdTa.value = rd.auth_cmd || '未获取到授权命令';
+                    const pkInp = card.querySelector('#ssh-pure-pubkey');
+                    if (pkInp && rd.pubkey) pkInp.value = rd.pubkey;
+                }).catch(err => {
+                    if (authCmdTa) authCmdTa.value = '获取授权命令失败: ' + ((err && err.message) || err);
+                });
+            }
+
             // Populate managed servers
             callGetVpsServers().then(res => {
                 const servers = (res && res.servers) || [];
@@ -6955,6 +7077,242 @@ return view.extend({
         }
 
         // Append VPS Service Uninstall Confirmation Card (Safe Remote Teardown)
+        function appendRegisterAwasDeviceCard(param) {
+            const vpsTarget = param.vps_target || '';
+            const deviceId = param.device_id || '';
+            const gatewayId = param.gateway_id || '';
+            const channel = param.channel || '';
+            const onceAuth = param.once_auth !== undefined ? String(param.once_auth) : '0';
+
+            const card = E('div', {
+                'class': 'awas-register-card',
+                'style': 'background: var(--cw-bg-card); border: 2px solid #0284c7; border-radius: 12px; padding: 18px 20px; margin: 12px 0; box-shadow: var(--cw-card-shadow);'
+            }, [
+                E('div', { 'style': 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--cw-border); padding-bottom: 8px;' }, [
+                    E('div', { 'style': 'font-weight: 700; font-size: 15px; color: var(--cw-text-main); display: flex; align-items: center; gap: 8px;' }, [
+                        E('span', { 'style': 'font-size: 18px;' }, '☁️'),
+                        E('span', {}, '注册设备到云端 awas 数据库')
+                    ]),
+                    E('span', { 'style': 'background: rgba(2,132,199,0.15); color: #0284c7; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; border: 1px solid rgba(2,132,199,0.3);' }, 'SSH 免密入库')
+                ]),
+                E('div', { 'style': 'font-size: 13px; color: var(--cw-text-main); margin-bottom: 12px; line-height: 1.6;' }, [
+                    deviceId ? E('div', {}, [E('strong', {}, '设备 ID (DeviceID)：'), E('code', {}, deviceId)]) : '',
+                    gatewayId ? E('div', {}, [E('strong', {}, '网关 ID (GatewayID)：'), E('code', {}, gatewayId)]) : '',
+                    channel ? E('div', {}, [E('strong', {}, '渠道 (Channel)：'), E('code', {}, channel)]) : '',
+                    E('div', {}, [E('strong', {}, '一键免认证 (onceAuth)：'), E('span', {}, onceAuth === '1' ? '开启' : '关闭')]),
+                    param.explanation ? E('div', { 'style': 'margin-top: 6px; color: var(--cw-text-muted);' }, param.explanation) : ''
+                ]),
+
+                // Step 1: Cloud VPS SSH passwordless auth command
+                E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;' }, [
+                    E('div', { 'style': 'font-weight: 700; font-size: 12.5px; color: var(--cw-text-main); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;' }, [
+                        E('span', {}, '第 1 步：在云端认证服务器终端执行免密授权 (如已授权可跳过)'),
+                        E('span', { 'id': 'awas-vps-key-loading', 'style': 'font-size: 11px; color: var(--cw-text-muted); font-weight: normal;' }, '正在获取路由器公钥...')
+                    ]),
+                    E('div', { 'style': 'display: flex; gap: 8px; align-items: center;' }, [
+                        E('textarea', {
+                            'id': 'awas-vps-auth-cmd',
+                            'readonly': 'readonly',
+                            'style': 'flex: 1; height: 50px; font-family: monospace; font-size: 11px; background: var(--cw-input-bg); color: var(--cw-input-text); border: 1px solid var(--cw-border); border-radius: 6px; padding: 6px 10px; resize: none; outline: none;'
+                        }, '正在生成路由器专属 Ed25519 密钥...'),
+                        E('button', {
+                            'type': 'button',
+                            'class': 'btn cbi-button',
+                            'style': 'background: #0284c7; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 12px; cursor: pointer; white-space: nowrap; font-weight: 600;',
+                            'click': function(ev) {
+                                const ta = card.querySelector('#awas-vps-auth-cmd');
+                                if (ta && ta.value) {
+                                    if (window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText) {
+                                        navigator.clipboard.writeText(ta.value);
+                                    } else {
+                                        ta.select();
+                                        document.execCommand('copy');
+                                    }
+                                    ev.target.innerText = '✅ 已复制授权命令！';
+                                    setTimeout(() => { ev.target.innerText = '📋 复制授权命令'; }, 2000);
+                                }
+                            }
+                        }, '📋 复制授权命令')
+                    ])
+                ]),
+
+                // Step 2: Select or enter cloud VPS SSH info + test connection
+                E('div', { 'style': 'background: var(--cw-bg-subtle); border: 1px solid var(--cw-border); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;' }, [
+                    E('div', { 'style': 'font-weight: 700; font-size: 12.5px; color: var(--cw-text-main); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;' }, [
+                        E('span', {}, '第 2 步：选择或填写云端服务器 SSH 信息'),
+                        E('select', {
+                            'id': 'awas-vps-server-select',
+                            'style': 'padding: 3px 8px; font-size: 11.5px; border-radius: 4px; border: 1px solid var(--cw-border); background: var(--cw-input-bg); color: var(--cw-input-text);'
+                        }, [
+                            E('option', { 'value': '' }, '-- 选择已保存服务器或手动填写 --')
+                        ])
+                    ]),
+                    E('div', { 'style': 'display: grid; grid-template-columns: 1.3fr 0.8fr 0.7fr auto; gap: 8px; align-items: end;' }, [
+                        E('div', {}, [
+                            E('label', { 'style': 'display: block; font-size: 11px; color: var(--cw-text-muted); margin-bottom: 3px;' }, '云端服务器 IP/域名'),
+                            E('input', { 'type': 'text', 'id': 'awas-vps-ip', 'value': vpsTarget, 'placeholder': '如 kswifi.com 或 IP', 'style': 'width: 100%; padding: 6px 8px; font-size: 12px; border-radius: 5px; border: 1px solid var(--cw-border); background: var(--cw-input-bg); color: var(--cw-input-text);' })
+                        ]),
+                        E('div', {}, [
+                            E('label', { 'style': 'display: block; font-size: 11px; color: var(--cw-text-muted); margin-bottom: 3px;' }, 'SSH 用户名'),
+                            E('input', { 'type': 'text', 'id': 'awas-vps-user', 'value': 'root', 'style': 'width: 100%; padding: 6px 8px; font-size: 12px; border-radius: 5px; border: 1px solid var(--cw-border); background: var(--cw-input-bg); color: var(--cw-input-text);' })
+                        ]),
+                        E('div', {}, [
+                            E('label', { 'style': 'display: block; font-size: 11px; color: var(--cw-text-muted); margin-bottom: 3px;' }, 'SSH 端口'),
+                            E('input', { 'type': 'text', 'id': 'awas-vps-port', 'value': '22', 'style': 'width: 100%; padding: 6px 8px; font-size: 12px; border-radius: 5px; border: 1px solid var(--cw-border); background: var(--cw-input-bg); color: var(--cw-input-text);' })
+                        ]),
+                        E('button', {
+                            'type': 'button',
+                            'class': 'btn cbi-button',
+                            'style': 'background: #10b981; color: #fff; border: none; padding: 6px 12px; border-radius: 5px; font-size: 12px; cursor: pointer; font-weight: 600; white-space: nowrap;',
+                            'click': function(ev) {
+                                const btn = ev.target;
+                                const ip = (card.querySelector('#awas-vps-ip').value || '').trim();
+                                const user = (card.querySelector('#awas-vps-user').value || 'root').trim();
+                                const port = (card.querySelector('#awas-vps-port').value || '22').trim();
+                                const statDiv = card.querySelector('#awas-reg-status');
+                                if (!ip) { alert('请先填写云端服务器 IP 或域名！'); return; }
+                                btn.disabled = true;
+                                btn.innerText = '探测中...';
+                                statDiv.style.display = 'block';
+                                statDiv.style.background = '#eff6ff';
+                                statDiv.style.border = '1px solid #bfdbfe';
+                                statDiv.style.color = '#1e40af';
+                                statDiv.innerText = `正在测试免密连接到 ${user}@${ip}:${port}...`;
+                                callTestVpsSsh(ip, port, user).then(res => {
+                                    btn.disabled = false;
+                                    btn.innerText = '🔍 测试免密连接';
+                                    if (res && res.connected) {
+                                        statDiv.style.background = '#f0fdf4';
+                                        statDiv.style.border = '1px solid #bbf7d0';
+                                        statDiv.style.color = '#15803d';
+                                        statDiv.innerHTML = `🎉 <strong>免密连接成功并已记住！</strong>现在可直接点击下方【确认注册到云端 awas】。`;
+                                    } else {
+                                        statDiv.style.background = '#fef2f2';
+                                        statDiv.style.border = '1px solid #fecaca';
+                                        statDiv.style.color = '#991b1b';
+                                        statDiv.innerHTML = `❌ <strong>连接失败：</strong>${sanitizeHtml((res && res.message) || '请先在服务器终端执行第 1 步授权命令')}`;
+                                    }
+                                }).catch(err => {
+                                    btn.disabled = false;
+                                    btn.innerText = '🔍 测试免密连接';
+                                    statDiv.style.background = '#fef2f2';
+                                    statDiv.style.border = '1px solid #fecaca';
+                                    statDiv.style.color = '#991b1b';
+                                    statDiv.innerHTML = `❌ 测试异常: ${sanitizeHtml(err.message)}`;
+                                });
+                            }
+                        }, '🔍 测试免密连接')
+                    ])
+                ]),
+
+                E('div', { 'id': 'awas-reg-status', 'style': 'display: none; padding: 10px 14px; border-radius: 6px; font-size: 12.5px; margin-bottom: 12px;' }),
+                E('div', { 'style': 'display: flex; gap: 10px; justify-content: flex-end;' }, [
+                    E('button', {
+                        'type': 'button',
+                        'class': 'btn cbi-button',
+                        'style': 'padding: 8px 16px; border-radius: 6px; font-size: 12.5px; cursor: pointer;',
+                        'click': function() {
+                            card.remove();
+                            appendMessage('assistant', '已取消向云端 awas 注册设备。');
+                        }
+                    }, '取消'),
+                    E('button', {
+                        'type': 'button',
+                        'class': 'btn cbi-button cbi-button-apply',
+                        'style': 'background: #0284c7; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer;',
+                        'click': function(ev) {
+                            const btn = ev.target;
+                            const statDiv = card.querySelector('#awas-reg-status');
+                            const activeTarget = (card.querySelector('#awas-vps-ip').value || '').trim() || vpsTarget;
+                            btn.disabled = true;
+                            btn.innerText = '⏳ 正在通过 SSH 写入 awas 数据库...';
+                            statDiv.style.display = 'block';
+                            statDiv.style.background = '#eff6ff';
+                            statDiv.style.border = '1px solid #bfdbfe';
+                            statDiv.style.color = '#1e40af';
+                            statDiv.innerText = '正在连接云端 VPS 执行 add-device.js...';
+                            callRegisterAwasDevice(activeTarget, deviceId, gatewayId, channel, '', '', onceAuth).then(res => {
+                                if (res && res.success) {
+                                    btn.innerText = '✅ 已注册到云端 awas';
+                                    btn.style.background = '#16a34a';
+                                    card.style.borderColor = '#16a34a';
+                                    statDiv.style.background = '#f0fdf4';
+                                    statDiv.style.border = '1px solid #bbf7d0';
+                                    statDiv.style.color = '#166534';
+                                    statDiv.innerHTML = `🎉 ${sanitizeHtml(res.message || '注册成功')}`;
+                                    appendMessage('assistant', `🎉 **设备已成功注册到云端 awas 数据库！**\n\n• **DeviceID**：\`${res.device_id}\`\n• **GatewayID**：\`${res.gateway_id}\`\n• **渠道**：\`${res.channel}\``);
+                                } else {
+                                    btn.disabled = false;
+                                    btn.innerText = '🛑 重试注册';
+                                    statDiv.style.background = '#fef2f2';
+                                    statDiv.style.border = '1px solid #fecaca';
+                                    statDiv.style.color = '#991b1b';
+                                    statDiv.innerHTML = `❌ 注册失败: ${sanitizeHtml((res && res.message) || '未知错误')}`;
+                                }
+                            }).catch(err => {
+                                btn.disabled = false;
+                                btn.innerText = '🛑 重试注册';
+                                statDiv.style.background = '#fef2f2';
+                                statDiv.style.border = '1px solid #fecaca';
+                                statDiv.style.color = '#991b1b';
+                                statDiv.innerHTML = `❌ 执行异常: ${sanitizeHtml(err.message)}`;
+                            });
+                        }
+                    }, '🚀 确认注册到云端 awas')
+                ])
+            ]);
+
+            callGetRouterSshKey().then(res => {
+                const d = (res && res.result && typeof res.result === 'object') ? res.result : (res || {});
+                const ta = card.querySelector('#awas-vps-auth-cmd');
+                const loadingSpan = card.querySelector('#awas-vps-key-loading');
+                if (d.auth_cmd) {
+                    if (ta) ta.value = d.auth_cmd;
+                    if (loadingSpan) loadingSpan.innerText = '已就绪 (Ed25519 椭圆曲线公钥)';
+                } else {
+                    if (ta) ta.value = '未获取到公钥命令';
+                    if (loadingSpan) loadingSpan.innerText = '公钥返回为空';
+                }
+            }).catch(e => {
+                const loadingSpan = card.querySelector('#awas-vps-key-loading');
+                if (loadingSpan) loadingSpan.innerText = '公钥获取失败';
+            });
+
+            callGetVpsServers().then(res => {
+                const servers = (res && res.servers) || [];
+                const sel = card.querySelector('#awas-vps-server-select');
+                if (sel && servers.length > 0) {
+                    servers.forEach(s => {
+                        sel.appendChild(E('option', { 'value': s.id }, `${s.name || s.host} (${s.host}:${s.port})`));
+                    });
+                    const tNorm = vpsTarget.toLowerCase().trim();
+                    let matched = servers.find(s =>
+                        (s.name && s.name.toLowerCase() === tNorm) ||
+                        (s.host && s.host.toLowerCase() === tNorm) ||
+                        (s.id && s.id === tNorm)
+                    );
+                    if (!matched && servers.length === 1 && !tNorm) matched = servers[0];
+                    if (matched) {
+                        sel.value = matched.id;
+                        card.querySelector('#awas-vps-ip').value = matched.host;
+                        card.querySelector('#awas-vps-user').value = matched.user || 'root';
+                        card.querySelector('#awas-vps-port').value = matched.port || '22';
+                    }
+                    sel.addEventListener('change', function() {
+                        const s = servers.find(item => item.id === this.value);
+                        if (s) {
+                            card.querySelector('#awas-vps-ip').value = s.host;
+                            card.querySelector('#awas-vps-user').value = s.user || 'root';
+                            card.querySelector('#awas-vps-port').value = s.port || '22';
+                        }
+                    });
+                }
+            }).catch(() => {});
+
+            chatWindow.appendChild(card);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
         function appendVpsUninstallCard(param) {
             const vpsTarget = param.vps_target || '';
             const serviceType = param.service_type || 'xkcptun';
@@ -7838,6 +8196,9 @@ return view.extend({
                             } else if (fnName === 'propose_vps_service_uninstall') {
                                 appendVpsUninstallCard(fnArgs);
                                 toolResult = { status: 'proposed_to_user', message: 'VPS service uninstallation card rendered in UI. Awaiting user authorization and execution.' };
+                            } else if (fnName === 'register_awas_device') {
+                                appendRegisterAwasDeviceCard(fnArgs);
+                                toolResult = { status: 'proposed_to_user', message: 'Cloud awas device registration card rendered in UI. Awaiting user authorization and execution.' };
                             } else if (fnName === 'get_vps_service_config') {
                                 const vTarget = fnArgs.vps_target || fnArgs.host || fnArgs.name || '';
                                 const vSvc = fnArgs.service || 'xkcptun';
@@ -7855,7 +8216,7 @@ return view.extend({
                         const header = indicator.querySelector('.indicator-header');
                         if (header) {
                             const failed = !!(toolResult && (toolResult.error || toolResult.success === false || toolResult.success === 0));
-                            const safeFn = escapeHtml(fnName);
+                            const safeFn = sanitizeHtml(fnName);
                             header.innerHTML = failed
                                 ? `❌ <span style="color: #b91c1c; font-weight: 600;">luci.clawwrt 调用失败</span> <code style="font-size: 11px; background: #e2e8f0; padding: 1px 5px; border-radius: 3px;">ubus: ${safeFn}</code>`
                                 : `✅ <span style="color: #15803d; font-weight: 600;">已通过 luci.clawwrt 成功获取事实数据</span> <code style="font-size: 11px; background: #e2e8f0; padding: 1px 5px; border-radius: 3px;">ubus: ${safeFn}</code>`;

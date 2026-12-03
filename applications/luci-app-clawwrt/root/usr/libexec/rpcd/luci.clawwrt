@@ -191,7 +191,24 @@ case "$1" in
             json_add_string "parityshard"
             json_add_string "xkcp_dns"
             json_add_string "xkcp_tcp"
+            json_add_string "xkcp_udp"
             json_add_string "ifname"
+            json_add_string "local_portal"
+            json_add_string "long_conn_mode"
+            json_add_string "long_conn_addr"
+            json_add_string "long_conn_port"
+            json_add_string "long_conn_path"
+            json_add_string "mqtt_username"
+            json_add_string "mqtt_password"
+            json_add_string "device_id"
+            json_add_string "gateway_id"
+            json_add_string "gateway_channel"
+            json_add_string "privileged_ops_secret"
+            json_add_string "location_id"
+            json_add_string "ap_device_id"
+            json_add_string "ap_mac_address"
+            json_add_string "ap_longitude"
+            json_add_string "ap_latitude"
         json_close_object
         json_add_object "get_wifi_info"
         json_close_object
@@ -426,6 +443,15 @@ case "$1" in
         json_add_object "apply_apk_package"
             json_add_string "action"
             json_add_string "package"
+        json_close_object
+        json_add_object "register_awas_device"
+            json_add_string "vps_target"
+            json_add_string "device_id"
+            json_add_string "gateway_id"
+            json_add_string "channel"
+            json_add_string "gw_address_v4"
+            json_add_string "gw_interface"
+            json_add_string "once_auth"
         json_close_object
         json_dump
         ;;
@@ -2466,7 +2492,11 @@ case "$1" in
                     local is_auth=$(echo "$wd_status" | jsonfilter -e '@.is_auth_server_connected' 2>/dev/null)
                     local is_net=$(echo "$wd_status" | jsonfilter -e '@.is_internet_connected' 2>/dev/null)
                     local ws_host=$(echo "$auth_status" | jsonfilter -e '@.auth_servers[0].host' 2>/dev/null)
-                    [ -z "$ws_host" ] && ws_host=$(uci -q get wifidogx.kswifi_conn.ws_server_hostname || echo "kswifi.com")
+                    if [ -z "$ws_host" ]; then
+                        local sel_auth=$(uci -q get wifidogx.common.selected_auth_server)
+                        [ -n "$sel_auth" ] && ws_host=$(uci -q get wifidogx.${sel_auth}.auth_server_hostname)
+                    fi
+                    [ -z "$ws_host" ] && ws_host=$(uci -q get wifidogx.local.auth_server_hostname || echo "127.0.0.1")
 
                     local ws_connected=0
                     [ "$is_ws" = "1" ] && ws_connected=1
@@ -2477,6 +2507,13 @@ case "$1" in
                     json_add_string "disable_portal_auth" "$(uci -q get wifidogx.common.disable_portal_auth || echo 0)"
                     json_add_string "wired_passed" "$(uci -q get wifidogx.common.wired_passed || echo 0)"
                     json_add_string "enable_anti_nat" "$(uci -q get wifidogx.common.enable_anti_nat || echo 0)"
+                    json_add_string "device_id" "$(uci -q get wifidogx.common.device_id)"
+                    json_add_string "privileged_ops_secret_set" "$([ -n "$(uci -q get wifidogx.common.privileged_ops_secret)" ] && echo 1 || echo 0)"
+                    json_add_string "location_id" "$(uci -q get wifidogx.common.location_id)"
+                    json_add_string "ap_device_id" "$(uci -q get wifidogx.common.ap_device_id)"
+                    json_add_string "ap_mac_address" "$(uci -q get wifidogx.common.ap_mac_address)"
+                    json_add_string "ap_longitude" "$(uci -q get wifidogx.common.ap_longitude)"
+                    json_add_string "ap_latitude" "$(uci -q get wifidogx.common.ap_latitude)"
                     json_add_string "version" "${version:-9.10}"
                     json_add_string "uptime" "${uptime_sec:-0}s"
                     json_add_boolean "internet_connected" "$([ "$is_net" = "1" ] && echo 1 || echo 0)"
@@ -2879,6 +2916,7 @@ EOF
                     json_add_string "ifname" "$(uci -q get xdns.global.ifname || echo br-lan)"
                     json_add_string "xkcp_dns" "$(uci -q get xdns.global.xkcp_dns)"
                     json_add_string "xkcp_tcp" "$(uci -q get xdns.global.xkcp_tcp)"
+                    json_add_string "xkcp_udp" "$(uci -q get xdns.global.xkcp_udp)"
                     json_add_int "dns_queries_intercepted" "${dns_proxied:-0}"
                     json_add_int "dns_queries_proxied" "${dns_proxied:-0}"
                     json_add_int "dns_queries_passed" "${dns_passed:-0}"
@@ -3067,7 +3105,24 @@ EOF
             json_get_var parityshard "parityshard"
             json_get_var xkcp_dns "xkcp_dns"
             json_get_var xkcp_tcp "xkcp_tcp"
+            json_get_var xkcp_udp "xkcp_udp"
             json_get_var ifname "ifname"
+            json_get_var local_portal "local_portal"
+            json_get_var long_conn_mode "long_conn_mode"
+            json_get_var long_conn_addr "long_conn_addr"
+            json_get_var long_conn_port "long_conn_port"
+            json_get_var long_conn_path "long_conn_path"
+            json_get_var mqtt_username "mqtt_username"
+            json_get_var mqtt_password "mqtt_password"
+            json_get_var device_id "device_id"
+            json_get_var gateway_id "gateway_id"
+            json_get_var gateway_channel "gateway_channel"
+            json_get_var privileged_ops_secret "privileged_ops_secret"
+            json_get_var location_id "location_id"
+            json_get_var ap_device_id "ap_device_id"
+            json_get_var ap_mac_address "ap_mac_address"
+            json_get_var ap_longitude "ap_longitude"
+            json_get_var ap_latitude "ap_latitude"
             
             local success=1
             local msg="配置已成功应用并重启服务生效"
@@ -3079,6 +3134,97 @@ EOF
                     [ -n "$wired_passed" ] && uci set wifidogx.common.wired_passed="$wired_passed"
                     [ -n "$auth_server_mode" ] && uci set wifidogx.common.auth_server_mode="$auth_server_mode"
                     [ -n "$enable_anti_nat" ] && uci set wifidogx.common.enable_anti_nat="$enable_anti_nat"
+                    [ -n "$local_portal" ] && uci set wifidogx.common.local_portal="$local_portal"
+                    [ -n "$device_id" ] && uci set wifidogx.common.device_id="$device_id"
+                    if [ -z "$(uci -q get wifidogx.common.device_id)" ]; then
+                        local base_mac=$(cat /sys/class/net/br-lan/address 2>/dev/null | tr -d ':' | tr 'a-f' 'A-F')
+                        [ -n "$base_mac" ] && uci set wifidogx.common.device_id="AW${base_mac}"
+                    fi
+                    [ -n "$privileged_ops_secret" ] && uci set wifidogx.common.privileged_ops_secret="$privileged_ops_secret"
+                    [ -n "$location_id" ] && uci set wifidogx.common.location_id="$location_id"
+                    [ -n "$ap_device_id" ] && uci set wifidogx.common.ap_device_id="$ap_device_id"
+                    [ -n "$ap_mac_address" ] && uci set wifidogx.common.ap_mac_address="$ap_mac_address"
+                    [ -n "$ap_longitude" ] && uci set wifidogx.common.ap_longitude="$ap_longitude"
+                    [ -n "$ap_latitude" ] && uci set wifidogx.common.ap_latitude="$ap_latitude"
+                    if [ "$enabled" != "0" ]; then
+                        if [ -z "$(uci -q get wifidogx.common.ap_mac_address)" ] || [ -z "$(uci -q get wifidogx.common.ap_device_id)" ]; then
+                            local wan_mac_raw=$(ubus -t 3 call luci.wifidogx get_wan_mac 2>/dev/null | jsonfilter -e '@.result.mac' -e '@.mac' 2>/dev/null | head -n1)
+                            [ -z "$wan_mac_raw" ] && wan_mac_raw=$(cat /sys/class/net/br-lan/address 2>/dev/null)
+                            if [ -n "$wan_mac_raw" ]; then
+                                local mac_hyphen=$(echo "$wan_mac_raw" | tr 'a-f' 'A-F' | tr ':' '-')
+                                local mac_plain=$(echo "$mac_hyphen" | tr -d '-')
+                                [ -z "$(uci -q get wifidogx.common.ap_mac_address)" ] && uci set wifidogx.common.ap_mac_address="$mac_hyphen"
+                                if [ -z "$(uci -q get wifidogx.common.ap_device_id)" ]; then
+                                    local r7=$(awk 'BEGIN{srand(); printf "%07d", int(rand()*10000000)}')
+                                    uci set wifidogx.common.ap_device_id="AW${r7}${mac_plain}"
+                                fi
+                            fi
+                        fi
+                        if [ -z "$(uci -q get wifidogx.common.location_id)" ]; then
+                            local r5=$(awk 'BEGIN{srand(); printf "%05d", int(rand()*100000)}')
+                            uci set wifidogx.common.location_id="110101100${r5}"
+                        fi
+                        if [ -z "$(uci -q get wifidogx.common.ap_longitude)" ] || [ -z "$(uci -q get wifidogx.common.ap_latitude)" ]; then
+                            local loc_json=$(ubus -t 5 call luci.wifidogx get_location 2>/dev/null)
+                            local loc_lat=$(echo "$loc_json" | jsonfilter -e '@.result.lat' -e '@.lat' 2>/dev/null | head -n1)
+                            local loc_lon=$(echo "$loc_json" | jsonfilter -e '@.result.lon' -e '@.lon' 2>/dev/null | head -n1)
+                            if [ -n "$loc_lat" ] && [ -n "$loc_lon" ]; then
+                                local fmt_lat=$(awk -v v="$loc_lat" 'BEGIN{n=v+0; neg=(n<0?"-":""); if(n<0)n=-n; s=sprintf("%.6f",n); split(s,a,"."); printf "%s%03d.%s", neg, a[1]+0, a[2]}')
+                                local fmt_lon=$(awk -v v="$loc_lon" 'BEGIN{n=v+0; neg=(n<0?"-":""); if(n<0)n=-n; s=sprintf("%.6f",n); split(s,a,"."); printf "%s%03d.%s", neg, a[1]+0, a[2]}')
+                                [ -z "$(uci -q get wifidogx.common.ap_latitude)" ] && [ -n "$fmt_lat" ] && uci set wifidogx.common.ap_latitude="$fmt_lat"
+                                [ -z "$(uci -q get wifidogx.common.ap_longitude)" ] && [ -n "$fmt_lon" ] && uci set wifidogx.common.ap_longitude="$fmt_lon"
+                            fi
+                        fi
+                    fi
+                    local gw_sec=$(uci -q show wifidogx | grep '=gateway$' | head -n1 | cut -d. -f2 | cut -d= -f1)
+                    if [ -z "$gw_sec" ]; then
+                        gw_sec="apfree"
+                        uci set wifidogx.${gw_sec}=gateway
+                        uci set wifidogx.${gw_sec}.gateway_name="${gateway:-br-lan}"
+                        uci set wifidogx.${gw_sec}.gateway_channel="${gateway_channel:-apfree}"
+                        [ -n "$gateway_id" ] && uci set wifidogx.${gw_sec}.gateway_id="$gateway_id"
+                        uci set wifidogx.${gw_sec}.gateway_auth_enabled="1"
+                    else
+                        [ -n "$gateway" ] && uci set wifidogx.${gw_sec}.gateway_name="$gateway"
+                        [ -n "$gateway_channel" ] && uci set wifidogx.${gw_sec}.gateway_channel="$gateway_channel"
+                        [ -n "$gateway_id" ] && uci set wifidogx.${gw_sec}.gateway_id="$gateway_id"
+                    fi
+                    local cur_auth_mode=$(uci -q get wifidogx.common.auth_server_mode || echo "local")
+                    if [ "$cur_auth_mode" = "cloud" ] || [ "$cur_auth_mode" = "bypass" ] || [ -n "$server_addr" ]; then
+                        local auth_sec=$(uci -q get wifidogx.common.selected_auth_server)
+                        if [ -z "$auth_sec" ]; then
+                            auth_sec="cloud"
+                            uci set wifidogx.common.selected_auth_server="$auth_sec"
+                        fi
+                        [ -z "$(uci -q get wifidogx.${auth_sec})" ] && uci set wifidogx.${auth_sec}=auth
+                        [ -n "$server_addr" ] && uci set wifidogx.${auth_sec}.auth_server_hostname="$server_addr"
+                        [ -n "$server_port" ] && uci set wifidogx.${auth_sec}.auth_server_port="$server_port"
+                        [ -z "$(uci -q get wifidogx.${auth_sec}.auth_server_path)" ] && uci set wifidogx.${auth_sec}.auth_server_path="/wifidog/"
+                    fi
+                    if [ -n "$long_conn_mode" ]; then
+                        local lc_sec=$(uci -q get wifidogx.common.selected_long_conn)
+                        if [ -z "$lc_sec" ]; then
+                            lc_sec="cloud_conn"
+                            uci set wifidogx.common.selected_long_conn="$lc_sec"
+                        fi
+                        [ -z "$(uci -q get wifidogx.${lc_sec})" ] && uci set wifidogx.${lc_sec}=longconn
+                        uci set wifidogx.${lc_sec}.long_conn_mode="$long_conn_mode"
+                        local eff_lc_addr="${long_conn_addr:-$server_addr}"
+                        if [ "$long_conn_mode" = "ws" ] || [ "$long_conn_mode" = "wss" ]; then
+                            local def_ws_port="443"
+                            [ "$long_conn_mode" = "ws" ] && def_ws_port="${server_port:-8001}"
+                            [ -n "$eff_lc_addr" ] && uci set wifidogx.${lc_sec}.ws_server_hostname="$eff_lc_addr"
+                            uci set wifidogx.${lc_sec}.ws_server_port="${long_conn_port:-$def_ws_port}"
+                            uci set wifidogx.${lc_sec}.ws_server_path="${long_conn_path:-/ws/wifidogx}"
+                        elif [ "$long_conn_mode" = "mqtt" ] || [ "$long_conn_mode" = "mqtts" ]; then
+                            local def_mq_port="1883"
+                            [ "$long_conn_mode" = "mqtts" ] && def_mq_port="8883"
+                            [ -n "$eff_lc_addr" ] && uci set wifidogx.${lc_sec}.mqtt_server_hostname="$eff_lc_addr"
+                            uci set wifidogx.${lc_sec}.mqtt_server_port="${long_conn_port:-$def_mq_port}"
+                            [ -n "$mqtt_username" ] && uci set wifidogx.${lc_sec}.mqtt_username="$mqtt_username"
+                            [ -n "$mqtt_password" ] && uci set wifidogx.${lc_sec}.mqtt_password="$mqtt_password"
+                        fi
+                    fi
                     uci commit wifidogx
                     if [ "$enabled" = "0" ]; then
                         /etc/init.d/wifidogx stop >/dev/null 2>&1
@@ -3120,12 +3266,58 @@ EOF
                     [ -n "$enabled" ] && uci set xdns.global.enabled="$enabled"
                     [ -n "$xkcp_dns" ] && uci set xdns.global.xkcp_dns="$xkcp_dns"
                     [ -n "$xkcp_tcp" ] && uci set xdns.global.xkcp_tcp="$xkcp_tcp"
+                    [ -n "$xkcp_udp" ] && uci set xdns.global.xkcp_udp="$xkcp_udp"
                     [ -n "$ifname" ] && uci set xdns.global.ifname="$ifname"
                     uci commit xdns
                     if [ "$enabled" = "0" ]; then
                         /etc/init.d/xdns stop >/dev/null 2>&1
                     else
+                        # Ensure matching xkcptun tunnels exist and are enabled for DNS/TCP/UDP
+                        local x_if=$(uci -q get xdns.global.ifname || echo "br-lan")
+                        local x_dns_port=$(uci -q get xdns.global.xkcp_dns | sed -n 's/.*:\([0-9]*\)$/\1/p')
+                        local x_tcp_port=$(uci -q get xdns.global.xkcp_tcp | sed -n 's/.*:\([0-9]*\)$/\1/p')
+                        local x_udp_port=$(uci -q get xdns.global.xkcp_udp | sed -n 's/.*:\([0-9]*\)$/\1/p')
+                        x_dns_port="${x_dns_port:-5353}"
+                        x_tcp_port="${x_tcp_port:-12345}"
+
+                        ensure_xdns_tunnel() {
+                            local t_sec="$1" t_proto="$2" t_ptype="$3" t_port="$4" t_taddr="$5" t_tport="$6"
+                            [ -z "$t_port" ] && return
+                            local found_sec=""
+                            for s in $(uci -q show xkcptun | grep '=client$' | cut -d. -f2 | cut -d= -f1); do
+                                local s_port=$(uci -q get xkcptun.${s}.local_port)
+                                local s_proto=$(uci -q get xkcptun.${s}.proto || echo tcp)
+                                if [ "$s_port" = "$t_port" ] && { [ "$s_proto" = "$t_proto" ] || [ "$s_proto" = "both" ]; }; then
+                                    found_sec="$s"
+                                    break
+                                fi
+                            done
+                            if [ -n "$found_sec" ]; then
+                                uci set xkcptun.${found_sec}.enabled="1"
+                            else
+                                uci set xkcptun.${t_sec}=client
+                                uci set xkcptun.${t_sec}.enabled="1"
+                                uci set xkcptun.${t_sec}.name="$t_sec"
+                                uci set xkcptun.${t_sec}.proto="$t_proto"
+                                uci set xkcptun.${t_sec}.proxy_type="$t_ptype"
+                                uci set xkcptun.${t_sec}.local_interface="$x_if"
+                                uci set xkcptun.${t_sec}.local_port="$t_port"
+                                [ -n "$t_taddr" ] && uci set xkcptun.${t_sec}.target_addr="$t_taddr"
+                                [ -n "$t_tport" ] && uci set xkcptun.${t_sec}.target_port="$t_tport"
+                            fi
+                        }
+
+                        ensure_xdns_tunnel "dns_tunnel" "udp" "forward" "$x_dns_port" "8.8.8.8" "53"
+                        if [ -z "$x_udp_port" ] || [ "$x_udp_port" = "$x_tcp_port" ]; then
+                            ensure_xdns_tunnel "redir_tunnel" "both" "redir" "$x_tcp_port" "" ""
+                        else
+                            ensure_xdns_tunnel "redir_tunnel" "tcp" "redir" "$x_tcp_port" "" ""
+                            ensure_xdns_tunnel "xdns_udp" "udp" "redir" "$x_udp_port" "" ""
+                        fi
+                        uci commit xkcptun
+                        [ "$(uci -q get xkcptun.client.enabled)" = "1" ] && /etc/init.d/xkcptun restart >/dev/null 2>&1
                         /etc/init.d/xdns restart >/dev/null 2>&1
+                        msg="智能分流配置已应用，已自动同步并启用对应的 DNS forward 与 TCP/UDP redir 加速隧道"
                     fi
                     ;;
                 ipsec)
@@ -4209,6 +4401,30 @@ print(json.stringify(output))
                 else
                     msg="免密 SSH 连接成功！已成功握手 VPS (用户: ${vps_user})，具备管理员权限。"
                 fi
+
+                # Persist verified VPS into /etc/config/clawwrt so subsequent steps & AI remember it
+                local found_sid=""
+                [ -f /etc/config/clawwrt ] && config_load clawwrt
+                _find_vps_by_host() {
+                    local s="$1" h=""
+                    config_get h "$s" host ""
+                    [ "$h" = "$vps_ip" ] && [ -z "$found_sid" ] && found_sid="$s"
+                }
+                config_foreach _find_vps_by_host vps 2>/dev/null
+                if [ -z "$found_sid" ]; then
+                    found_sid="vps_$(date +%s)_$((RANDOM % 1000))"
+                    uci set clawwrt."$found_sid"=vps
+                    uci set clawwrt."$found_sid".name="$vps_ip"
+                    uci set clawwrt."$found_sid".frps_status="uninstalled"
+                    uci set clawwrt."$found_sid".xkcptun_status="uninstalled"
+                fi
+                uci set clawwrt."$found_sid".host="$vps_ip"
+                uci set clawwrt."$found_sid".port="$vps_port"
+                uci set clawwrt."$found_sid".user="$vps_user"
+                uci set clawwrt."$found_sid".status="online"
+                uci set clawwrt."$found_sid".has_sudo="$sudo_ok"
+                uci set clawwrt."$found_sid".last_check="$(date '+%Y-%m-%d %H:%M:%S')"
+                uci commit clawwrt
             else
                 if echo "$out" | grep -qi "auth.*fail\|permission denied\|no auth methods"; then
                     msg="SSH 认证被拒绝（用户: ${vps_user}）：公钥尚未生效，请确认在 VPS 执行授权命令时的登录用户是否与此处一致。"
@@ -5135,8 +5351,6 @@ echo \"\$RAW_CFG\"
             local r_redirs=$(echo "$out" | sed -n '/===REDIRECT_RULES===/,/===RAW_CFG===/{//!p}')
             local r_cfg=$(echo "$out" | sed -n '/===RAW_CFG===/,$p' | sed '1d')
 
-            local r_cfg_sanitized=$(echo "$r_cfg" | sed -E 's/((auth\.token|token|key)[[:space:]]*=[[:space:]]*["'\'']?)[^"'\''[:space:]]+(["'\'']?)/\1********\3/g')
-
             json_init
             json_add_object "result"
             json_add_boolean "success" 1
@@ -5147,7 +5361,7 @@ echo \"\$RAW_CFG\"
             json_add_string "name" "$name"
             json_add_string "status" "$r_status"
             json_add_string "config_file" "$r_file"
-            json_add_string "raw_config" "$r_cfg_sanitized"
+            json_add_string "raw_config" "$r_cfg"
 
             if [ "$service" = "frps" ]; then
                 local b_port=$(echo "$r_cfg" | grep -E '^[[:space:]]*bindPort[[:space:]]*=' | sed -E 's/.*=[[:space:]]*([0-9]+).*/\1/' | head -n1)
@@ -5159,7 +5373,7 @@ echo \"\$RAW_CFG\"
 
                 json_add_object "config"
                 json_add_string "bind_port" "${b_port:-7001}"
-                json_add_string "token" "$([ -n "$tok" ] && echo "********" || echo "")"
+                json_add_string "token" "$tok"
                 json_add_boolean "has_token" "$([ -n "$tok" ] && echo 1 || echo 0)"
                 json_add_string "vhost_http_port" "$v_http"
                 json_add_string "vhost_https_port" "$v_https"
@@ -5182,7 +5396,7 @@ echo \"\$RAW_CFG\"
 
                 json_add_object "config"
                 json_add_string "listen_port" "$l_port"
-                json_add_string "key" "$([ -n "$l_key" ] && echo "********" || echo "")"
+                json_add_string "key" "$l_key"
                 json_add_boolean "has_key" "$([ -n "$l_key" ] && echo 1 || echo 0)"
                 json_add_string "mode" "${l_mode:-fast3}"
                 json_add_string "fec" "${l_fec:-1}"
@@ -5666,6 +5880,7 @@ fi
             local ifname=$(uci -q get xdns.global.ifname || echo "br-lan")
             local xkcp_dns=$(uci -q get xdns.global.xkcp_dns || echo "127.0.0.1:5353")
             local xkcp_tcp=$(uci -q get xdns.global.xkcp_tcp || echo "192.168.8.1:12345")
+            local xkcp_udp=$(uci -q get xdns.global.xkcp_udp || echo "")
             local domains_file=$(uci -q get xdns.global.proxy_domains_file || echo "/etc/xdns/proxy_domains.txt")
             local domains_count=0
             [ -f "$domains_file" ] && domains_count=$(grep -v '^[[:space:]]*#' "$domains_file" | grep -v '^[[:space:]]*$' | wc -l)
@@ -5728,13 +5943,20 @@ fi
             local xkcp_running=0
             [ -n "$xkcp_pid" ] && xkcp_running=1
 
-            local dns_port=$(uci -q get xkcptun.dns_tunnel.local_port || echo 5353)
-            local redir_port=$(uci -q get xkcptun.redir_tunnel.local_port || echo 12345)
+            local dns_ip=$(echo "$xkcp_dns" | cut -d: -f1)
+            local dns_port=$(echo "$xkcp_dns" | sed -n 's/.*:\([0-9]*\)$/\1/p')
+            [ -z "$dns_port" ] && dns_port=$(uci -q get xkcptun.xdns_dns.local_port || uci -q get xkcptun.dns_tunnel.local_port || echo 5353)
+            local redir_port=$(echo "$xkcp_tcp" | sed -n 's/.*:\([0-9]*\)$/\1/p')
+            [ -z "$redir_port" ] && redir_port=$(uci -q get xkcptun.xdns_tcp.local_port || uci -q get xkcptun.redir_tunnel.local_port || echo 12345)
+            local udp_redir_port=$(echo "$xkcp_udp" | sed -n 's/.*:\([0-9]*\)$/\1/p')
+            [ -z "$udp_redir_port" ] && udp_redir_port="$redir_port"
 
             local listen_5353=0
             netstat -lnu 2>/dev/null | grep -q ":${dns_port} " && listen_5353=1
             local listen_12345=0
             netstat -lnt 2>/dev/null | grep -q ":${redir_port} " && listen_12345=1
+            local listen_12346=0
+            netstat -lnu 2>/dev/null | grep -q ":${udp_redir_port} " && listen_12346=1
             local listen_9086=0
             netstat -lnt 2>/dev/null | grep -q ":9086 " && listen_9086=1
 
@@ -5818,7 +6040,7 @@ fi
                     udp_dns_probe="not_listening"
                 elif command -v nslookup >/dev/null 2>&1; then
                     local probe_tmp="/tmp/.clawwrt_dns_probe_$$"
-                    nslookup -port="$dns_port" github.com 127.0.0.1 >"$probe_tmp" 2>&1 &
+                    nslookup -port="$dns_port" github.com "${dns_ip:-127.0.0.1}" >"$probe_tmp" 2>&1 &
                     local probe_pid=$!
                     local wait_cnt=0
                     while [ "$wait_cnt" -lt 3 ] && kill -0 "$probe_pid" 2>/dev/null; do
@@ -5964,7 +6186,7 @@ fi
             # Determine overall health
             local health="healthy"
             local diagnosis=""
-            if [ "$xdns_running" -eq 0 ] || [ "$xkcp_running" -eq 0 ] || [ "$listen_12345" -eq 0 ] || [ "$listen_5353" -eq 0 ]; then
+            if [ "$xdns_running" -eq 0 ] || [ "$xkcp_running" -eq 0 ] || [ "$listen_12345" -eq 0 ] || [ "$listen_5353" -eq 0 ] || { [ -n "$xkcp_udp" ] && [ "$listen_12346" -eq 0 ]; }; then
                 health="error"
                 if [ "$xdns_running" -eq 0 ] && [ "$xkcp_running" -eq 0 ]; then
                     diagnosis="智能分流 eBPF 过滤器未挂载，且网络加速客户端未运行。"
@@ -5974,8 +6196,10 @@ fi
                     diagnosis="网络加速客户端 (xkcp_client) 未运行，透明重定向通道已中断。"
                 elif [ "$listen_12345" -eq 0 ]; then
                     diagnosis="网络加速客户端未监听 TCP ${redir_port} 端口，分流流量无法被代理承接。"
-                else
+                elif [ "$listen_5353" -eq 0 ]; then
                     diagnosis="网络加速客户端未监听 UDP ${dns_port} 端口，智能分流 DNS 转发通道不可用。"
+                else
+                    diagnosis="网络加速客户端未监听 UDP ${udp_redir_port} 端口（当前 xdns.global.xkcp_udp=${xkcp_udp}，但 xkcp_client 未在此端口监听 UDP），分流 UDP 流量无法被代理承接，请对齐端口或启用对应的 UDP redir 隧道。"
                 fi
             elif [ "$version_status" = "server_stopped" ]; then
                 health="error"
@@ -6053,6 +6277,7 @@ fi
             json_add_int "tcp_bytes" "$tcp_bytes"
             json_add_string "xkcp_dns" "$xkcp_dns"
             json_add_string "xkcp_tcp" "$xkcp_tcp"
+            json_add_string "xkcp_udp" "$xkcp_udp"
             json_close_object
 
             json_add_object "xkcptun"
@@ -6070,6 +6295,7 @@ fi
             [ -n "$hop_s" -a -n "$hop_e" ] && json_add_string "hop_range" "${hop_s}~${hop_e}"
             json_add_boolean "listen_5353" "$listen_5353"
             json_add_boolean "listen_12345" "$listen_12345"
+            json_add_boolean "listen_12346" "$listen_12346"
             json_add_boolean "listen_9086" "$listen_9086"
             json_add_boolean "udp_dns_ok" "$udp_dns_ok"
             json_add_string "udp_dns_probe" "$udp_dns_probe"
@@ -6265,6 +6491,7 @@ fi
             local ifname=$(uci -q get xdns.global.ifname || echo "br-lan")
             local xkcp_dns=$(uci -q get xdns.global.xkcp_dns || echo "127.0.0.1:5353")
             local xkcp_tcp=$(uci -q get xdns.global.xkcp_tcp || echo "192.168.8.1:12345")
+            local xkcp_udp=$(uci -q get xdns.global.xkcp_udp || echo "")
             local domains_file=$(uci -q get xdns.global.proxy_domains_file || echo "/etc/xdns/proxy_domains.txt")
 
             local ingress_ok=0
@@ -6276,7 +6503,11 @@ fi
             local msg=""
             if [ "$ingress_ok" -eq 1 -a "$egress_ok" -eq 1 ]; then
                 # eBPF filters already active in kernel; sync config, reload rules and restart xkcptun
-                [ -x /usr/bin/xdns-ctl ] && /usr/bin/xdns-ctl set-config "$xkcp_dns" "$xkcp_tcp" 1 "$xkcp_tcp" >/dev/null 2>&1
+                if [ -n "$xkcp_udp" ]; then
+                    [ -x /usr/bin/xdns-ctl ] && /usr/bin/xdns-ctl set-config "$xkcp_dns" "$xkcp_tcp" 1 "$xkcp_udp" >/dev/null 2>&1
+                else
+                    [ -x /usr/bin/xdns-ctl ] && /usr/bin/xdns-ctl set-config "$xkcp_dns" "$xkcp_tcp" 1 >/dev/null 2>&1
+                fi
                 [ -f "$domains_file" ] && [ -x /usr/bin/xdns-ctl ] && /usr/bin/xdns-ctl load-domains "$domains_file" >/dev/null 2>&1
                 /etc/init.d/xkcptun restart >/dev/null 2>&1
                 msg="已平滑同步内核 eBPF 分流配置与加速规则，并重启 xkcptun 加速客户端恢复透明重定向。"
@@ -6894,6 +7125,13 @@ EOF
                     json_add_string "disable_portal_auth" "$(uci -q get wifidogx.common.disable_portal_auth || echo 0)"
                     json_add_string "wired_passed" "$(uci -q get wifidogx.common.wired_passed || echo 0)"
                     json_add_string "enable_anti_nat" "$(uci -q get wifidogx.common.enable_anti_nat || echo 0)"
+                    json_add_string "device_id" "$(uci -q get wifidogx.common.device_id)"
+                    json_add_string "privileged_ops_secret_set" "$([ -n "$(uci -q get wifidogx.common.privileged_ops_secret)" ] && echo 1 || echo 0)"
+                    json_add_string "location_id" "$(uci -q get wifidogx.common.location_id)"
+                    json_add_string "ap_device_id" "$(uci -q get wifidogx.common.ap_device_id)"
+                    json_add_string "ap_mac_address" "$(uci -q get wifidogx.common.ap_mac_address)"
+                    json_add_string "ap_longitude" "$(uci -q get wifidogx.common.ap_longitude)"
+                    json_add_string "ap_latitude" "$(uci -q get wifidogx.common.ap_latitude)"
                     json_close_object
                     json_dump
                     return
@@ -7267,7 +7505,9 @@ EOF
                         [ -z "$proto" ] && proto="tcp"
                         [ -z "$local_interface" ] && local_interface="any"
                         if [ -z "$proxy_type" ]; then
-                            if [ "$proto" = "udp" ]; then
+                            if [ "$proto" = "both" ]; then
+                                proxy_type="redir"
+                            elif [ "$proto" = "udp" ]; then
                                 proxy_type="forward"
                             elif [ -n "$target_port" ]; then
                                 proxy_type="forward"
@@ -9068,6 +9308,136 @@ print(json.stringify({
 EOF
         }
 
+        register_awas_device() {
+            read -r input
+            json_load "$input"
+            local vps_target device_id gateway_id channel gw_address_v4 gw_interface once_auth
+            json_get_var vps_target "vps_target"
+            json_get_var device_id "device_id"
+            json_get_var gateway_id "gateway_id"
+            json_get_var channel "channel"
+            json_get_var gw_address_v4 "gw_address_v4"
+            json_get_var gw_interface "gw_interface"
+            json_get_var once_auth "once_auth"
+
+            local id="" name="" host="" port="" user="" service="" raw_service_set=""
+            resolve_vps_details
+
+            if [ -z "$host" ]; then
+                local auth_sec=$(uci -q get wifidogx.common.selected_auth_server)
+                local auth_host=""
+                [ -n "$auth_sec" ] && auth_host=$(uci -q get wifidogx.${auth_sec}.auth_server_hostname)
+                if [ -n "$auth_host" ]; then
+                    local auth_short=$(echo "$auth_host" | cut -d. -f1)
+                    local auth_ip=$(nslookup "$auth_host" 2>/dev/null | awk '/^Address/{ip=$NF} END{print ip}')
+                    for sid in $(uci -q show clawwrt | grep '=vps' | cut -d. -f2 | cut -d= -f1); do
+                        local s_name=$(uci -q get clawwrt.${sid}.name)
+                        local s_host=$(uci -q get clawwrt.${sid}.host)
+                        if [ "$s_host" = "$auth_host" ] || [ "$s_name" = "$auth_host" ] || [ "$s_name" = "$auth_short" ] || { [ -n "$auth_ip" ] && [ "$s_host" = "$auth_ip" ]; }; then
+                            id="$sid"
+                            name="${s_name:-$sid}"
+                            host="$s_host"
+                            port=$(uci -q get clawwrt.${sid}.port)
+                            user=$(uci -q get clawwrt.${sid}.user)
+                            break
+                        fi
+                    done
+                fi
+            fi
+
+            port="${port:-22}"
+            user="${user:-root}"
+
+            if [ -z "$host" ]; then
+                json_init
+                json_add_object "result"
+                json_add_boolean "success" 0
+                json_add_string "message" "未找到匹配的 awas 云端 VPS 服务器，请先在【免密服务器】中纳管或指定 vps_target"
+                json_close_object
+                json_dump
+                return
+            fi
+
+            local gw_sec=$(uci -q show wifidogx | grep '=gateway$' | head -n1 | cut -d. -f2 | cut -d= -f1)
+            [ -z "$device_id" ] && device_id=$(uci -q get wifidogx.common.device_id)
+            [ -z "$gateway_id" ] && [ -n "$gw_sec" ] && gateway_id=$(uci -q get wifidogx.${gw_sec}.gateway_id)
+            [ -z "$gw_interface" ] && [ -n "$gw_sec" ] && gw_interface=$(uci -q get wifidogx.${gw_sec}.gateway_name)
+            gw_interface="${gw_interface:-br-lan}"
+            [ -z "$gateway_id" ] && gateway_id=$(cat "/sys/class/net/${gw_interface}/address" 2>/dev/null | tr -d ':' | tr 'a-f' 'A-F')
+            [ -z "$channel" ] && [ -n "$gw_sec" ] && channel=$(uci -q get wifidogx.${gw_sec}.gateway_channel)
+            channel="${channel:-apfree}"
+            [ -z "$gw_address_v4" ] && gw_address_v4=$(uci -q get network.lan.ipaddr || echo "192.168.8.1")
+            once_auth="${once_auth:-0}"
+
+            # Sanitize parameters to prevent shell injection
+            device_id=$(echo "$device_id" | tr -cd 'A-Za-z0-9_.-')
+            gateway_id=$(echo "$gateway_id" | tr -cd 'A-Za-z0-9_.-')
+            channel=$(echo "$channel" | tr -cd 'A-Za-z0-9_.-')
+            gw_address_v4=$(echo "$gw_address_v4" | tr -cd '0-9.')
+            gw_interface=$(echo "$gw_interface" | tr -cd 'A-Za-z0-9_.-')
+            [ "$once_auth" = "1" ] && once_auth="1" || once_auth="0"
+
+            if [ -z "$device_id" ] || [ -z "$gateway_id" ]; then
+                json_init
+                json_add_object "result"
+                json_add_boolean "success" 0
+                json_add_string "message" "缺少 device_id 或 gateway_id，请先配置或手动传入"
+                json_close_object
+                json_dump
+                return
+            fi
+
+            local key_file="/etc/clawwrt/id_dropbear"
+            if [ ! -f "$key_file" ]; then
+                mkdir -p /etc/clawwrt
+                dropbearkey -t ed25519 -f "$key_file" >/dev/null 2>&1
+            fi
+
+            local remote_cmd="
+SCRIPT=''
+for p in /home/ubuntu/aw/awas/scripts/add-device.js /opt/awas/scripts/add-device.js \$HOME/aw/awas/scripts/add-device.js; do
+    if [ -f \"\$p\" ]; then
+        SCRIPT=\"\$p\"
+        break
+    fi
+done
+if [ -z \"\$SCRIPT\" ]; then
+    echo 'ERROR: add-device.js not found on remote VPS' >&2
+    exit 1
+fi
+node \"\$SCRIPT\" --device-id '$device_id' --gateway-id '$gateway_id' --channel '$channel' --gw-address-v4 '$gw_address_v4' --gw-interface '$gw_interface' --once-auth '$once_auth' --json
+"
+            local out=""
+            out=$(run_with_timeout 20 dbclient -y -o BatchMode=yes -i "$key_file" -p "$port" "${user}@${host}" "$remote_cmd" 2>&1)
+            local ret=$?
+
+            if [ $ret -ne 0 ]; then
+                json_init
+                json_add_object "result"
+                json_add_boolean "success" 0
+                json_add_string "host" "$host"
+                json_add_string "device_id" "$device_id"
+                json_add_string "gateway_id" "$gateway_id"
+                json_add_string "channel" "$channel"
+                json_add_string "message" "注册到云端 awas 失败: $(echo "$out" | tail -n 2 | tr '\n' ' ')"
+                json_close_object
+                json_dump
+                return
+            fi
+
+            json_init
+            json_add_object "result"
+            json_add_boolean "success" 1
+            json_add_string "host" "$host"
+            json_add_string "device_id" "$device_id"
+            json_add_string "gateway_id" "$gateway_id"
+            json_add_string "channel" "$channel"
+            json_add_string "raw_output" "$out"
+            json_add_string "message" "已成功将设备 (${device_id} / 网关 ${gateway_id} / 渠道 ${channel}) 注册到云端 awas 数据库"
+            json_close_object
+            json_dump
+        }
+
         case "$2" in
             get_status) get_status ;;
             get_wan_mac) get_wan_mac ;;
@@ -9131,6 +9501,7 @@ EOF
             apply_port_forward) apply_port_forward ;;
             list_apk_packages) list_apk_packages ;;
             apply_apk_package) apply_apk_package ;;
+            register_awas_device) register_awas_device ;;
         esac
         ;;
 esac
