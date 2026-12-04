@@ -3049,11 +3049,6 @@ msgstr "இயல்புநிலை திசைவி"
 msgid "Default state"
 msgstr "இயல்புநிலை நிலை"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
-msgctxt "footstrap"
-msgid "Defaults"
-msgstr ""
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
 msgstr "IPV4+6 க்கு இயல்புநிலை."
@@ -3902,16 +3897,6 @@ msgstr "<abbr title=\"பரந்த மர நெறிமுறை\">STP</abb
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:891
 msgid "Enable <abbr title=\"Stateless Address Auto Config\">SLAAC</abbr>"
 msgstr "<abbr title=\"நிலையற்ற முகவரி ஆட்டோ கட்டமைப்பு\">SLAAC</abbr> ஐ இயக்கு"
-
-#: protocols/luci-proto-batman-adv/htdocs/luci-static/resources/protocol/batadv_vlan.js:67
-msgid ""
-"Enable AP Isolation to isolate wireless clients connected to this Batman "
-"VLAN on this AP from wireless clients connected to this Batman VLAN on "
-"different APs. To isolate all wireless clients connected to this Batman VLAN "
-"on all APs from each other, be sure to enable this option on all APs, and be "
-"sure to enable additional wireless client isolation options ('isolate' and "
-"'bridge_isolate') for all associated wireless interfaces on all APs."
-msgstr ""
 
 #: protocols/luci-proto-batman-adv/htdocs/luci-static/resources/protocol/batadv_vlan.js:67
 msgid ""
@@ -10676,11 +10661,6 @@ msgstr "திசைவி கடவுச்சொல்"
 msgid "Router Priority"
 msgstr ""
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
-msgctxt "footstrap"
-msgid "Router default"
-msgstr ""
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
 "Routes go in routing tables and define the specific path to reach "
@@ -10857,13 +10837,6 @@ msgstr "சேமி"
 #: modules/luci-compat/luasrc/view/cbi/footer.htm:22
 msgid "Save & Apply"
 msgstr "சேமித்து விண்ணப்பிக்கவும்"
-
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
-msgctxt "footstrap"
-msgid "Save as default"
-msgstr ""
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

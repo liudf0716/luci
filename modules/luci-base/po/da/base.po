@@ -879,11 +879,6 @@ msgctxt "footstrap"
 msgid "Accent"
 msgstr ""
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:241
-msgctxt "footstrap"
-msgid "Accent"
-msgstr ""
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:618
 msgid "Accept DNS queries only from hosts whose address is on a local subnet."
 msgstr ""
@@ -3026,11 +3021,6 @@ msgstr "Standard router"
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/led-trigger/none.js:12
 msgid "Default state"
 msgstr "Standardtilstand"
-
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
-msgctxt "footstrap"
-msgid "Defaults"
-msgstr ""
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
@@ -10555,11 +10545,6 @@ msgstr "Router adgangskode"
 msgid "Router Priority"
 msgstr ""
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
-msgctxt "footstrap"
-msgid "Router default"
-msgstr ""
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
 "Routes go in routing tables and define the specific path to reach "
@@ -10733,13 +10718,6 @@ msgstr "Gem"
 #: modules/luci-compat/luasrc/view/cbi/footer.htm:22
 msgid "Save & Apply"
 msgstr "Gem og anvend"
-
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
-msgctxt "footstrap"
-msgid "Save as default"
-msgstr ""
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

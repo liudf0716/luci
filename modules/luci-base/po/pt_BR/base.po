@@ -3128,11 +3128,6 @@ msgstr "Roteador padrão"
 msgid "Default state"
 msgstr "Estado padrão"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
-msgctxt "footstrap"
-msgid "Defaults"
-msgstr ""
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
 msgstr "Padrão para IPv4+6."
@@ -10874,11 +10869,6 @@ msgstr "Senha do roteador"
 msgid "Router Priority"
 msgstr "Prioridade do Roteador"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
-msgctxt "footstrap"
-msgid "Router default"
-msgstr ""
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
 "Routes go in routing tables and define the specific path to reach "
@@ -11061,13 +11051,6 @@ msgstr "Salvar"
 msgid "Save & Apply"
 msgstr "Salvar & Aplicar"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
-msgctxt "footstrap"
-msgid "Save as default"
-msgstr ""
-
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"
 msgstr "Erro ao salvar"
@@ -11197,10 +11180,6 @@ msgstr ""
 "Selecione 'Forçar atualização' para gravar a imagem mesmo se a verificação "
 "de formato falhar. Use apenas se tiver certeza de que o firmware está "
 "correto e é destinado ao seu dispositivo!"
-
-#: protocols/luci-proto-batman-adv/htdocs/luci-static/resources/protocol/batadv_vlan.js:52
-msgid "Select Batman VLAN device…"
-msgstr "Selecionar dispositivo VLAN Batman…"
 
 #: protocols/luci-proto-batman-adv/htdocs/luci-static/resources/protocol/batadv_vlan.js:52
 msgid "Select Batman VLAN device…"

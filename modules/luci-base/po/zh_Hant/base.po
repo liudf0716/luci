@@ -2976,11 +2976,6 @@ msgstr "預設路由"
 msgid "Default state"
 msgstr "預設狀態"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
-msgctxt "footstrap"
-msgid "Defaults"
-msgstr "預設"
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
 msgstr "預設為 IPv4+6。"
@@ -9953,12 +9948,6 @@ msgctxt "footstrap"
 msgid "Remove"
 msgstr "移除"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:329
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:336
-msgctxt "footstrap"
-msgid "Remove"
-msgstr "移除"
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:642
 msgid "Remove IPv4 addresses from the results and only return IPv6 addresses."
 msgstr "從結果中移除 IPv4 位址，僅返回 IPv6 位址。"
@@ -10422,11 +10411,6 @@ msgstr "路由器密碼"
 msgid "Router Priority"
 msgstr "路由器優先級"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
-msgctxt "footstrap"
-msgid "Router default"
-msgstr "路由器預設"
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
 "Routes go in routing tables and define the specific path to reach "
@@ -10598,13 +10582,6 @@ msgstr "儲存"
 #: modules/luci-compat/luasrc/view/cbi/footer.htm:22
 msgid "Save & Apply"
 msgstr "儲存並套用"
-
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
-msgctxt "footstrap"
-msgid "Save as default"
-msgstr "儲存為預設值"
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

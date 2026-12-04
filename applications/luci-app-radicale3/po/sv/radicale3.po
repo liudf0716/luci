@@ -283,10 +283,6 @@ msgstr "Ingen autentisering"
 msgid "Notice"
 msgstr "Avisering"
 
-#: applications/luci-app-radicale3/htdocs/luci-static/resources/view/radicale3.js:459
-msgid "Notice"
-msgstr "Avisering"
-
 #: applications/luci-app-radicale3/htdocs/luci-static/resources/view/radicale3.js:68
 msgid "Open Web Interface"
 msgstr "öppna webbgränssnittet"

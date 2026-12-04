@@ -269,10 +269,6 @@ msgid "Enable"
 msgstr "Ativar"
 
 #: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:382
-msgid "Enable"
-msgstr "Ativar"
-
-#: applications/luci-app-https-dns-proxy/htdocs/luci-static/resources/https-dns-proxy/status.js:382
 msgid "Enabling %s service"
 msgstr "Ativando o serviço do %s"
 

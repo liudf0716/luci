@@ -545,7 +545,7 @@ msgstr "Resolver-set (%s) stöds inte på det här systemet"
 msgid "Resolver set (%s) is not supported on this system."
 msgstr "Resolver-set (%s) stöds inte på det här systemet."
 
-#: applications/luci-app-pbr/htdocs/luci-static/resources/pbr/status.js:413
+#: applications/luci-app-pbr/htdocs/luci-static/resources/pbr/status.js:410
 msgid ""
 "Resolver set support (%s) requires ipset, but ipset binary cannot be found"
 msgstr ""

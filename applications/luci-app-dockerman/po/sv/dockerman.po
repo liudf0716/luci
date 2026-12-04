@@ -487,10 +487,6 @@ msgstr "Felsökning"
 msgid "Default (daemon)"
 msgstr "Standard (demon)"
 
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:753
-msgid "Default (daemon)"
-msgstr "Standard (demon)"
-
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/configuration.js:57
 msgid "Default bridge"
 msgstr "Standardbrygga"
@@ -1233,10 +1229,6 @@ msgstr "Nätverksstatistik"
 msgid "Network Aliases"
 msgstr "Nätverksalias"
 
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:282
-msgid "Network Aliases"
-msgstr "Nätverksalias"
-
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/network.js:100
 msgid "Network Configurations"
 msgstr "Nätverkskonfigurationer"
@@ -1401,10 +1393,6 @@ msgstr ""
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:263
 msgid "Only for user-defined networks"
 msgstr "Endast för användardefinierade nätverk"
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/containers.js:351
-msgid "Open in browser"
-msgstr "Öppna i webbläsare"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/containers.js:351
 msgid "Open in browser"
@@ -2208,10 +2196,6 @@ msgstr "image"
 msgid "json-file"
 msgstr "json-file"
 
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:755
-msgid "json-file"
-msgstr "json-file"
-
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:336
 msgid "kill"
 msgstr "kill"
@@ -2219,10 +2203,6 @@ msgstr "kill"
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:360
 msgid "load"
 msgstr "load"
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:754
-msgid "local"
-msgstr "lokal"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:754
 msgid "local"
@@ -2239,10 +2219,6 @@ msgstr "network"
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:410
 msgid "node"
 msgstr "node"
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:757
-msgid "none"
-msgstr "ingen"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:757
 msgid "none"
@@ -2312,10 +2288,6 @@ msgstr "start"
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:343
 msgid "stop"
 msgstr "stop"
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:756
-msgid "syslog"
-msgstr "syslog"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:756
 msgid "syslog"

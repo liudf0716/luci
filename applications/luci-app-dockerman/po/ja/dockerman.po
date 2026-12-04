@@ -72,14 +72,6 @@ msgstr "エイリアス"
 msgid "Aliases (optional):"
 msgstr "エイリアス (任意):"
 
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:590
-msgid "Aliases"
-msgstr "エイリアス"
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:1923
-msgid "Aliases (optional):"
-msgstr "エイリアス (任意):"
-
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/events.js:342
 msgid "All Subtypes"
 msgstr "すべてのサブタイプ"
@@ -1234,10 +1226,6 @@ msgstr "ネットワーク統計"
 msgid "Network Aliases"
 msgstr "ネットワークエイリアス"
 
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:282
-msgid "Network Aliases"
-msgstr "ネットワークエイリアス"
-
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/network.js:100
 msgid "Network Configurations"
 msgstr "ネットワーク設定"
@@ -1402,10 +1390,6 @@ msgstr ""
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:263
 msgid "Only for user-defined networks"
 msgstr "ユーザー定義ネットワークのみ"
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/containers.js:351
-msgid "Open in browser"
-msgstr "ブラウザで開く"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/containers.js:351
 msgid "Open in browser"
@@ -2209,10 +2193,6 @@ msgstr "イメージ"
 msgid "json-file"
 msgstr "json-file"
 
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:755
-msgid "json-file"
-msgstr "json-file"
-
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:336
 msgid "kill"
 msgstr "強制終了"
@@ -2220,10 +2200,6 @@ msgstr "強制終了"
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:360
 msgid "load"
 msgstr "読み込み"
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:754
-msgid "local"
-msgstr "local"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:754
 msgid "local"
@@ -2240,10 +2216,6 @@ msgstr "ネットワーク"
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:410
 msgid "node"
 msgstr "ノード"
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:757
-msgid "none"
-msgstr "none"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:757
 msgid "none"
@@ -2313,10 +2285,6 @@ msgstr "開始"
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:343
 msgid "stop"
 msgstr "停止"
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:756
-msgid "syslog"
-msgstr "syslog"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:756
 msgid "syslog"

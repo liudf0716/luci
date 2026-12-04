@@ -2033,11 +2033,6 @@ msgctxt "footstrap"
 msgid "Borders"
 msgstr "Bordes"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:297
-msgctxt "footstrap"
-msgid "Borders"
-msgstr "Bordes"
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dhcp.js:522
 msgid "Both \"Relay from\" and \"Relay to address\" must be specified."
 msgstr ""
@@ -3141,11 +3136,6 @@ msgstr "Enrutador predeterminado"
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/led-trigger/none.js:12
 msgid "Default state"
 msgstr "Estado predeterminado"
-
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
-msgctxt "footstrap"
-msgid "Defaults"
-msgstr "Valores predeterminados"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
@@ -10674,12 +10664,6 @@ msgstr ""
 "Restablecer al del enrutador — descartar los cambios de este navegador y "
 "seguir las instrucciones del enrutador."
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:481
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:558
-msgctxt "footstrap"
-msgid "Reset to saved"
-msgstr "Restablecer a lo guardado"
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:204
 msgid "Resolv &amp; Hosts Files"
 msgstr "Archivos resolv y hosts"
@@ -10895,11 +10879,6 @@ msgstr "Contraseña del enrutador"
 msgid "Router Priority"
 msgstr "Prioridad del enrutador"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
-msgctxt "footstrap"
-msgid "Router default"
-msgstr "Configuración predeterminada del enrutador"
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
 "Routes go in routing tables and define the specific path to reach "
@@ -11081,13 +11060,6 @@ msgstr "Guardar"
 #: modules/luci-compat/luasrc/view/cbi/footer.htm:22
 msgid "Save & Apply"
 msgstr "Guardar y aplicar"
-
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
-msgctxt "footstrap"
-msgid "Save as default"
-msgstr "Guardar como predeterminado"
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

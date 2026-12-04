@@ -72,14 +72,6 @@ msgstr "Pseudonimai"
 msgid "Aliases (optional):"
 msgstr "Pseudonimai (pasirinktinis):"
 
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:590
-msgid "Aliases"
-msgstr "Pseudonimai"
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:1923
-msgid "Aliases (optional):"
-msgstr "Pseudonimai (pasirinktinis):"
-
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/events.js:342
 msgid "All Subtypes"
 msgstr "Visi potipiai"
@@ -1246,10 +1238,6 @@ msgstr "Tinklo statistika"
 msgid "Network Aliases"
 msgstr "Tinklo pseudonimai"
 
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:282
-msgid "Network Aliases"
-msgstr "Tinklo pseudonimai"
-
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/network.js:100
 msgid "Network Configurations"
 msgstr "Tinklo konfigūracijos"
@@ -1415,10 +1403,6 @@ msgstr ""
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:263
 msgid "Only for user-defined networks"
 msgstr "Tik naudotojo/vartotojo apibrėžtiems tinklams"
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/containers.js:351
-msgid "Open in browser"
-msgstr "Atidaryti naršyklėje"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/containers.js:351
 msgid "Open in browser"
@@ -2226,10 +2210,6 @@ msgstr "laikmena"
 msgid "json-file"
 msgstr "„json-file“"
 
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:755
-msgid "json-file"
-msgstr "„json-file“"
-
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:336
 msgid "kill"
 msgstr "„nužudyti“"
@@ -2237,10 +2217,6 @@ msgstr "„nužudyti“"
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:360
 msgid "load"
 msgstr "įkelti"
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:754
-msgid "local"
-msgstr "vietinis"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:754
 msgid "local"
@@ -2257,10 +2233,6 @@ msgstr "tinklas"
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:410
 msgid "node"
 msgstr "tinklo mazgas"
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:757
-msgid "none"
-msgstr "joks (-ia/-ie/-ios)"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:757
 msgid "none"
@@ -2330,10 +2302,6 @@ msgstr "paleisti"
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/dockerman/common.js:343
 msgid "stop"
 msgstr "stabdyti"
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:756
-msgid "syslog"
-msgstr "„syslog“"
 
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container_new.js:756
 msgid "syslog"

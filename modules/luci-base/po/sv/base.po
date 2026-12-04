@@ -1237,7 +1237,7 @@ msgstr "Administration"
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:1075
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/mounts.js:220
 msgid "Advanced Settings"
-msgstr "avancerade inställningar"
+msgstr "Avancerade inställningar"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/tools/network.js:437
 msgid "Advanced device options"
@@ -3040,16 +3040,6 @@ msgctxt "footstrap"
 msgid "Dark"
 msgstr "Mörk"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:259
-msgctxt "footstrap"
-msgid "Danger"
-msgstr "Fara"
-
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:176
-msgctxt "footstrap"
-msgid "Dark"
-msgstr "Mörk"
-
 #: modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/50_dsl.js:29
 msgid "Data Rate"
 msgstr "Datahastighet"
@@ -3103,11 +3093,6 @@ msgstr "Standard-router"
 #: modules/luci-mod-system/htdocs/luci-static/resources/view/system/led-trigger/none.js:12
 msgid "Default state"
 msgstr "Standardläge"
-
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
-msgctxt "footstrap"
-msgid "Defaults"
-msgstr "Standardinställningar"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
@@ -3281,7 +3266,7 @@ msgstr "Destinationens zon"
 #: protocols/luci-proto-batman-adv/htdocs/luci-static/resources/protocol/batadv_vlan.js:48
 #: protocols/luci-proto-external/htdocs/luci-static/resources/protocol/external.js:29
 msgid "Device"
-msgstr "Enheté"
+msgstr "Enhet"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js:999
 msgid "Device Configuration"
@@ -3972,23 +3957,6 @@ msgstr "Aktivera <abbr title=\"Spanning Tree Protocol\">STP</abbr>"
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:891
 msgid "Enable <abbr title=\"Stateless Address Auto Config\">SLAAC</abbr>"
 msgstr "Aktivera <abbr title=\"Stateless Address Auto Config\">SLAAC</abbr>"
-
-#: protocols/luci-proto-batman-adv/htdocs/luci-static/resources/protocol/batadv_vlan.js:67
-msgid ""
-"Enable AP Isolation to isolate wireless clients connected to this Batman "
-"VLAN on this AP from wireless clients connected to this Batman VLAN on "
-"different APs. To isolate all wireless clients connected to this Batman VLAN "
-"on all APs from each other, be sure to enable this option on all APs, and be "
-"sure to enable additional wireless client isolation options ('isolate' and "
-"'bridge_isolate') for all associated wireless interfaces on all APs."
-msgstr ""
-"Aktivera AP-isolering för att isolera trådlösa klienter som är anslutna till "
-"detta Batman-VLAN på den här AP:n från trådlösa klienter som är anslutna "
-"till samma Batman-VLAN på andra AP:er. För att isolera alla trådlösa "
-"klienter i detta Batman-VLAN på samtliga AP:er från varandra måste "
-"alternativet aktiveras på alla AP:er, liksom de ytterligare "
-"klientisoleringsalternativen ”isolate” och ”bridge_isolate” för alla berörda "
-"trådlösa gränssnitt på alla AP:er."
 
 #: protocols/luci-proto-batman-adv/htdocs/luci-static/resources/protocol/batadv_vlan.js:67
 msgid ""
@@ -9605,7 +9573,7 @@ msgstr "Policy: <strong>%h</strong> (%h)"
 #: protocols/luci-proto-vxlan/htdocs/luci-static/resources/protocol/vxlan6.js:223
 #: protocols/luci-proto-yggdrasil/htdocs/luci-static/resources/protocol/yggdrasil.js:297
 msgid "Port"
-msgstr "port"
+msgstr "Port"
 
 #: protocols/luci-proto-wireguard/htdocs/luci-static/resources/view/wireguard/status.js:152
 msgctxt "WireGuard listen port"
@@ -10587,12 +10555,6 @@ msgstr ""
 "Återställ till routerns inställningar. Kassera ändringarna i den här "
 "webbläsaren och använd routerns inställningar."
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:481
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:558
-msgctxt "footstrap"
-msgid "Reset to saved"
-msgstr "Återställ till sparad"
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:204
 msgid "Resolv &amp; Hosts Files"
 msgstr "Resolv- och hosts-filer"
@@ -10807,11 +10769,6 @@ msgstr "Router-lösenord"
 msgid "Router Priority"
 msgstr "Routerprioritet"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
-msgctxt "footstrap"
-msgid "Router default"
-msgstr "Routerns standard"
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
 "Routes go in routing tables and define the specific path to reach "
@@ -10992,13 +10949,6 @@ msgstr "Spara"
 msgid "Save & Apply"
 msgstr "Spara och tillämpa"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
-msgctxt "footstrap"
-msgid "Save as default"
-msgstr "Spara som standard"
-
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"
 msgstr "Spara felet"
@@ -11128,10 +11078,6 @@ msgstr ""
 "Välj ”Tvinga uppgradering” för att flasha avbildningen även om kontrollen av "
 "avbildningsformatet misslyckas. Använd endast detta om du är säker på att "
 "firmwaren är korrekt och avsedd för din enhet!"
-
-#: protocols/luci-proto-batman-adv/htdocs/luci-static/resources/protocol/batadv_vlan.js:52
-msgid "Select Batman VLAN device…"
-msgstr "Välj Batman-VLAN-enhet…"
 
 #: protocols/luci-proto-batman-adv/htdocs/luci-static/resources/protocol/batadv_vlan.js:52
 msgid "Select Batman VLAN device…"

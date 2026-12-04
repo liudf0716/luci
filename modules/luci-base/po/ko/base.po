@@ -746,11 +746,11 @@ msgstr "ADSL"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1830
 msgid "ADSL (G.992.1) Annex A"
-msgstr "ADSL (G.992.1) 부록 A"
+msgstr "ADSL (G.992.1) Annex A"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1831
 msgid "ADSL (G.992.1) Annex B"
-msgstr "ADSL (G.992.1) 부록 B"
+msgstr "ADSL (G.992.1) Annex B"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1824
 msgid "ADSL (all variants) Annex A/L/M"
@@ -782,31 +782,31 @@ msgstr "ADSL (모든 규격) Annex M"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1833
 msgid "ADSL2 (G.992.3) Annex A"
-msgstr "ADSL2 (G.992.3) 부록 A"
+msgstr "ADSL2 (G.992.3) Annex A"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1834
 msgid "ADSL2 (G.992.3) Annex B"
-msgstr "ADSL2 (G.992.3) 부록 B"
+msgstr "ADSL2 (G.992.3) Annex B"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1835
 msgid "ADSL2 (G.992.3) Annex L"
-msgstr "ADSL2 (G.992.3) 부록 L"
+msgstr "ADSL2 (G.992.3) Annex L"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1836
 msgid "ADSL2 (G.992.3) Annex M"
-msgstr "ADSL2 (G.992.3) 부록 M"
+msgstr "ADSL2 (G.992.3) Annex M"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1837
 msgid "ADSL2+ (G.992.5) Annex A"
-msgstr "ADSL2+ (G.992.5) 부록 A"
+msgstr "ADSL2+ (G.992.5) Annex A"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1838
 msgid "ADSL2+ (G.992.5) Annex B"
-msgstr "ADSL2+ (G.992.5) 부록 B"
+msgstr "ADSL2+ (G.992.5) Annex B"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1839
 msgid "ADSL2+ (G.992.5) Annex M"
-msgstr "ADSL2+ (G.992.5) 부록 M"
+msgstr "ADSL2+ (G.992.5) Annex M"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1829
 msgid "ANSI T1.413"
@@ -1482,7 +1482,7 @@ msgstr "이 장치에 대한 간단한 설명(선택 사항)"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1818
 msgid "Annex"
-msgstr "부록"
+msgstr "Annex"
 
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/interfaces.js:1139
 msgid "Announce DNS domains"
@@ -3073,11 +3073,6 @@ msgstr "기본 라우터"
 msgid "Default state"
 msgstr "기본 상태 유지"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
-msgctxt "footstrap"
-msgid "Defaults"
-msgstr "기본값"
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
 msgstr "기본값은 IPv4+6입니다."
@@ -4338,10 +4333,6 @@ msgid "Expand hosts"
 msgstr "Hosts 이름 확장"
 
 #: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-chrome.js:470
-msgid "Expand menu"
-msgstr "메뉴 펼치기"
-
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-chrome.js:494
 msgid "Expand menu"
 msgstr "메뉴 펼치기"
 
@@ -10671,11 +10662,6 @@ msgstr "라우터 비밀번호"
 msgid "Router Priority"
 msgstr "라우터 우선순위"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
-msgctxt "footstrap"
-msgid "Router default"
-msgstr "라우터 기본값"
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
 "Routes go in routing tables and define the specific path to reach "
@@ -10855,13 +10841,6 @@ msgstr "저장"
 #: modules/luci-compat/luasrc/view/cbi/footer.htm:22
 msgid "Save & Apply"
 msgstr "저장 및 적용"
-
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
-msgctxt "footstrap"
-msgid "Save as default"
-msgstr "기본값으로 저장"
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

@@ -3186,11 +3186,6 @@ msgstr "Маршрутизатор по умолчанию"
 msgid "Default state"
 msgstr "Начальное состояние"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:660
-msgctxt "footstrap"
-msgid "Defaults"
-msgstr "По умолчанию"
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:853
 msgid "Defaults to IPv4+6."
 msgstr "По умолчанию - IPv4+6."
@@ -9804,17 +9799,6 @@ msgctxt "footstrap"
 msgid "Please choose an image file."
 msgstr "Пожалуйста, выберите файл изображения."
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-prefs.js:945
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-prefs.js:947
-msgctxt "footstrap"
-msgid "Please choose an SVG file."
-msgstr "Пожалуйста, выберите файл SVG."
-
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-prefs.js:1131
-msgctxt "footstrap"
-msgid "Please choose an image file."
-msgstr "Пожалуйста, выберите файл изображения."
-
 #: modules/luci-base/ucode/template/sysauth.ut:19
 #: themes/luci-theme-footstrap/ucode/template/themes/footstrap/sysauth.ut:98
 msgid "Please enter your username and password."
@@ -10883,12 +10867,6 @@ msgstr ""
 "Сбросить к настройкам маршрутизатора — отменить изменения этого браузера и "
 "использовать настройки маршрутизатора."
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:481
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:558
-msgctxt "footstrap"
-msgid "Reset to saved"
-msgstr "Сбросить к сохранённым"
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/dns.js:204
 msgid "Resolv &amp; Hosts Files"
 msgstr "Файлы resolv &amp; hosts"
@@ -11103,11 +11081,6 @@ msgstr "Пароль маршрутизатора"
 msgid "Router Priority"
 msgstr "Приоритет маршрутизатора"
 
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:575
-msgctxt "footstrap"
-msgid "Router default"
-msgstr "Для маршрутизатора"
-
 #: modules/luci-mod-network/htdocs/luci-static/resources/view/network/routes.js:29
 msgid ""
 "Routes go in routing tables and define the specific path to reach "
@@ -11291,13 +11264,6 @@ msgstr "Сохранить"
 #: modules/luci-compat/luasrc/view/cbi/footer.htm:22
 msgid "Save & Apply"
 msgstr "Сохранить и применить"
-
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:475
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:506
-#: themes/luci-theme-footstrap/htdocs/luci-static/resources/fs-appearance.js:513
-msgctxt "footstrap"
-msgid "Save as default"
-msgstr "Сохранить как значения по умолчанию"
 
 #: modules/luci-base/htdocs/luci-static/resources/form.js:629
 msgid "Save error"

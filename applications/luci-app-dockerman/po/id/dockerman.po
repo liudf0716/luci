@@ -72,14 +72,6 @@ msgstr "Nama lain"
 msgid "Aliases (optional):"
 msgstr "Nama lain (opsional):"
 
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:590
-msgid "Aliases"
-msgstr "Nama lain"
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:1923
-msgid "Aliases (optional):"
-msgstr "Nama lain (opsional):"
-
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/events.js:342
 msgid "All Subtypes"
 msgstr "Semua Subtipe"

@@ -72,14 +72,6 @@ msgstr ""
 msgid "Aliases (optional):"
 msgstr ""
 
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:590
-msgid "Aliases"
-msgstr ""
-
-#: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/container.js:1923
-msgid "Aliases (optional):"
-msgstr ""
-
 #: applications/luci-app-dockerman/htdocs/luci-static/resources/view/dockerman/events.js:342
 msgid "All Subtypes"
 msgstr ""
