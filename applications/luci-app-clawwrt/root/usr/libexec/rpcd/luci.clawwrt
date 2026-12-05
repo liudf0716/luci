@@ -4763,7 +4763,7 @@ case \"\$ARCH\" in
     *) PKG_ARCH='amd64' ;;
 esac
 
-XKCP_VER='1.10.566'
+XKCP_VER='1.12.587'
 DEB_NAME=\"xkcptun-server_\${XKCP_VER}_\${PKG_ARCH}.deb\"
 ORIGIN=\"https://github.com/liudf0716/xkcptun/releases/download/\${XKCP_VER}/\${DEB_NAME}\"
 
