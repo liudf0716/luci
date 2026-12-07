@@ -12,10 +12,12 @@ using lightweight temporary shims for `jshn.sh`, `uci`, `ubus`, `apk`, and
 
 from __future__ import annotations
 
+import sys
+sys.dont_write_bytecode = True
+
 import json
 import os
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path

@@ -8432,10 +8432,27 @@ return view.extend({
         function formatMarkdown(text) {
             if (!text) return '';
             const safe = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const sanitizeMarkdownUrl = (url, allowMailto) => {
+                const u = String(url || '').trim();
+                if (!u) return '#';
+                for (let i = 0; i < u.length; i++) {
+                    const code = u.charCodeAt(i);
+                    if (code <= 0x1f || code === 0x7f) return '#';
+                }
+                if (/^https?:\/\//i.test(u)) return u;
+                if (u.startsWith('/') && !u.startsWith('//')) return u;
+                if (u.startsWith('#')) return u;
+                if (allowMailto && /^mailto:/i.test(u)) return u;
+                return '#';
+            };
             try {
                 if (typeof marked !== 'undefined' && marked && marked.parse) {
                     return marked.parse(safe)
-                        .replace(/href="\s*javascript:[^"]*"/gi, 'href="#"')
+                        .replace(/\b(href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi, (m, attr, dq, sq) => {
+                            const raw = dq !== undefined ? dq : sq;
+                            const clean = sanitizeMarkdownUrl(raw, attr.toLowerCase() === 'href');
+                            return `${attr}="${clean}"`;
+                        })
                         .replace(/<table([\s\S]*?)<\/table>/gi, '<div class="cw-table-wrap"><table$1</table></div>');
                 }
             } catch (e) {

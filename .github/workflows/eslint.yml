@@ -52,6 +52,7 @@ jobs:
         run: |
           python3 ./build/lint-luci.py
           python3 ./applications/luci-app-clawwrt/test/test_luci_rpcd_offline.py
+          python3 ./applications/luci-app-clawwrt/test/test_luci_props.py
 
   eslint:
     runs-on: ubuntu-latest
