@@ -2,21 +2,41 @@
 	"luci-app-aw-bpf": {
 		"description": "Grant access to LuCI app aw-bpf",
 		"read": {
+			"cgi-io": [ "download", "exec" ],
 			"file": {
-				"/usr/bin/aw-bpfctl": [ "exec" ],
-				"/usr/bin/xdns-ctl": [ "exec" ],
-				"/usr/bin/awk": [ "exec" ],
+				"/usr/bin/aw-bpfctl ipv4 json": [ "exec" ],
+				"/usr/bin/aw-bpfctl ipv6 json": [ "exec" ],
+				"/usr/bin/aw-bpfctl mac json": [ "exec" ],
+				"/usr/bin/aw-bpfctl sid json": [ "exec" ],
+				"/usr/bin/aw-bpfctl l7 json": [ "exec" ],
+				"/usr/bin/aw-bpfctl fastpath json": [ "exec" ],
+				"/usr/bin/aw-bpfctl xdpi status": [ "exec" ],
+				"/usr/bin/aw-bpfctl fastpath status": [ "exec" ],
+				"/usr/bin/aw-bpfctl router-ip show": [ "exec" ],
+				"/usr/bin/xdns-ctl": [ "list", "read" ],
 				"/tmp/dhcp.leases": [ "read" ],
+				"/var/dhcp.leases": [ "read" ],
+				"/tmp/odhcpd.leases": [ "read" ],
 				"/proc/net/arp": [ "read" ],
+				"/proc/net/nf_conntrack": [ "read" ],
 				"/etc/xdns/proxy_domains.txt": [ "read" ],
 				"/etc/xdns/whitelist.txt": [ "read" ]
 			},
 			"ubus": {
+				"file": [ "read", "stat" ],
 				"service": [ "list" ]
 			},
 			"uci": [ "hostnames", "network", "aw-bpf" ]
 		},
 		"write": {
+			"cgi-io": [ "exec" ],
+			"file": {
+				"/usr/bin/aw-bpfctl": [ "exec" ],
+				"/usr/bin/xdns-ctl": [ "exec" ]
+			},
+			"ubus": {
+				"file": [ "exec" ]
+			},
 			"uci": [ "hostnames", "aw-bpf" ]
 		}
 	}

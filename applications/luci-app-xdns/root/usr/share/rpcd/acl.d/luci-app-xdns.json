@@ -2,6 +2,7 @@
 	"luci-app-xdns": {
 		"description": "Grant access to LuCI app xdns",
 		"read": {
+			"cgi-io": [ "download", "exec" ],
 			"file": {
 				"/usr/bin/xdns-ctl status": [ "exec" ],
 				"/usr/bin/xdns-ctl stats": [ "exec" ],
@@ -13,16 +14,21 @@
 				"/proc/net/nf_conntrack": [ "read" ]
 			},
 			"ubus": {
+				"file": [ "read", "stat" ],
 				"service": [ "list" ]
 			},
 			"uci": [ "xdns", "network" ]
 		},
 		"write": {
+			"cgi-io": [ "exec" ],
 			"file": {
 				"/usr/bin/xdns-ctl": [ "exec" ],
 				"/etc/xdns/proxy_domains.txt": [ "write" ],
 				"/etc/xdns/static_ips.txt": [ "write" ],
 				"/etc/init.d/xdns": [ "exec" ]
+			},
+			"ubus": {
+				"file": [ "exec", "write" ]
 			},
 			"uci": [ "xdns" ]
 		}

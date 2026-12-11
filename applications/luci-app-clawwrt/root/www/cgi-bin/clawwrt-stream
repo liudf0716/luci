@@ -12,40 +12,360 @@ fail() {
 	exit 0
 }
 
+is_port() {
+	printf '%s\n' "$1" | grep -Eq '^[0-9]{1,5}$' || return 1
+	[ "$1" -ge 1 ] && [ "$1" -le 65535 ]
+}
+
+is_ipv4() {
+	case "$1" in
+		""|.*|*.|*..*|*[!0-9.]*) return 1 ;;
+	esac
+	local rest="$1" o1 o2 o3 o4 o
+	o1="${rest%%.*}"; [ "$o1" != "$rest" ] || return 1; rest="${rest#*.}"
+	o2="${rest%%.*}"; [ "$o2" != "$rest" ] || return 1; rest="${rest#*.}"
+	o3="${rest%%.*}"; [ "$o3" != "$rest" ] || return 1; o4="${rest#*.}"
+	case "$o4" in *.*) return 1 ;; esac
+	for o in "$o1" "$o2" "$o3" "$o4"; do
+		case "$o" in
+			""|0?*|*[!0-9]*) return 1 ;;
+		esac
+		[ "${#o}" -le 3 ] || return 1
+		[ "$o" -le 255 ] || return 1
+	done
+	return 0
+}
+
+is_ipv6() {
+	case "$1" in
+		""|*[![:xdigit:]:.]*|*:::*) return 1 ;;
+		*:*) ;;
+		*) return 1 ;;
+	esac
+	awk -v raw="$1" '
+	function hex16(h,    i, c, d, v) {
+		if (length(h) < 1 || length(h) > 4) return -1
+		v = 0
+		for (i = 1; i <= length(h); i++) {
+			c = substr(h, i, 1)
+			d = index("0123456789abcdef", c) - 1
+			if (d < 0) return -1
+			v = v * 16 + d
+		}
+		return v
+	}
+	function dec8(o,    i, c, v) {
+		if (length(o) < 1 || length(o) > 3) return -1
+		if (length(o) > 1 && substr(o, 1, 1) == "0") return -1
+		v = 0
+		for (i = 1; i <= length(o); i++) {
+			c = substr(o, i, 1)
+			if (c < "0" || c > "9") return -1
+			v = v * 10 + (c + 0)
+		}
+		if (v > 255) return -1
+		return v
+	}
+	BEGIN {
+		s = tolower(raw)
+		if (length(s) < 2 || length(s) > 45) exit 1
+		if (s !~ /^[0-9a-f:.]+$/) exit 1
+		if (index(s, ":::") > 0) exit 1
+		tmp = s
+		dc = gsub(/::/, "::", tmp)
+		if (dc > 1) exit 1
+		if (s == "::") exit 0
+		if (s ~ /^:[^:]/ || s ~ /[^:]:$/) exit 1
+		if (index(s, ".") > 0) {
+			last_c = 0
+			for (i = length(s); i >= 1; i--) {
+				if (substr(s, i, 1) == ":") { last_c = i; break }
+			}
+			if (last_c == 0) exit 1
+			v4 = substr(s, last_c + 1)
+			prefix = substr(s, 1, last_c - 1)
+			if (split(v4, o, ".") != 4) exit 1
+			for (i = 1; i <= 4; i++) if (dec8(o[i]) < 0) exit 1
+			s = (substr(prefix, length(prefix), 1) == ":") ? (prefix ":") : prefix
+			max_g = 6
+		} else {
+			max_g = 8
+		}
+		if (dc == 1) {
+			idx = index(s, "::")
+			if (idx == 0) exit 1
+			left = substr(s, 1, idx - 1)
+			right = substr(s, idx + 2)
+			nl = (left == "") ? 0 : split(left, L, ":")
+			nr = (right == "") ? 0 : split(right, R, ":")
+			if (nl + nr >= max_g) exit 1
+			for (i = 1; i <= nl; i++) if (hex16(L[i]) < 0) exit 1
+			for (i = 1; i <= nr; i++) if (hex16(R[i]) < 0) exit 1
+			exit 0
+		} else {
+			ng = split(s, G, ":")
+			if (ng != max_g) exit 1
+			for (i = 1; i <= ng; i++) if (hex16(G[i]) < 0) exit 1
+			exit 0
+		}
+	}'
+}
+
+is_private_or_special_ip() {
+	local ip had_tdot=0
+	ip=$(printf '%s' "$1" | tr 'A-Z' 'a-z')
+	ip="${ip%%%*}"
+	case "$ip" in
+		""|.*|*..*|localhost|localhost.|*.localhost|*.localhost.) return 0 ;;
+		*.) had_tdot=1; ip="${ip%.}" ;;
+	esac
+	[ -n "$ip" ] || return 0
+	awk -v s="$ip" -v had_tdot="$had_tdot" '
+	function hex16(h,    i, c, d, v) {
+		if (length(h) < 1 || length(h) > 4) return -1
+		v = 0
+		for (i = 1; i <= length(h); i++) {
+			c = substr(h, i, 1)
+			d = index("0123456789abcdef", c) - 1
+			if (d < 0) return -1
+			v = v * 16 + d
+		}
+		return v
+	}
+	function dec8(o,    i, c, v) {
+		if (length(o) < 1 || length(o) > 3) return -1
+		if (length(o) > 1 && substr(o, 1, 1) == "0") return -1
+		v = 0
+		for (i = 1; i <= length(o); i++) {
+			c = substr(o, i, 1)
+			if (c < "0" || c > "9") return -1
+			v = v * 10 + (c + 0)
+		}
+		if (v > 255) return -1
+		return v
+	}
+	function ipv4_special(a, b, c, d) {
+		if (a == 0 || a == 10 || a == 127 || a >= 224) return 1
+		if (a == 100 && b >= 64 && b <= 127) return 1
+		if (a == 169 && b == 254) return 1
+		if (a == 172 && b >= 16 && b <= 31) return 1
+		if (a == 192 && b == 168) return 1
+		return 0
+	}
+	BEGIN {
+		if (index(s, ":") > 0) {
+			if (had_tdot == 1) exit 0
+			if (length(s) < 2 || length(s) > 45) exit 0
+			if (s !~ /^[0-9a-f:.]+$/) exit 0
+			if (index(s, ":::") > 0) exit 0
+			tmp = s
+			dc = gsub(/::/, "::", tmp)
+			if (dc > 1) exit 0
+			if (s != "::" && (s ~ /^:[^:]/ || s ~ /[^:]:$/)) exit 0
+			has_v4 = 0
+			if (index(s, ".") > 0) {
+				last_c = 0
+				for (i = length(s); i >= 1; i--) {
+					if (substr(s, i, 1) == ":") { last_c = i; break }
+				}
+				if (last_c == 0) exit 0
+				v4 = substr(s, last_c + 1)
+				prefix = substr(s, 1, last_c - 1)
+				if (split(v4, o, ".") != 4) exit 0
+				o1 = dec8(o[1]); o2 = dec8(o[2]); o3 = dec8(o[3]); o4 = dec8(o[4])
+				if (o1 < 0 || o2 < 0 || o3 < 0 || o4 < 0) exit 0
+				v4_hi = o1 * 256 + o2
+				v4_lo = o3 * 256 + o4
+				has_v4 = 1
+				s = (substr(prefix, length(prefix), 1) == ":") ? (prefix ":") : prefix
+				max_g = 6
+			} else {
+				max_g = 8
+			}
+			for (i = 1; i <= 8; i++) g[i] = 0
+			if (dc == 1) {
+				idx = index(s, "::")
+				if (idx == 0) exit 0
+				left = substr(s, 1, idx - 1)
+				right = substr(s, idx + 2)
+				nl = (left == "") ? 0 : split(left, L, ":")
+				nr = (right == "") ? 0 : split(right, R, ":")
+				if (nl + nr >= max_g) exit 0
+				for (i = 1; i <= nl; i++) {
+					v = hex16(L[i])
+					if (v < 0) exit 0
+					g[i] = v
+				}
+				z = max_g - nl - nr
+				for (i = 1; i <= nr; i++) {
+					v = hex16(R[i])
+					if (v < 0) exit 0
+					g[nl + z + i] = v
+				}
+			} else {
+				ng = split(s, G, ":")
+				if (ng != max_g) exit 0
+				for (i = 1; i <= ng; i++) {
+					v = hex16(G[i])
+					if (v < 0) exit 0
+					g[i] = v
+				}
+			}
+			if (has_v4 == 1) {
+				g[7] = v4_hi
+				g[8] = v4_lo
+			}
+			# ::/96 (unspecified ::, loopback ::1, deprecated IPv4-compatible ::/96)
+			if (g[1] == 0 && g[2] == 0 && g[3] == 0 && g[4] == 0 && g[5] == 0 && g[6] == 0) exit 0
+			# ::ffff:0:0/96 (IPv4-mapped IPv6, dotted and pure-hex forms)
+			if (g[1] == 0 && g[2] == 0 && g[3] == 0 && g[4] == 0 && g[5] == 0 && g[6] == 65535) exit 0
+			# ::ffff:0:0:0/96 (SIIT IPv4-translated IPv6)
+			if (g[1] == 0 && g[2] == 0 && g[3] == 0 && g[4] == 0 && g[5] == 65535 && g[6] == 0) exit 0
+			# fc00::/7 (ULA: 0xfc00..0xfdff)
+			if (g[1] >= 64512 && g[1] <= 65023) exit 0
+			# fe80::/10 (link-local) and fec0::/10 (deprecated site-local)
+			if (g[1] >= 65152 && g[1] <= 65279) exit 0
+			# ff00::/8 (multicast)
+			if (g[1] >= 65280) exit 0
+			# 64:ff9b::/96 and 64:ff9b:1::/48 (NAT64)
+			if (g[1] == 100 && g[2] == 65435) {
+				if ((g[3] == 0 && g[4] == 0 && g[5] == 0 && g[6] == 0) || g[3] == 1) exit 0
+			}
+			# 2001:db8::/32 (documentation)
+			if (g[1] == 8193 && g[2] == 3512) exit 0
+			# 100::/64 (discard-only)
+			if (g[1] == 256 && g[2] == 0 && g[3] == 0 && g[4] == 0) exit 0
+			# 2002::/16 (6to4 wrapping private/special IPv4)
+			if (g[1] == 8194) {
+				if (ipv4_special(int(g[2] / 256), g[2] % 256, int(g[3] / 256), g[3] % 256)) exit 0
+			}
+			exit 1
+		}
+		n = split(s, p, ".")
+		all_num = 1
+		for (i = 1; i <= n; i++) {
+			if (p[i] !~ /^([0-9]+|0x[0-9a-f]+)$/) { all_num = 0; break }
+		}
+		if (all_num == 1) {
+			if (had_tdot == 1 || n != 4) exit 0
+			o1 = dec8(p[1]); o2 = dec8(p[2]); o3 = dec8(p[3]); o4 = dec8(p[4])
+			if (o1 < 0 || o2 < 0 || o3 < 0 || o4 < 0) exit 0
+			if (ipv4_special(o1, o2, o3, o4)) exit 0
+			exit 1
+		}
+		exit 1
+	}'
+}
+
+validate_api_url() {
+	local url="$1"
+	case "$url" in
+		*@*|*\\*|""|*[[:space:]]*|*[[:cntrl:]]*) return 1 ;;
+		https://?*) ;;
+		*) return 1 ;;
+	esac
+
+	local rest="${url#https://}"
+	local hostport="${rest%%[/?#]*}"
+	local host="" port=""
+
+	case "$hostport" in
+		\[*\]:*)
+			host="${hostport#\[}"
+			port="${host#*\]}"
+			port="${port#:}"
+			host="${host%%\]*}"
+			is_port "$port" || return 1
+			is_ipv6 "$host" || return 1
+			;;
+		\[*\])
+			host="${hostport#\[}"
+			host="${host%\]}"
+			is_ipv6 "$host" || return 1
+			;;
+		*\[*|*\]*)
+			return 1
+			;;
+		*:*)
+			host="${hostport%%:*}"
+			port="${hostport#*:}"
+			is_port "$port" || return 1
+			;;
+		*)
+			host="$hostport"
+			;;
+	esac
+
+	case "$host" in
+		""|-*) return 1 ;;
+	esac
+	if is_private_or_special_ip "$host"; then
+		return 1
+	fi
+
+	local resolved_ips
+	resolved_ips=$(resolveip -t 2 "$host" 2>/dev/null)
+	[ -n "$resolved_ips" ] || return 1
+
+	local ip
+	for ip in $resolved_ips; do
+		if is_private_or_special_ip "$ip"; then
+			return 1
+		fi
+	done
+	return 0
+}
+
+check_session() {
+	local cand="$1"
+	[ ${#cand} -eq 32 ] || return 1
+	local access
+	access=$(ubus call session access "{\"ubus_rpc_session\":\"$cand\",\"scope\":\"ubus\",\"object\":\"luci.clawwrt\",\"function\":\"call_deepseek\"}" 2>/dev/null)
+	printf '%s' "$access" | grep -Eq '"access":[[:space:]]*true'
+}
+
 [ "$REQUEST_METHOD" = "POST" ] || fail 405 "POST required"
 
-MAX_BODY=1048576
 case "$CONTENT_LENGTH" in
-	''|*[!0-9]*) fail 411 "valid Content-Length required" ;;
+	""|*[!0-9]*) fail 411 "Valid Content-Length required" ;;
 esac
-[ "$CONTENT_LENGTH" -le "$MAX_BODY" ] || fail 413 "request body too large"
+[ "$CONTENT_LENGTH" -ge 1 ] 2>/dev/null || fail 400 "Request body required"
+[ "$CONTENT_LENGTH" -le 1048576 ] 2>/dev/null || fail 413 "Request body too large"
+
+# Validate session early from query string or cookie before buffering request body
+authed=0
+if printf '%s' "$QUERY_STRING" | tr '&' '\n' | grep -q '^sessionid='; then
+	early_sid=$(printf '%s' "$QUERY_STRING" | tr '&' '\n' | sed -n 's/^sessionid=//p' | head -n1 | tr -cd 'A-Fa-f0-9')
+	check_session "$early_sid" || fail 403 "forbidden"
+	authed=1
+elif [ -n "$HTTP_COOKIE" ]; then
+	for cand_sid in $(printf '%s' "$HTTP_COOKIE" | tr ';' '\n' | sed -n 's/^[[:space:]]*sysauth[^=]*=//p'); do
+		cand_sid=$(printf '%s' "$cand_sid" | tr -cd 'A-Fa-f0-9')
+		if check_session "$cand_sid"; then
+			authed=1
+			break
+		fi
+	done
+fi
 
 umask 077
 in_file="/tmp/clawwrt-stream-in.$$"
 msg_file="/tmp/clawwrt-stream-msg.$$"
 tools_file="/tmp/clawwrt-stream-tools.$$"
 req_file="/tmp/clawwrt-stream-req.$$"
-curl_pid=""
-cleanup() {
-	[ -n "$curl_pid" ] && kill "$curl_pid" 2>/dev/null
-	rm -f "$in_file" "$msg_file" "$tools_file" "$req_file"
-}
-trap cleanup EXIT INT TERM HUP PIPE
+trap 'rm -f "$in_file" "$msg_file" "$tools_file" "$req_file"' EXIT INT TERM HUP PIPE
 
-head -c "$((MAX_BODY + 1))" > "$in_file"
+head -c 1048577 > "$in_file"
 in_bytes=$(wc -c < "$in_file" | tr -cd '0-9')
-[ "${in_bytes:-0}" -le "$MAX_BODY" ] || fail 413 "request body too large"
+[ "${in_bytes:-0}" -le 1048576 ] || fail 413 "Request body too large"
 
 # uhttpd does not export custom headers. The LuCI cookie is scoped to
-# /cgi-bin/luci, so the page sends the ubus session id in the JSON body.
-sid=$(jsonfilter -i "$in_file" -e '@.sessionid' 2>/dev/null | tr -cd 'A-Fa-f0-9')
-if [ ${#sid} -ne 32 ]; then
-	sid=$(printf '%s' "$HTTP_COOKIE" | tr ';' '\n' | sed -n 's/^[[:space:]]*sysauth[^=]*=//p' | head -n1 | tr -cd 'A-Fa-f0-9')
+# /cgi-bin/luci, so the page may also pass the ubus session id in the JSON body.
+if [ "$authed" -ne 1 ]; then
+	sid=$(jsonfilter -i "$in_file" -e '@.sessionid' 2>/dev/null | tr -cd 'A-Fa-f0-9')
+	[ ${#sid} -eq 32 ] || fail 403 "login required"
+	check_session "$sid" || fail 403 "forbidden"
 fi
-[ ${#sid} -eq 32 ] || fail 403 "login required"
-
-access=$(ubus call session access "{\"ubus_rpc_session\":\"$sid\",\"scope\":\"ubus\",\"object\":\"luci.clawwrt\",\"function\":\"call_deepseek\"}" 2>/dev/null)
-printf '%s' "$access" | grep -Eq '"access":[[:space:]]*true' || fail 403 "forbidden"
 
 jsonfilter -i "$in_file" -e '@.messages' > "$msg_file" 2>/dev/null
 jsonfilter -i "$in_file" -e '@.tools' > "$tools_file" 2>/dev/null
@@ -56,22 +376,18 @@ bytes=$(wc -c < "$msg_file" | tr -cd '0-9')
 
 key=$(uci -q get clawwrt.ai.api_key)
 [ -n "$key" ] || fail 400 "API key is not configured"
-model=$(uci -q get clawwrt.ai.model || echo "deepseek-flash")
-api_url=$(uci -q get clawwrt.ai.api_url || echo "https://api.deepseek.com/chat/completions")
-temp=$(uci -q get clawwrt.ai.temperature || echo "0.3")
-printf '%s' "$model" | grep -Eq '^[A-Za-z0-9_.-]{1,64}$' || model="deepseek-flash"
-printf '%s' "$temp" | grep -Eq '^[0-9](\.[0-9]+)?$' || temp="0.3"
-case "$api_url" in
-	https://*)
-		api_host=$(printf '%s' "$api_url" | sed -n 's|^https://\([^/:?#]*\).*|\1|p')
-		case "$api_host" in
-			""|localhost|127.*|10.*|192.168.*|169.254.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*|\[::1\]*|\[fc*|\[fd*|\[fe80*)
-				api_url="https://api.deepseek.com/chat/completions"
-				;;
-		esac
-		;;
-	*) api_url="https://api.deepseek.com/chat/completions" ;;
+case "$key" in
+	*\"*|*\\*|*[[:cntrl:]]*) fail 400 "Invalid API key characters" ;;
 esac
+model=$(uci -q get clawwrt.ai.model)
+[ -n "$model" ] || model="deepseek-flash"
+api_url=$(uci -q get clawwrt.ai.api_url)
+[ -n "$api_url" ] || api_url="https://api.deepseek.com/chat/completions"
+temp=$(uci -q get clawwrt.ai.temperature)
+[ -n "$temp" ] || temp="0.3"
+printf '%s' "$model" | grep -Eq '^[A-Za-z0-9_./:-]{1,64}$' || model="deepseek-flash"
+printf '%s' "$temp" | grep -Eq '^[0-9](\.[0-9]+)?$' || temp="0.3"
+validate_api_url "$api_url" || fail 400 "Invalid or restricted API URL"
 
 {
 	printf '{"model":"%s","messages":' "$model"
@@ -92,12 +408,11 @@ printf 'Content-Type: text/event-stream\r\n'
 printf 'Cache-Control: no-cache\r\n'
 printf 'X-Accel-Buffering: no\r\n\r\n'
 
-printf 'header = "Content-Type: application/json"\nheader = "Authorization: Bearer %s"\n' "$key" | \
-	curl -N -sS --no-buffer --proto '=https' --max-redirs 0 -m 120 -X POST "$api_url" \
-		--config - \
-		--data-binary @"$req_file" &
-curl_pid=$!
-wait "$curl_pid"
-rc=$?
-curl_pid=""
-exit "$rc"
+exec 3<"$req_file"
+rm -f "$in_file" "$msg_file" "$tools_file" "$req_file"
+trap - EXIT INT TERM HUP PIPE
+exec curl -g -N -sS --no-buffer -m 120 --proto '=https' --max-redirs 0 -X POST \
+	--config - --data-binary "@/proc/self/fd/3" "$api_url" <<EOF
+header = "Content-Type: application/json"
+header = "Authorization: Bearer ${key}"
+EOF

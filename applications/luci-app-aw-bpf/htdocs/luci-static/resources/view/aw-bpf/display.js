@@ -17,6 +17,16 @@ var lastUpdated = null;
 var leaseList = []; // Array of { mac, ip, hostname }
 var ipv6LeaseList = []; // Array of { ip, hostname }
 var monitoredHosts = { ipv4: {}, ipv6: {}, mac: {} };
+var miniTotals = { ipv4: null, ipv6: null, mac: null };
+
+function escapeTooltipHtml(val) {
+	return String(val == null ? '' : val)
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;')
+		.replace(/'/g, '&#39;');
+}
 
 // Line chart variables (from l7.js)
 var downloadLineChart = {}, uploadLineChart = {};
@@ -583,15 +593,16 @@ return view.extend({
 				borderColor: colors.tooltipBorder,
 				textStyle: { color: colors.tooltipText },
 				formatter: function(params) {
+					var safeName = escapeTooltipHtml(params.name);
 					if (valueFormatter) {
 						// 将 ECharts params 对象转换为自定义格式
 						return valueFormatter({
-							name: params.name,
+							name: safeName,
 							value: params.value,
 							percent: params.percent.toFixed(2)
 						});
 					}
-					return params.name + ': ' + params.value + ' (' + params.percent.toFixed(2) + '%)';
+					return safeName + ': ' + params.value + ' (' + params.percent.toFixed(2) + '%)';
 				}
 			},
 			series: [{
@@ -948,17 +959,36 @@ return view.extend({
 		var rxVolEl = document.getElementById(type + '-rx-volume-val');
 		if (rxVolEl) rxVolEl.textContent = formatBytes(rx_bytes_total);
 
+		miniTotals[type] = {
+			txRate: tx_rate_total,
+			rxRate: rx_rate_total,
+			active: activeCount,
+			total: allItems.length,
+			limited: limitedCount
+		};
+
+		var sumTxRate = 0, sumRxRate = 0, sumActive = 0, sumTotal = 0, sumLimited = 0;
+		['ipv4', 'ipv6', 'mac'].forEach(function(k) {
+			if (miniTotals[k]) {
+				sumTxRate += miniTotals[k].txRate;
+				sumRxRate += miniTotals[k].rxRate;
+				sumActive += miniTotals[k].active;
+				sumTotal += miniTotals[k].total;
+				sumLimited += miniTotals[k].limited;
+			}
+		});
+
 		var mDl = document.getElementById('mini-total-dl');
-		if (mDl) mDl.textContent = formatSpeed(tx_rate_total);
+		if (mDl) mDl.textContent = formatSpeed(sumTxRate);
 
 		var mUl = document.getElementById('mini-total-ul');
-		if (mUl) mUl.textContent = formatSpeed(rx_rate_total);
+		if (mUl) mUl.textContent = formatSpeed(sumRxRate);
 
 		var mHosts = document.getElementById('mini-hosts-val');
-		if (mHosts) mHosts.textContent = activeCount + ' / ' + allItems.length;
+		if (mHosts) mHosts.textContent = sumActive + ' / ' + sumTotal;
 
 		var mLim = document.getElementById('mini-limited-val');
-		if (mLim) mLim.textContent = limitedCount;
+		if (mLim) mLim.textContent = sumLimited;
 	},
 
 	handleDrilldownHost: function(host, hostname, type, itemStats) {
@@ -1917,11 +1947,11 @@ return view.extend({
 							if (!params || params.length === 0) {
 								return null;
 							}
-							var tooltipContent = params[0].axisValueLabel + '<br/>';
+							var tooltipContent = escapeTooltipHtml(params[0].axisValueLabel) + '<br/>';
 							params.sort(function(a, b) { return b.value - a.value; });
 							params.forEach(function(item) {
 								if (item.value > 0) {
-									tooltipContent += item.marker + ' ' + item.seriesName + ': ' + formatSpeed(item.value) + '<br/>';
+									tooltipContent += item.marker + ' ' + escapeTooltipHtml(item.seriesName) + ': ' + formatSpeed(item.value) + '<br/>';
 								}
 							});
 							return tooltipContent;

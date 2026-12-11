@@ -1,24 +1,59 @@
 ---
-name: "LuCI repo ESLint JS/ON and MD Analysis"
+name: "LuCI repo ESLint JS/ON and Offline Contract Analysis"
 
 on:
   push:
-    branches: [ "master" ]
-    path:
+    branches:
+      - "master"
+      - "chawrt/25.12"
+      - "fix/**"
+    paths:
       - '**/*.json'
       - '**/*.js'
       - '**/*.md'
+      - '**/*.ut'
+      - 'applications/**'
+      - 'themes/**'
+      - 'build/lint-luci.py'
 
   pull_request:
-    branches: [ "master" ]
-    path:
+    branches:
+      - "master"
+      - "chawrt/25.12"
+    paths:
       - '**/*.json'
       - '**/*.js'
       - '**/*.md'
+      - '**/*.ut'
+      - 'applications/**'
+      - 'themes/**'
+      - 'build/lint-luci.py'
 
 permissions: {}
 
 jobs:
+  luci-contracts-and-rpcd-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: latest
+
+      - name: Install ShellCheck and Lua
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck lua5.4
+
+      - name: Run offline LuCI linter and RPCD unit tests
+        run: |
+          python3 ./build/lint-luci.py
+          python3 ./applications/luci-app-clawwrt/test/test_luci_rpcd_offline.py
+          python3 ./applications/luci-app-clawwrt/test/test_luci_props.py
+
   eslint:
     runs-on: ubuntu-latest
     steps:
@@ -32,7 +67,6 @@ jobs:
         with:
           node-version: latest
 
-      # eslint/json requires eslint@9 - 10 is coming.
       - name: Install ESLint
         run: |
           npm install --no-audit --no-fund --save-dev \
@@ -40,10 +74,9 @@ jobs:
           @eslint/json@latest \
           @eslint/js \
           @eslint/markdown \
-          eslint-formatter-gha
-
-      # - name: Run ESLint (on whole repo)
-      #   run: npx eslint .
+          eslint-formatter-gha \
+          eslint-plugin-jsdoc \
+          globals
 
       - name: Run ESLint on changed files
         run: |
@@ -51,7 +84,6 @@ jobs:
             BASE="${{ github.event.pull_request.base.sha }}"
             HEAD="${{ github.event.pull_request.head.sha }}"
           else
-            # push event: always diff last commit
             BASE="$(git rev-parse HEAD~1 2>/dev/null || true)"
             HEAD="$(git rev-parse HEAD)"
           fi
@@ -70,10 +102,4 @@ jobs:
 
           echo "Linting files:"
           echo "$FILES"
-
-          # One day we might need xargs with huge lists
-          # echo "$FILES" | xargs npx eslint -f gha
-
-          # Until then, do it simply so we can see which error relates to which file
           npx eslint $FILES
-
