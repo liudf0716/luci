@@ -30,7 +30,7 @@ const callGetWifiInfo = rpc.declare({
 const callSetWifiConfig = rpc.declare({
     object: 'luci.clawwrt',
     method: 'set_wifi_config',
-    params: [ 'band', 'ssid', 'key', 'enabled' ],
+    params: [ 'band', 'ssid', 'key', 'encryption', 'enabled' ],
     expect: { result: {} }
 });
 
@@ -870,13 +870,14 @@ const routerTools = [
         type: 'function',
         function: {
             name: 'propose_wifi_config',
-            description: '向用户提议修改 WiFi 无线网络配置（名称或密码），前端将渲染授权卡片供用户确认，不会私自直接修改',
+            description: '向用户提议修改 WiFi 无线网络配置（名称、密码或加密方式），前端将渲染授权卡片供用户确认，不会私自直接修改。加密方式必须放在 encryption，不要把算法名写进密码。只改名称或密码时不要传 encryption。用户要求设置或升级加密但没指定算法时，传 sae-mixed（新设备走 WPA3，旧设备仍可用 WPA2），不要默认 psk2',
             parameters: {
                 type: 'object',
                 properties: {
                     band: { type: 'string', enum: ['all', '2g', '5g'], description: '要修改的频段，默认为 all (双频同步修改)' },
-                    ssid: { type: 'string', description: '新 WiFi 名称 (SSID)' },
-                    key: { type: 'string', description: '新 WiFi 密码 (至少8位)' },
+                    ssid: { type: 'string', description: '新 WiFi 名称 (SSID)。不改名称时省略' },
+                    key: { type: 'string', description: '新 WiFi 密码 (至少8位)。不改密码时省略；从开放网络改为加密时必填' },
+                    encryption: { type: 'string', enum: ['sae-mixed', 'sae', 'psk2', 'none'], description: '加密方式。未指定算法时用 sae-mixed（WPA2/WPA3 混合）。sae 为仅 WPA3-SAE，psk2 为仅 WPA2-PSK，none 为开放网络。只改名称或密码时省略本字段，不要默认 psk2' },
                     explanation: { type: 'string', description: '修改原因说明' }
                 },
                 required: ['explanation']
@@ -1316,7 +1317,7 @@ ${commonSafety}
 - 查看连接设备与防蹭网：自主调用 list_clients，列出当前连入的手机、电脑等，如有未知设备提示用户关注。
 - 查看谁在抢网速：自主调用 get_qos_status / get_l7_top，用通俗语言告诉用户哪台设备、哪个常用软件在消耗带宽。
 - 限速与防抢网：调用 propose_qos_limit 生成通俗易懂的限速卡片，由用户确认后生效。
-- 查看或修改 WiFi：调用 get_wifi_info / propose_wifi_config，贴心提示密码强度。
+- 查看或修改 WiFi：调用 get_wifi_info / propose_wifi_config，贴心提示密码强度。只改名称或密码时不要传 encryption。用户要求设置或升级加密但没指定算法时，encryption 用 sae-mixed，不要默认 psk2；算法名不要写进 key。
 - WiFi 信号优化：调用 diagnose_wifi_performance 诊断，并调用 propose_wifi_optimize 生成一键优化卡片。
 - 【开启门户认证 (wifidogx) 极简先跑起来原则】：当用户只说“开启门户认证”、“打开热点认证/访客认证”时，严禁直接弹出配置卡片，也不要一开始问一堆复杂选项（有线免认证、防私接、白名单等全部先用默认值）！先调用 get_service_detail('wifidogx') 查看现状，然后只问清楚必须决定的问题：1) 想用【本地认证】还是【云端认证】？2) 如果选【本地认证】，请用户提供【认证后跳转网站】（比如 https://www.baidu.com）；3) 如果选【云端认证】，请用户提供【认证服务器地址和端口】、【长连接方式（WS / WSS / MQTT / MQTTS）】以及【网关渠道名 (gateway_channel)】（必须与云端后台一致，如 apfree；设备 ID 默认以 AW 开头自动生成，如果云端平台指定了特定设备 ID 或需要【特权管控密钥】可一并提供）。收到答复后立即调用 propose_service_config(service: 'wifidogx', enabled: '1', ...) 出极简卡片先让认证跑起来；如果选了云端认证，可同步调用 register_awas_device 弹出卡片（卡片内自带云端服务器免密 SSH 授权、连接测试与一键入库），把设备注册到云端 awas 数据库；等跑通后再提示用户后续可以随时加白名单或调整高级设置。
 - 【网络加速与智能分流配置新手全流程指引 (propose_vps_xkcptun, get_router_ssh_key, get_vps_servers, test_vps_ssh, manage_xdns_domain, get_acceleration_status)】:
@@ -5172,6 +5173,20 @@ return view.extend({
                         })
                     ])
                 ]),
+                E('div', { 'style': 'margin-bottom: 12px;' }, [
+                    E('label', { 'style': 'display: block; font-size: 12px; font-weight: 600; color: var(--cw-text-main); margin-bottom: 4px;' }, '加密方式:'),
+                    E('select', {
+                        'id': 'wifi-card-encryption',
+                        'class': 'cbi-input-select',
+                        'style': 'width: 100%; border: 1px solid var(--cw-border); background: var(--cw-input-bg); color: var(--cw-input-text); border-radius: 6px; padding: 6px 10px; font-size: 13px;'
+                    }, [
+                        E('option', { 'value': '', 'selected': param.encryption ? null : '' }, '保持当前加密'),
+                        E('option', { 'value': 'psk2', 'selected': param.encryption === 'psk2' ? '' : null }, 'WPA2-PSK (psk2)'),
+                        E('option', { 'value': 'sae', 'selected': param.encryption === 'sae' ? '' : null }, 'WPA3-SAE (sae)'),
+                        E('option', { 'value': 'sae-mixed', 'selected': param.encryption === 'sae-mixed' ? '' : null }, 'WPA2/WPA3 混合 (sae-mixed)'),
+                        E('option', { 'value': 'none', 'selected': param.encryption === 'none' ? '' : null }, '开放网络 (none)')
+                    ])
+                ]),
                 
                 // Friendly Note
                 E('div', {
@@ -5187,6 +5202,14 @@ return view.extend({
                             const btn = ev.target;
                             const curSsid = card.querySelector('#wifi-card-ssid').value.trim();
                             const curKey = card.querySelector('#wifi-card-key').value.trim();
+                            const curEnc = card.querySelector('#wifi-card-encryption').value;
+                            const encLabel = {
+                                '': '保持原样',
+                                'none': '开放网络',
+                                'psk2': 'WPA2-PSK',
+                                'sae': 'WPA3-SAE',
+                                'sae-mixed': 'WPA2/WPA3 混合'
+                            }[curEnc] || curEnc;
                             
                             if (curKey && curKey.length < 8) {
                                 alert('WiFi 密码长度不能少于 8 位！');
@@ -5196,12 +5219,12 @@ return view.extend({
                             btn.disabled = true;
                             btn.innerText = '⏳ 正在写入配置并重新发射 WiFi...';
                             
-                            callSetWifiConfig(param.band || 'all', curSsid, curKey, param.enabled || '1').then(res => {
+                            callSetWifiConfig(param.band || 'all', curSsid, curKey, curEnc, param.enabled || '1').then(res => {
                                 if (res && res.success) {
                                     btn.innerText = '✅ WiFi 已生效并成功广播';
                                     btn.style.background = '#16a34a';
                                     card.style.borderColor = '#16a34a';
-                                    appendMessage('assistant', `🎉 **WiFi 配置修改成功并已立即生效！**\n\n• **频段**：${bandLabel}\n• **WiFi 名称**：\`${curSsid || '保持原样'}\`\n• **WiFi 密码**：\`${curKey || '保持原样'}\`\n\n无线网卡已重新加载，请在手机或电脑的 WiFi 列表中选择新热点并连接。`);
+                                    appendMessage('assistant', `🎉 **WiFi 配置修改成功并已立即生效！**\n\n• **频段**：${bandLabel}\n• **WiFi 名称**：\`${curSsid || '保持原样'}\`\n• **WiFi 密码**：\`${curKey || '保持原样'}\`\n• **加密方式**：\`${encLabel}\`\n\n无线网卡已重新加载，请在手机或电脑的 WiFi 列表中选择新热点并连接。`);
                                 } else {
                                     btn.innerText = '❌ 修改失败: ' + (res.message || '未知错误');
                                     btn.style.background = '#dc2626';

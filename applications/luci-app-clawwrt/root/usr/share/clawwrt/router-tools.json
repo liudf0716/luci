@@ -652,7 +652,7 @@
     "type": "function",
     "function": {
       "name": "propose_wifi_config",
-      "description": "向用户提议修改 WiFi 无线网络配置（名称或密码），前端将渲染授权卡片供用户确认，不会私自直接修改",
+      "description": "向用户提议修改 WiFi 无线网络配置（名称、密码或加密方式），前端将渲染授权卡片供用户确认，不会私自直接修改。加密方式必须放在 encryption，不要把算法名写进密码。只改名称或密码时不要传 encryption。用户要求设置或升级加密但没指定算法时，传 sae-mixed（新设备走 WPA3，旧设备仍可用 WPA2），不要默认 psk2",
       "parameters": {
         "type": "object",
         "properties": {
@@ -671,7 +671,17 @@
           },
           "key": {
             "type": "string",
-            "description": "新 WiFi 密码 (至少8位)"
+            "description": "新 WiFi 密码 (至少8位)。不改密码时省略；从开放网络改为加密时必填"
+          },
+          "encryption": {
+            "type": "string",
+            "enum": [
+              "sae-mixed",
+              "sae",
+              "psk2",
+              "none"
+            ],
+            "description": "加密方式。未指定算法时用 sae-mixed（WPA2/WPA3 混合）。sae 为仅 WPA3-SAE，psk2 为仅 WPA2-PSK，none 为开放网络。只改名称或密码时省略本字段，不要默认 psk2"
           },
           "explanation": {
             "type": "string",

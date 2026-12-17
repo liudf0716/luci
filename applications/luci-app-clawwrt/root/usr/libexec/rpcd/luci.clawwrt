@@ -216,6 +216,7 @@ case "$1" in
             json_add_string "band"
             json_add_string "ssid"
             json_add_string "key"
+            json_add_string "encryption"
             json_add_string "enabled"
         json_close_object
         json_add_object "get_wifi_roaming"
@@ -1128,9 +1129,23 @@ case "$1" in
             json_get_var band "band"
             json_get_var ssid "ssid"
             json_get_var key "key"
+            json_get_var encryption "encryption"
             json_get_var enabled "enabled"
             
             [ -z "$band" ] && band="all"
+
+            case "$encryption" in
+                ""|none|psk2|sae|sae-mixed) ;;
+                *)
+                    json_init
+                    json_add_object "result"
+                    json_add_boolean "success" "0"
+                    json_add_string "message" "不支持的加密方式。可选 none、psk2、sae、sae-mixed。"
+                    json_close_object
+                    json_dump
+                    return
+                    ;;
+            esac
             
             if [ -n "$key" ]; then
                 local klen=${#key}
@@ -1146,6 +1161,34 @@ case "$1" in
             fi
             
             local modified=0
+            if [ -n "$encryption" ] && [ "$encryption" != "none" ] && [ -z "$key" ]; then
+                for rad in radio0 radio1; do
+                    local rband=$(uci -q get wireless.${rad}.band)
+                    local match=0
+                    if [ "$band" = "all" ]; then
+                        match=1
+                    elif [ "$band" = "$rband" ] || [ "$band" = "${rband}g" ] || [ "$band" = "${rband%g}G" ] || [ "$band" = "2.4G" -a "$rband" = "2g" ] || [ "$band" = "5G" -a "$rband" = "5g" ]; then
+                        match=1
+                    fi
+                    [ "$match" -eq 1 ] || continue
+                    for iface in $(uci -q show wireless | grep '=wifi-iface' | cut -d. -f2 | cut -d= -f1); do
+                        local dev=$(uci -q get wireless.${iface}.device)
+                        local mode=$(uci -q get wireless.${iface}.mode)
+                        [ "$dev" = "$rad" ] && [ "$mode" = "ap" ] || continue
+                        local curkey=$(uci -q get wireless.${iface}.key)
+                        if [ ${#curkey} -lt 8 ]; then
+                            json_init
+                            json_add_object "result"
+                            json_add_boolean "success" "0"
+                            json_add_string "message" "切换到加密网络需要至少 8 位密码，请同时填写 WiFi 密码。"
+                            json_close_object
+                            json_dump
+                            return
+                        fi
+                    done
+                done
+            fi
+
             for rad in radio0 radio1; do
                 local rband=$(uci -q get wireless.${rad}.band)
                 local match=0
@@ -1162,6 +1205,7 @@ case "$1" in
                         if [ "$dev" = "$rad" ] && [ "$mode" = "ap" ]; then
                             [ -n "$ssid" ] && uci set wireless.${iface}.ssid="$ssid"
                             [ -n "$key" ] && uci set wireless.${iface}.key="$key"
+                            [ -n "$encryption" ] && uci set wireless.${iface}.encryption="$encryption"
                             if [ -n "$enabled" ]; then
                                 if [ "$enabled" = "1" ] || [ "$enabled" = "true" ]; then
                                     uci set wireless.${iface}.disabled='0'
