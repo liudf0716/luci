@@ -78,8 +78,8 @@ function formatRate(bps) {
 function getAuthModeText(mode) {
 	switch (mode) {
 		case 0: return _('Cloud Auth');
-		case 1: return _('Local Auth');
-		case 2: return _('Bypass Auth');
+		case 1: return _('Bypass Auth');
+		case 2: return _('Local Auth');
 		default: return _('Unknown');
 	}
 }
